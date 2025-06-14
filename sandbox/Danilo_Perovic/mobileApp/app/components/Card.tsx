@@ -1,7 +1,21 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { View, Text, TextInput, Button, StyleSheet } from "react-native";
 
-export default function Card({ id, title, content, onDelete, onSave }) {
+interface CardProps {
+  id: string;
+  title: string;
+  content: string;
+  onDelete: () => void;
+  onSave: (newContent: string) => void;
+}
+
+export default function Card({
+  id,
+  title,
+  content,
+  onDelete,
+  onSave,
+}: CardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editedContent, setEditedContent] = useState(content);
 
@@ -24,6 +38,7 @@ export default function Card({ id, title, content, onDelete, onSave }) {
           multiline
           value={editedContent}
           onChangeText={setEditedContent}
+          autoFocus
         />
       ) : (
         <Text style={styles.content}>{content}</Text>
@@ -56,9 +71,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
     elevation: 2,
   },
   title: {
@@ -77,6 +90,7 @@ const styles = StyleSheet.create({
     padding: 8,
     marginBottom: 12,
     borderRadius: 6,
+    textAlignVertical: "top",
   },
   buttons: {
     flexDirection: "row",

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import Card from "./assets/components/Card";
 
-const url = "http://localhost:5065/api";
+const backendIp = import.meta.env.VITE_DOTNET_API_IP || "localhost";
+const backendPort = import.meta.env.VITE_DOTNET_API_PORT || "5065";
+const url = `http://${backendIp}:${backendPort}/api`;
 
 type cardType = {
   id: string;

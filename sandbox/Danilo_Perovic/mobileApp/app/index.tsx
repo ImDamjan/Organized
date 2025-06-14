@@ -12,9 +12,13 @@ import {
   StatusBar,
   Platform,
 } from "react-native";
-import Card from "./components/Card";
 
-const url = "http://192.168.0.16:5065/api";
+import Card from "./components/Card";
+import { VITE_DOTNET_API_IP, VITE_DOTNET_API_PORT } from "@env";
+
+const backendIp = VITE_DOTNET_API_IP || "localhost";
+const backendPort = VITE_DOTNET_API_PORT || "5065";
+const url = `http://${backendIp}:${backendPort}/api`;
 
 type CardType = {
   id: string;
@@ -158,6 +162,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
     marginTop: 10,
+    ...Platform.select({
+      web: {
+        boxShadow: "0px 2px 5px rgba(16, 185, 129, 0.5)",
+      },
+    }),
   },
   createButtonText: {
     color: "white",
@@ -168,6 +177,11 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     marginBottom: 16,
+    ...Platform.select({
+      web: {
+        boxShadow: "0px 2px 8px rgba(0,0,0,0.1)",
+      },
+    }),
   },
   input: {
     borderColor: "#ccc",
