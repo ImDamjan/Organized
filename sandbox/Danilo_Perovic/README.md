@@ -1,88 +1,74 @@
-# Rest Assured — Full Stack Project
 
-This project is a full-stack application built with:
+# Rest Assured - Demo projekat
 
-- ✅ React (frontend)
-- ✅ React Native (mobile app)
-- ✅ .NET Core Web API (backend)
-- ✅ MongoDB (database)
+Ova aplikacija se sastoji iz tri glavna dela:
 
----
-
-## 🗂 Project Structure
-
-```
-root/
-├── .env                            # Shared env file (2 folders up from apps)
-├── backend/                        # .NET Core API
-│   └── CardApi/
-├── mobileApp/                      # React Native app
-├── frontend/                       # React web app (Vite)
-```
+- 🖥️ **Frontend** (React web aplikacija)
+- 📱 **Mobilna aplikacija** (React Native)
+- 🔧 **Backend API** (.NET Core sa MongoDB-om)
 
 ---
 
-## ⚙️ Environment Variables
+## 📦 Struktura foldera
 
-Environment variables are stored in the `.env` file **2 folders above** the app folders. This way, the same settings can be shared across all components.
-
-> 📝 **Default values are only comments — you must fill in real values.**
-
-```env
-# Port for the React web frontend (default: 3000)
-VITE_WEB_APP_PORT=port_for_frontend
-
-# IP address of the backend for the mobile app (e.g., 192.168.x.x or localhost)
-# ⚠️ For React Native, you must use your local network IP (192.168...) instead of 'localhost'
-VITE_DOTNET_API_IP=ip_of_backend
-
-# Port for the .NET Core backend (default: 5065)
-VITE_DOTNET_API_PORT=port_for_backend
 ```
-
-If any of the above variables are missing, default values will be used by the apps.
+rest-assured/
+├── frontend/              # React web aplikacija
+├── mobileApp/             # React Native mobilna aplikacija
+├── backend/               # .NET Core backend (CardApi)
+├── .env.example           # Primer .env fajla
+```
 
 ---
 
-## 🚀 Running the Project
+## ⚙️ Podešavanje
 
-Make sure MongoDB is running, and `.env` file is set up correctly.
-
-### 1. Backend (.NET Core API)
+1. **Kloniraj repozitorijum**:
 
 ```bash
-cd backend/CardApi
+git clone https://gitlab.pmf.kg.ac.rs/si2025/rest-assured.git
+cd rest-assured\sandbox\Danilo_Perovic
+```
+
+2. **Kopiraj `.env.example` u `.env`**:
+
+3. **Podesi vrednosti u `.env`** fajlu:
+
+```
+VITE_WEB_APP_PORT=3000                   # Port za React aplikaciju
+VITE_DOTNET_API_IP=192.168.0.xx          # IP backend servera (npr. 192.168.0.16)
+VITE_DOTNET_API_PORT=5065                # Port backend API-ja (.NET)
+```
+
+> 📱 Ako koristiš fizički mobilni uređaj za testiranje, koristi `192.168.x.x` IP adresu (ne `localhost`), jer se uređaj ne nalazi na istom "localhostu" kao i računar.
+
+---
+
+## ▶️ Pokretanje aplikacija
+
+
+> Svaka aplikacija koristi vrednosti iz `.env`. Ako neka vrednost nedostaje, koristiće se podrazumevane vrednosti definisane u .env.example fajlu.
+
+### 1. Backend (.NET Core)
+
+```bash
+cd backend\backend
 dotnet run
 ```
 
 ### 2. Frontend (React)
 
 ```bash
-cd frontend
+cd webApp
 npm install
-npm run dev
+npm run dev 
 ```
 
-### 3. Mobile App (React Native)
+### 3. Mobilna aplikacija (React Native)
 
 ```bash
 cd mobileApp
 npm install
-npm start
+npx expo start
 ```
 
-> 📱 For mobile to connect to the backend, the backend IP in `.env` **must be accessible from your mobile device** (e.g., 192.168.0.X).
-
----
-
-## 🧪 Testing
-
-- Visit `http://localhost:3000` for the web app.
-- Use Expo Go or emulator to test the mobile app.
-- API endpoints can be tested at `http://<backend-ip>:<backend-port>/api/cards`.
-
----
-
-## 📄 License
-
-MIT — feel free to use and modify.
