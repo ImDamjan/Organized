@@ -1,5 +1,16 @@
+using TodoApi.Models;
+using TodoApi.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
+
+builder.Services.Configure<TodoDatabaseSettings>(
+    builder.Configuration.GetSection("TodoDatabaseSettings"));
+
+builder.Services.AddSingleton<TodoDatabaseSettings>(sp =>
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<TodoDatabaseSettings>>().Value);
+
+builder.Services.AddSingleton<TodoService>();
 // Add services to the container.
 
 builder.Services.AddControllers();
