@@ -14,6 +14,7 @@ import {
 } from "react-native";
 
 import Card from "./components/Card";
+
 import { VITE_DOTNET_API_IP, VITE_DOTNET_API_PORT } from "@env";
 
 const backendIp = VITE_DOTNET_API_IP || "localhost";
@@ -60,6 +61,7 @@ export default function App() {
       setNewContent("");
       setIsCreating(false);
     } catch (error) {
+      console.error("Failed to create card:", error);
       Alert.alert("Error", "Failed to create card");
     }
   };
@@ -71,6 +73,7 @@ export default function App() {
 
       setCards(cards.filter((card) => card.id !== id));
     } catch (error) {
+      console.error("Failed to delete card:", error);
       Alert.alert("Error", "Failed to delete card");
     }
   };
@@ -92,6 +95,7 @@ export default function App() {
 
       setCards([...cards]);
     } catch (error) {
+      console.error("Failed to update card:", error);
       Alert.alert("Error", "Failed to update card");
     }
   };
