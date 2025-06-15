@@ -1,4 +1,3 @@
-
 # Rest Assured - Demo projekat
 
 Ova aplikacija se sastoji iz tri glavna dela:
@@ -46,7 +45,6 @@ VITE_DOTNET_API_PORT=5065                # Port backend API-ja (.NET)
 
 ## ▶️ Pokretanje aplikacija
 
-
 > Svaka aplikacija koristi vrednosti iz `.env`. Ako neka vrednost nedostaje, koristiće se podrazumevane vrednosti definisane u .env.example fajlu.
 
 ### 1. Backend (.NET Core)
@@ -61,7 +59,7 @@ dotnet run
 ```bash
 cd webApp
 npm install
-npm run dev 
+npm run dev
 ```
 
 ### 3. Mobilna aplikacija (React Native)
@@ -69,6 +67,5 @@ npm run dev
 ```bash
 cd mobileApp
 npm install
-npx expo start
+npx expo start -c
 ```
-

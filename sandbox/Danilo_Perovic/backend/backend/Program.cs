@@ -18,7 +18,7 @@ if (!string.IsNullOrEmpty(portString) && int.TryParse(portString, out var p))
     port = p;
 }
 
-builder.WebHost.UseUrls($"http://localhost:{port}");
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 builder.Services.Configure<MongoSettings>(
     builder.Configuration.GetSection("MongoSettings"));
