@@ -20,8 +20,12 @@ if (!string.IsNullOrEmpty(portString) && int.TryParse(portString, out var p))
 
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
-builder.Services.Configure<MongoSettings>(
-    builder.Configuration.GetSection("MongoSettings"));
+builder.Services.Configure<MongoSettings>(options =>
+{
+    options.ConnectionString = Environment.GetEnvironmentVariable("MONGO_CONNECTION_STRING") ?? "";
+    options.DatabaseName = Environment.GetEnvironmentVariable("MONGO_DATABASE_NAME") ?? "";
+    options.CollectionName = Environment.GetEnvironmentVariable("MONGO_COLLECTION_NAME") ?? "Cards";
+});
 
 builder.Services.AddSingleton<CardService>();
 builder.Services.AddControllers();
