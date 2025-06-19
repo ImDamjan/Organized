@@ -1,0 +1,61 @@
+# Learn more: https://docs.github.com/en/getting-started/getting-started-with-git/ignoring-files
+
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+.expo-shared/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native build files and keys
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro bundler health check
+.metro-health-check*
+
+# Debug logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS system files
+.DS_Store
+*.pem
+.AppleDouble
+
+# Local environment files
+.env*
+.env*.local
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Android/iOS build output
+android/
+ios/
+
+# React Native / Metro cache and temp files
+/metro-cache/
+/tmp/
+/.cache/
+/.tmp/
+
+# Logs
+*.log
+logs/
+
+# IDE/editor folders
+.vscode/
+.idea/
+
+# Jest test coverage
+coverage/
