@@ -1,0 +1,21 @@
+# Build output folders
+bin/
+obj/
+
+# Visual Studio files
+*.user
+*.vs/
+.vscode/
+
+# Rider IDE
+.idea/
+
+# OS specifični fajlovi
+.DS_Store
+
+# Launch settings (možeš izostaviti ako ne želiš da deliš lokalne debug konfiguracije)
+ToDoApi/Properties/launchSettings.json
+
+# Backup i dump fajlovi
+*.sql
+*.backup
