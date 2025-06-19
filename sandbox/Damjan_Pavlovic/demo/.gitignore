@@ -1,0 +1,106 @@
+# === General OS Files ===
+.DS_Store
+Thumbs.db
+
+# === VS Code ===
+.vscode/
+*.code-workspace
+
+# === Visual Studio ===
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build results
+bin/
+obj/
+[Bb]uild/
+[Ll]og/
+*.log
+
+# Others
+*.cache
+*.dbmdl
+*.bak
+*.pidb
+*.pdb
+*.mdb
+*.opendb
+*.swp
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+project.lock.json
+project.fragment.lock.json
+
+# Rider
+.idea/
+*.sln.iml
+
+# === Node / React / React Native ===
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+build/
+.env
+.env.*.local
+
+# Metro / React Native
+.expo/
+.expo-shared/
+*.expo
+*.xcworkspace
+*.xcuserstate
+*.xcuserdatad
+*.xcsettings
+*.xcodeproj
+*.jks
+*.keystore
+
+# iOS build
+ios/Pods/
+ios/build/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+
+# Android build
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+*.apk
+
+# === MongoDB ===
+dump/
+*.gz
+*.bson
+*.json
+
+# === Logs and temp ===
+*.log
+*.tmp
+*.temp
+*.bak
+
+# === Other ===
+coverage/
+.idea/
+*.iml
+*.tgz
+*.tar
+*.zip
+*.7z
+*.rar
+*.bak
+*.old
+*.orig
+*.rej
