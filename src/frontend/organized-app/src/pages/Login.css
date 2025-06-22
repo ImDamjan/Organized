@@ -1,0 +1,98 @@
+/* Login.css */
+
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #1a1a1a;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  width: 100vw;
+  background-color: #fdf3ea;
+}
+
+.login-box {
+  background-color: #fdf3ea;
+  padding: 40px 30px;
+  border-radius: 8px;
+  width: 360px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  text-align: center;
+  font-family: 'Rubik', sans-serif;
+}
+
+.login-logo {
+  height: 50px;
+  margin-bottom: 20px;
+}
+
+.login-title {
+  font-size: 25px;
+  font-weight: 500;
+  color: #2f2f2f;
+  margin-bottom: 30px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: left;
+}
+
+label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #444;
+}
+
+input {
+  padding: 10px;
+  font-size: 14px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+  background-color: #fff;
+  color: #333;
+}
+
+
+button {
+  width: 50%;
+  margin: 0 auto;
+  display: block;
+  background-color: #b35c1e !important;
+  color: #fff;
+  border: none;
+  padding: 10px;
+  font-weight: bold;
+  font-size: 15px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+button:hover {
+  background-color: #924c18;
+}
+
+.register-link {
+  margin-top: 15px;
+  font-size: 13px;
+  color: #666;
+}
+
+.register-link a {
+  color: #b35c1e;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.register-link a:hover {
+  text-decoration: underline;
+}
