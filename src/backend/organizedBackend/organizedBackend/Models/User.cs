@@ -30,10 +30,10 @@ public class User
     public string Email { get; set; } = string.Empty;
 
     [BsonElement("lozinkaHash")]
-    public string LozinkaHash { get; set; } = string.Empty;
+    public byte[] LozinkaHash { get; set; }
 
     [BsonElement("lozinkaSalt")]
-    public string LozinkaSalt { get; set; } = string.Empty;
+    public byte[] LozinkaSalt { get; set; }
 
     [BsonElement("isPosetilac")]
     public bool IsPosetilac { get; set; } = false;
