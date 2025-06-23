@@ -11,6 +11,7 @@
         public string Email { get; set; }
         public string Password { get; set; }
         public string Profilna { get; set; }
+        public bool IsPosetilac { get; set; }
     }
 
 }
