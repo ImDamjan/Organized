@@ -8,22 +8,34 @@ const Register: React.FC = () => {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+const handleSubmit = (e: React.FormEvent) => {
+  e.preventDefault();
 
-    if (!name || !email || !password) {
-      alert("Molimo popunite sva polja.");
-      return;
-    }
+  if (!name || !email || !password) {
+    alert("Molimo popunite sva polja.");
+    return;
+  }
 
-    // Ovde možeš dodati validaciju emaila, lozinke itd.
+  // Validacija email adrese
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    alert("Molimo unesite validnu email adresu.");
+    return;
+  }
 
-    // Za sad samo simuliramo uspešnu registraciju:
-    alert(`Uspešno ste registrovani, dobrodošli, ${name}!`);
+  // Validacija lozinke (min 8 karaktera, jedno slovo i jedan broj)
+  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
+  if (!passwordRegex.test(password)) {
+    alert("Lozinka mora imati najmanje 8 karaktera, jedno slovo i jedan broj.");
+    return;
+  }
 
-    // Nakon registracije, vrati korisnika na početnu
-    navigate("/");
-  };
+  // Simulacija uspešne registracije
+  alert(`Uspešno ste registrovani, dobrodošli, ${name}!`);
+
+  navigate("/");
+};
+
 
   return (
       <div className="register-container">
