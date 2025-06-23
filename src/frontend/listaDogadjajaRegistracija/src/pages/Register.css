@@ -1,0 +1,44 @@
+.register-container {
+  max-width: 400px;
+  margin: 50px auto;
+  padding: 30px;
+  background-color: #fffaf5;
+  border-radius: 10px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.register-container h1 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #a3541e;
+}
+
+.register-container label {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+.register-container input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 4px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.register-container button {
+  margin-top: 20px;
+  width: 100%;
+  background-color: #a3541e;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.register-container button:hover {
+  background-color: #853f15;
+}
