@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using organizedBackend.DTOs;
 
 [ApiController]
 [Route("/[controller]")]
@@ -48,5 +49,28 @@ public class EventsController : ControllerBase
         var deletedSuccessfully = await _eventService.DeleteAsync(id);
         if (!deletedSuccessfully) return NotFound();
         return NoContent();
+    }
+
+    [HttpGet("filter")]
+    public async Task<ActionResult<List<FilteredEventDto>>> GetFiltered(
+        [FromQuery(Name = "categories")] string? categories,
+        [FromQuery] string? city,
+        [FromQuery] DateTime? date,
+        [FromQuery] string? searchValue)
+    {
+        var categoriesList = string.IsNullOrWhiteSpace(categories)
+            ? new List<string>()
+            : categories.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToList();
+
+        var filter = new EventFiltersDto
+        {
+            Categories = categoriesList,
+            City = city ?? string.Empty,
+            Date = date ?? default,
+            SearchValue = searchValue ?? string.Empty
+        };
+
+        var filteredEvents = await _eventService.GetFilteredEventsAsync(filter);
+        return Ok(filteredEvents);
     }
 }

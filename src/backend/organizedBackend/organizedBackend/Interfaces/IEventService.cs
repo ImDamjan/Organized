@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using organizedBackend.DTOs;
 
 public interface IEventService
 {
@@ -8,4 +9,5 @@ public interface IEventService
     Task CreateAsync(Event ev);
     Task<bool> UpdateAsync(string id, Event updated);
     Task<bool> DeleteAsync(string id);
+    Task<List<FilteredEventDto>> GetFilteredEventsAsync(EventFiltersDto filter);
 }

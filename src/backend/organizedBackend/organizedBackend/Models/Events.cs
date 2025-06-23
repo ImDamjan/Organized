@@ -38,10 +38,15 @@ public class Event
 
     [BsonElement("raspored")]
     public List<RasporedStavka> Raspored { get; set; } = new List<RasporedStavka>(); 
+
     [BsonElement("karte")]
     public List<ObjectId> Karte { get; set; } = new List<ObjectId>(); 
+
     [BsonElement("sadrzaj")]
     public List<Sadrzaj> Sadrzaj { get; set; } = new List<Sadrzaj>();
+
+    [BsonElement("brojPrijavljenih")]
+    public int BrojPrijavljenih { get; set; } = 0;
 }
 
 public class RasporedStavka
