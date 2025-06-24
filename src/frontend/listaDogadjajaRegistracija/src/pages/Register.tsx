@@ -1,89 +1,173 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import './Register.css';
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { FiEye, FiEyeOff } from "react-icons/fi";
+import "./Register.css";
 
 const Register: React.FC = () => {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    ime: "",
+    prezime: "",
+    telefon: "",
+    adresa: "",
+    grad: "",
+    drzava: "",
+    email: "",
+    lozinka: "",
+    uloga: "posetilac",
+  });
 
-const handleSubmit = (e: React.FormEvent) => {
-  e.preventDefault();
+  const [errors, setErrors] = useState({
+    email: "",
+    lozinka: ""
+  });
 
-  if (!name || !email || !password) {
-    alert("Molimo popunite sva polja.");
-    return;
-  }
+  const [showPassword, setShowPassword] = useState(false);
 
-  // Validacija email adrese
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    alert("Molimo unesite validnu email adresu.");
-    return;
-  }
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
-  // Validacija lozinke (min 8 karaktera, jedno slovo i jedan broj)
-  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
-  if (!passwordRegex.test(password)) {
-    alert("Lozinka mora imati najmanje 8 karaktera, jedno slovo i jedan broj.");
-    return;
-  }
+  const validate = () => {
+    let emailError = "";
+    let lozinkaError = "";
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  // Simulacija uspešne registracije
-  alert(`Uspešno ste registrovani, dobrodošli, ${name}!`);
+    if (!emailRegex.test(formData.email)) {
+      emailError = "Email adresa nije validna";
+    }
 
-  navigate("/");
-};
+    if (formData.lozinka.length < 6) {
+      lozinkaError = "Lozinka mora imati najmanje 6 karaktera";
+    }
 
+    setErrors({ email: emailError, lozinka: lozinkaError });
+
+    return !(emailError || lozinkaError);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+  if (validate()) {
+  alert(`Dobrodošli u Organized, ${formData.ime} ${formData.prezime}`);
+  console.log("Validirani podaci:", formData);
+
+  // Resetovanje forme:
+  setFormData({
+    ime: "",
+    prezime: "",
+    telefon: "",
+    adresa: "",
+    grad: "",
+    drzava: "",
+    email: "",
+    lozinka: "",
+    uloga: "posetilac"
+  });
+  
+  setErrors({ email: "", lozinka: "" });
+  setShowPassword(false); 
+}
+
+  };
 
   return (
-      <div className="register-container">
-      <h1>Registracija</h1>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>
-            Ime:{" "}
+    <div className="register-container">
+      <form className="register-form" onSubmit={handleSubmit}>
+        <img src="/OrganizedLogo.png" alt="Logo" className="logo" />
+        <h1>ORGANIZED</h1>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label>Ime</label>
+            <input type="text" name="ime" value={formData.ime} onChange={handleChange} required />
+          </div>
+          <div className="form-group">
+            <label>Prezime</label>
+            <input type="text" name="prezime" value={formData.prezime} onChange={handleChange} required />
+          </div>
+        </div>
+
+        <div className="form-group">
+          <label>Broj telefona</label>
+          <input type="text" name="telefon" value={formData.telefon} onChange={handleChange} required />
+        </div>
+
+        <div className="form-group">
+          <label>Adresa</label>
+          <input type="text" name="adresa" value={formData.adresa} onChange={handleChange} required />
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label>Grad</label>
+            <input type="text" name="grad" value={formData.grad} onChange={handleChange} required />
+          </div>
+          <div className="form-group">
+            <label>Država</label>
+            <input type="text" name="drzava" value={formData.drzava} onChange={handleChange} required />
+          </div>
+        </div>
+
+        <div className="form-group">
+          <label>Email adresa</label>
+          <input type="email" name="email" value={formData.email} onChange={handleChange} required />
+          {errors.email && <span className="error">{errors.email}</span>}
+        </div>
+
+        <div className="form-group password-group">
+          <label>Lozinka</label>
+          <div className="password-wrapper">
             <input
-              type="text"
-              placeholder="Ime i prezime"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              type={showPassword ? "text" : "password"}
+              name="lozinka"
+              value={formData.lozinka}
+              onChange={handleChange}
               required
-              autoFocus
             />
+            <button
+              type="button"
+              className="toggle-password"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label="Toggle password visibility"
+            >
+              {showPassword ? <FiEyeOff /> : <FiEye />}
+            </button>
+          </div>
+          {errors.lozinka && <span className="error">{errors.lozinka}</span>}
+        </div>
+
+        <div className="radio-group">
+          <label className="radio-label">
+            <input
+              type="radio"
+              name="uloga"
+              value="posetilac"
+              checked={formData.uloga === "posetilac"}
+              onChange={handleChange}
+            />
+            Posetilac
+          </label>
+          <label className="radio-label">
+            <input
+              type="radio"
+              name="uloga"
+              value="organizator"
+              checked={formData.uloga === "organizator"}
+              onChange={handleChange}
+            />
+            Organizator
           </label>
         </div>
 
-        <div>
-          <label>
-            Email:{" "}
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </label>
-        </div>
+        <button type="submit" className="submit-btn">Registruj me</button>
 
-        <div>
-          <label>
-            Lozinka:{" "}
-            <input
-              type="password"
-              placeholder="Lozinka"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </label>
-        </div>
-
-        <button type="submit" style={{ marginTop: "10px" }}>
-          Registruj se
-        </button>
+        <p className="login-link">
+          Imaš nalog? <Link to="/login">Prijavi se</Link>
+        </p>
       </form>
     </div>
   );
