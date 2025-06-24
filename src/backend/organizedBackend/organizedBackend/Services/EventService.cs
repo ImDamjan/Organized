@@ -70,13 +70,20 @@ public class EventService : IEventService
         }
 
         var combinedFilter = filters.Count > 0 ? builder.And(filters) : builder.Empty;
-        var events = await _eventsCollection.Find(combinedFilter).ToListAsync();
+
+
+        int skip = (filter.PageNumber - 1) * filter.PageSize;
+        var events = await _eventsCollection
+            .Find(combinedFilter)
+            .Skip(skip)
+            .Limit(filter.PageSize)
+            .ToListAsync();
 
         return events.Select(e => new FilteredEventDto
         {
             Id = e.Id,
             Name = e.Name,
-            Image = e.Image, 
+            Image = e.Image,
             BrojPrijavljenih = e.BrojPrijavljenih,
             Grad = e.Grad,
             Opis = e.Opis,

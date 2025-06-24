@@ -87,7 +87,9 @@ public class EventsController : ControllerBase
         [FromQuery(Name = "categories")] string? categories,
         [FromQuery] string? city,
         [FromQuery] DateTime? date,
-        [FromQuery] string? searchValue)
+        [FromQuery] string? searchValue,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10)
     {
         var categoriesList = string.IsNullOrWhiteSpace(categories)
             ? new List<string>()
@@ -98,7 +100,9 @@ public class EventsController : ControllerBase
             Categories = categoriesList,
             City = city ?? string.Empty,
             Date = date ?? default,
-            SearchValue = searchValue ?? string.Empty
+            SearchValue = searchValue ?? string.Empty,
+            PageNumber = pageNumber,
+            PageSize = pageSize
         };
 
         var filteredEvents = await _eventService.GetFilteredEventsAsync(filter);
