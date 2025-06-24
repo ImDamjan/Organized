@@ -76,6 +76,7 @@ public class EventService : IEventService
         {
             Id = e.Id,
             Name = e.Name,
+            Image = e.Image, 
             BrojPrijavljenih = e.BrojPrijavljenih,
             Grad = e.Grad,
             Opis = e.Opis,

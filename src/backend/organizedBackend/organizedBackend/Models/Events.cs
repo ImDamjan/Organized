@@ -12,11 +12,14 @@ public class Event
     [BsonElement("name")]
     public string Name { get; set; } = string.Empty; 
 
+    [BsonElement("image")]
+    public string Image { get; set; } = string.Empty; 
+
     [BsonElement("maxPosetilaca")]
     public int MaxPosetilaca { get; set; }
 
     [BsonElement("adresa")]
-    public List<string> Adresa { get; set; } = new List<string>(); 
+    public List<string> Adresa { get; set; } = []; 
 
     [BsonElement("opis")]
     public string Opis { get; set; } = string.Empty;
@@ -34,16 +37,16 @@ public class Event
     public string Drzava { get; set; } = string.Empty;
 
     [BsonElement("kategorije")]
-    public List<string> Kategorije { get; set; } = new List<string>(); 
+    public List<string> Kategorije { get; set; } = []; 
 
     [BsonElement("raspored")]
-    public List<RasporedStavka> Raspored { get; set; } = new List<RasporedStavka>(); 
+    public List<RasporedStavka> Raspored { get; set; } = []; 
 
     [BsonElement("karte")]
-    public List<ObjectId> Karte { get; set; } = new List<ObjectId>(); 
+    public List<ObjectId> Karte { get; set; } = []; 
 
     [BsonElement("sadrzaj")]
-    public List<Sadrzaj> Sadrzaj { get; set; } = new List<Sadrzaj>();
+    public List<Sadrzaj> Sadrzaj { get; set; } = [];
 
     [BsonElement("brojPrijavljenih")]
     public int BrojPrijavljenih { get; set; } = 0;
@@ -67,7 +70,7 @@ public class Sadrzaj
     public string Svg { get; set; } = string.Empty;
 
     [BsonElement("stand")]
-    public List<Stand> Stand { get; set; } = new List<Stand>(); 
+    public List<Stand> Stand { get; set; } = []; 
 }
 
 public class Stand
