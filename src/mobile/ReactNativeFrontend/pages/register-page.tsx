@@ -78,9 +78,15 @@ function RegisterPage() {
             <Text style={styles.buttonText}>Registruj me</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => navigation.navigate("Login")}>
-            <Text style={styles.loginText}>Već imaš nalog?</Text>
-          </TouchableOpacity>
+          <Text style={styles.loginPrompt}>
+            Već imaš nalog?{" "}
+            <Text
+              style={styles.link}
+              onPress={() => navigation.navigate("Login")}
+            >
+              Prijavi se
+            </Text>
+          </Text>
         </SafeAreaView>
       </SafeAreaProvider>
     </ScrollView>
@@ -96,6 +102,7 @@ const styles = StyleSheet.create({
   heading: {
     textAlign: "center",
     fontSize: 30,
+    letterSpacing: -1,
     fontFamily: "Rubik-Bold",
     marginTop: 20,
     marginBottom: 30,
@@ -110,16 +117,21 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#ffffff",
-    fontFamily:'Rubik-Medium',
+    fontFamily: "Rubik-Medium",
     fontSize: 16,
   },
-  loginText: {
-    color: "#B8651B",
-    fontSize: 14,
-    fontFamily: 'Rubik',
+
+  loginPrompt: {
     textAlign: "center",
+    fontSize: 14,
+    color: "#333",
     marginTop: 12,
-    marginBottom: 20
+    marginBottom: 20,
+  },
+  link: {
+    color: "#B8651B",
+    textDecorationLine: "underline",
+    fontWeight: "500",
   },
 });
 

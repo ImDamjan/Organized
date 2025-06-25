@@ -37,10 +37,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 30,
-    fontWeight: "900",
+    fontFamily: 'Rubik-Semibold',
+    letterSpacing: -1,
     textAlign: "center",
     lineHeight: 40,
     marginBottom: 40,
+    color: '#333333'
   },
   subtitle: {
     fontSize: 20,

@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LandingPage from './pages/landing-page';
 import RegisterPage from './pages/register-page';
 import LoginPage from './pages/login-page';
+import ForgotPasswordPage from './pages/forgot-password-page';
 import { RootStackParamList } from './navigation/types';
 import { useFonts } from 'expo-font';
 import {View,Text} from 'react-native'
@@ -12,7 +13,7 @@ import {View,Text} from 'react-native'
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 
-export default function App() {
+ function App() {
 
   const [fontsLoaded] = useFonts({
   'Rubik-Black': require('./assets/fonts/RUBIK-BLACK.ttf'),
@@ -41,8 +42,11 @@ if (!fontsLoaded) {
       <Stack.Navigator initialRouteName="Landing" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Landing" component={LandingPage} /> 
         <Stack.Screen name="Register" component={RegisterPage} />
-        <Stack.Screen name="Login" component={LoginPage} />  
+        <Stack.Screen name="Login" component={LoginPage} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />  
       </Stack.Navigator>
     </NavigationContainer> 
   );
 }
+
+export default App;

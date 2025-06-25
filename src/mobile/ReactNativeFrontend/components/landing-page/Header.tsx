@@ -22,15 +22,16 @@ const styles = StyleSheet.create({
   },
   logo: {
     fontWeight: "bold",
-    fontSize: 24,
+    fontSize: 20,
     color: "#333333",
+    marginBottom: 30
   },
   logoApp: {
     display: "flex",
-    width: 80,
-    height: 60,
+    width: 60,
+    height: 40,
     marginTop: 20,
-    marginBottom: -10,
+    marginBottom: -5,
   },
 });
 
