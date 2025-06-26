@@ -1,0 +1,35 @@
+.spisakMainWrapper {
+  width: 325px;
+  height: 352px;
+  border: 1px solid black;
+}
+.spisakMainWrapper h1 {
+  text-align: left;
+}
+.spisakMainWrapper h2 {
+  font-size: 18px;
+}
+.spisakWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+}
+.sadrzajElem {
+  border: 1px solid black;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px;
+  padding-right: 20px;
+  background: white;
+  height: 56px;
+  align-items: center;
+  border-radius: 5px;
+}
+.smallerWrapper {
+  display: flex;
+}
+.svgElem {
+  height: 60px;
+  aspect-ratio: 1;
+}
