@@ -14,8 +14,8 @@ public class UserService : IUserService
     public UserService(IConfiguration config)
     {
         var client = new MongoClient(config.GetConnectionString("MongoDb"));
-        var db = client.GetDatabase("YourDbName");
-        _users = db.GetCollection<User>("Users");
+        var db = client.GetDatabase("testBaza");
+        _users = db.GetCollection<User>("users");
         _config = config;
     }
 
