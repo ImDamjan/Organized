@@ -1,20 +1,43 @@
 .spisakMainWrapper {
-  width: 325px;
-  height: 352px;
-  border: 1px solid black;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
 }
+
 .spisakMainWrapper h1 {
+  line-height: 20px;
+  margin: 0;
+  margin-bottom: 5px;
+  margin-left: 1rem;
+  font-size: 24px;
+  width: 100%;
   text-align: left;
 }
+
 .spisakMainWrapper h2 {
   font-size: 18px;
 }
+
 .spisakWrapper {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 2px;
+  width: 100%;
+  /* Uklonjeno min-height, nema scrolla ako nema elemenata */
+  max-height: 400px; /* opciono, da ograničiš visinu liste */
+  overflow-y: auto; /* skrol samo ako treba */
 }
+
+/* Kada je prazna lista, ukloni scroll i ograničenje visine */
+.spisakWrapper.empty {
+  max-height: none;
+  overflow: visible;
+}
+
 .sadrzajElem {
   border: 1px solid black;
   display: flex;
@@ -26,10 +49,40 @@
   align-items: center;
   border-radius: 5px;
 }
+
 .smallerWrapper {
   display: flex;
 }
-.svgElem {
-  height: 60px;
-  aspect-ratio: 1;
+
+.emptyMessageWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: #666;
+  font-size: 1.2rem;
+  text-align: center;
+  padding: 20px;
+  background-color: #f9f9f9;
+  border: 2px dashed #ccc;
+  border-radius: 12px;
+  margin: 20px;
+  user-select: none;
+  transition: background-color 0.3s ease;
+}
+
+.emptyMessageWrapper:hover {
+  background-color: #f0f0f0;
+}
+
+.emptyIcon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+  color: #aaa;
+  user-select: none;
+}
+
+.emptyMessage {
+  line-height: 1.5;
 }
