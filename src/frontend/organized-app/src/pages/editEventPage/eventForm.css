@@ -33,6 +33,7 @@ textarea {
   font-size: 1rem;
   border: 1px solid #aaa;
   border-radius: 4px;
+  color: black;
 }
 
 textarea {
@@ -60,4 +61,19 @@ textarea {
   padding: 0.4rem 1rem;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.custom-datepicker-input {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 1rem;
+  border: 1.5px solid #ccc;
+  border-radius: 5px;
+  outline-offset: 2px;
+  outline-color: #007bff;
+  box-sizing: border-box;
+}
+
+.custom-datepicker-input:focus {
+  border-color: #007bff;
 }
