@@ -1,13 +1,20 @@
 import React from "react";
-import { View, Text, TextInput, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  KeyboardTypeOptions,
+} from "react-native";
 
 type Props = {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
+  keyboardType?: KeyboardTypeOptions;
 };
 
-function LabeledInput({ label, value, onChangeText }: Props) {
+function LabeledInput({ label, value, onChangeText, keyboardType }: Props) {
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
@@ -15,6 +22,7 @@ function LabeledInput({ label, value, onChangeText }: Props) {
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
+        keyboardType={keyboardType}
       />
     </View>
   );

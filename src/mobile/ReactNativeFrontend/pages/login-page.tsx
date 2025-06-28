@@ -16,7 +16,7 @@ import { RootStackParamList } from "../navigation/types";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Login">;
 
-export default function LoginPage() {
+function LoginPage() {
   const navigation = useNavigation<NavigationProp>();
 
   const [form, setForm] = useState({
@@ -29,7 +29,7 @@ export default function LoginPage() {
   };
 
   const handleSubmit = () => {
-    // ovde ide tvoja logika za prijavu
+  
   };
 
   return (
@@ -123,3 +123,5 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 });
+
+export default LoginPage;

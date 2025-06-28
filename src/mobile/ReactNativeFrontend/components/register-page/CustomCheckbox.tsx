@@ -7,7 +7,7 @@ interface Props {
   onPress: () => void;
 }
 
-export default function CustomCheckbox({ label, selected, onPress }: Props) {
+ function CustomCheckbox({ label, selected, onPress }: Props) {
   return (
     <TouchableOpacity onPress={onPress} style={styles.container}>
       <Image
@@ -42,3 +42,5 @@ const styles = StyleSheet.create({
     color: "#333",
   },
 });
+
+export default CustomCheckbox;

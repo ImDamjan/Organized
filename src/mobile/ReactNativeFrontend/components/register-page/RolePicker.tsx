@@ -7,7 +7,7 @@ interface Props {
   onChange: (role: string) => void;
 }
 
-export default function RolePicker({ selectedRole, onChange }: Props) {
+function RolePicker({ selectedRole, onChange }: Props) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.checkboxes}>
@@ -34,3 +34,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
 });
+
+export default RolePicker;
