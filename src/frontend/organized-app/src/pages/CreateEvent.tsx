@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./CreateEvent.css";
 import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
@@ -7,11 +7,15 @@ import SpisakKarata from "./editEventPage/spisakKarata";
 import { AddImageIcon } from "../../public";
 import Schedule from "./editEventPage/Schedule";
 import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
+import UploadImage from "./editEventPage/popups/UploadImage";
 
 const CreateEvent = () => {
-  const [isSadrzajOpened, setIsSadrzajOpened] = useState(true);
+  const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
+  const [isUploadShown, setIsUploadShown] = useState(false);
+  const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
+  const [image, setImage] = useState<string | null>(null);
 
-  const [sadrzaj, setSadrzaj] = useState<Record<string, Stand[]>>({
+  const [sadrzaj, setSadrzaj] = useState<Record<string, Sadrzaj[]>>({
     Hrana: [
       {
         id: "1",
@@ -60,6 +64,20 @@ const CreateEvent = () => {
     ],
   });
 
+  // Create object URL when blob changes
+  useEffect(() => {
+    if (!uploadedBlob) {
+      setImage(null);
+      return;
+    }
+    const url = URL.createObjectURL(uploadedBlob);
+    setImage(url);
+
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [uploadedBlob]);
+
   return (
     <>
       {isSadrzajOpened && (
@@ -78,22 +96,25 @@ const CreateEvent = () => {
           </div>
 
           <div className="uploadBoxWrapper">
-            <div className="upload-box">
-              <div className="upload-icon">
-                <img src={AddImageIcon} alt="addImageIcon" />
-              </div>
-              <div>Dodaj fotografiju</div>
+            <div className="upload-box" onClick={() => setIsUploadShown(true)}>
+              {image ? (
+                <img src={image} alt="uploaded" className="uploaded-preview" />
+              ) : (
+                <>
+                  <div className="upload-icon">
+                    <img src={AddImageIcon} alt="addImageIcon" />
+                  </div>
+                  <div>Dodaj fotografiju</div>
+                </>
+              )}
             </div>
             <button className="gallery-button">Dodaj galeriju</button>
           </div>
 
           <div className="spisak-sadrzaja">
             <SpisakSadrzaja
-              listaSadrzaja={Object.keys(sadrzaj).map((key) => ({
-                id: key.toLowerCase(),
-                name: key,
-              }))}
-              setListaSadrzaja={() => {}}
+              sadrzaj={sadrzaj}
+              setSadrzaj={setSadrzaj}
               setIsSadrzajOpened={setIsSadrzajOpened}
             />
           </div>
@@ -107,6 +128,12 @@ const CreateEvent = () => {
           </div>
         </div>
       </div>
+
+      <UploadImage
+        isUploadShown={isUploadShown}
+        setIsUploadShown={setIsUploadShown}
+        setUploadedBlob={setUploadedBlob}
+      />
     </>
   );
 };

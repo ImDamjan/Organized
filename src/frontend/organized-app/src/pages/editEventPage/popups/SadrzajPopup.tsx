@@ -10,7 +10,12 @@ import {
   TipPiceSvg,
 } from "../../../../public";
 
-type Stavka = { naziv: string; kolicina: string };
+// Types
+type Stavka = {
+  naziv: string;
+  kolicina: string;
+};
+
 type Stand = {
   id: string;
   nazivStand: string;
@@ -21,6 +26,7 @@ type Stand = {
   newStavkaNaziv?: string;
   newStavkaKolicina?: string;
 };
+
 type Sadrzaj = Record<string, Stand[]>;
 
 type Props = {
@@ -29,6 +35,7 @@ type Props = {
   setSadrzaj: React.Dispatch<React.SetStateAction<Sadrzaj>>;
 };
 
+// Helpers
 const determineSadrzajImage = (name: string) =>
   name === "Smeštaj"
     ? TipSmestajSvg
@@ -87,7 +94,7 @@ const SadrzajPopup = ({ setIsSadrzajOpened, sadrzaj, setSadrzaj }: Props) => {
           kolicina: stand.newStavkaKolicina.trim(),
         },
       ];
-      const updatedStand = {
+      const updatedStand: Stand = {
         ...stand,
         stavke,
         newStavkaNaziv: "",
@@ -108,19 +115,17 @@ const SadrzajPopup = ({ setIsSadrzajOpened, sadrzaj, setSadrzaj }: Props) => {
   const addNewStand = () => {
     if (!selectedTab) return;
     const newId = crypto.randomUUID();
+    const newStand: Stand = {
+      id: newId,
+      nazivStand: "",
+      dobavljac: "",
+      stavke: [],
+      isNew: true,
+      marker: { lat: 51.505, lng: -0.09 },
+    };
     setSadrzaj((prev) => ({
       ...prev,
-      [selectedTab]: [
-        ...prev[selectedTab],
-        {
-          id: newId,
-          nazivStand: "",
-          dobavljac: "",
-          stavke: [],
-          isNew: true,
-          marker: { lat: 51.505, lng: -0.09 },
-        },
-      ],
+      [selectedTab]: [...prev[selectedTab], newStand],
     }));
     setLastAddedStandId(newId);
   };
@@ -135,14 +140,13 @@ const SadrzajPopup = ({ setIsSadrzajOpened, sadrzaj, setSadrzaj }: Props) => {
           behavior: "smooth",
           block: "start",
         });
-        setLastAddedStandId(null);
       } else {
         containerRef.current.scrollTo({
           top: containerRef.current.scrollHeight,
           behavior: "smooth",
         });
-        setLastAddedStandId(null);
       }
+      setLastAddedStandId(null);
     }
   }, [lastAddedStandId]);
 
@@ -180,6 +184,7 @@ const SadrzajPopup = ({ setIsSadrzajOpened, sadrzaj, setSadrzaj }: Props) => {
             </button>
           ))}
         </div>
+
         <div className="scrollableSadrzaj" ref={containerRef}>
           {selectedTab &&
             sadrzaj[selectedTab].map((stand, i) => (
@@ -286,16 +291,14 @@ const SadrzajPopup = ({ setIsSadrzajOpened, sadrzaj, setSadrzaj }: Props) => {
                     onMarkerChange={(id, pos) => {
                       setSadrzaj((prev) => {
                         let changed = false;
-                        const newData = Object.fromEntries(
+                        const newData: Sadrzaj = Object.fromEntries(
                           Object.entries(prev).map(([cat, stands]) => [
                             cat,
-                            stands.map((stand) => {
-                              if (stand.id === id) {
-                                changed = true;
-                                return { ...stand, marker: pos };
-                              }
-                              return stand;
-                            }),
+                            stands.map((stand) =>
+                              stand.id === id
+                                ? ((changed = true), { ...stand, marker: pos })
+                                : stand,
+                            ),
                           ]),
                         );
                         return changed ? newData : prev;
@@ -334,7 +337,6 @@ const SadrzajPopup = ({ setIsSadrzajOpened, sadrzaj, setSadrzaj }: Props) => {
                 </div>
               </div>
             ))}
-
           <AddButton height="50px" onClick={addNewStand} />
         </div>
       </div>

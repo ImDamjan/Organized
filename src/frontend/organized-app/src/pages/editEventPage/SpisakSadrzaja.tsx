@@ -1,17 +1,27 @@
 import { useState } from "react";
 import "./spisakSadrzaja.css";
-import { DeleteSadrzajSvg } from "../../../public/index.ts";
-import AddButton from "../components/AddButton.tsx";
+import { DeleteSadrzajSvg } from "../../../public";
+import AddButton from "../components/AddButton";
 import {
   TipNewSvg,
   TipPiceSvg,
   TipHranaSvg,
   TipSmestajSvg,
-} from "../../../public/index.ts";
+} from "../../../public";
 
-type spisakSadrzajaTypes = {
-  listaSadrzaja: Sadrzaj[];
-  setListaSadrzaja: React.Dispatch<React.SetStateAction<Sadrzaj[]>>;
+type Stand = {
+  id: string;
+  nazivStand: string;
+  dobavljac: string;
+  stavke: { naziv: string; kolicina: string }[];
+  marker: { lat: number; lng: number };
+};
+
+type Sadrzaj = Record<string, Stand[]>;
+
+type Props = {
+  sadrzaj: Sadrzaj;
+  setSadrzaj: React.Dispatch<React.SetStateAction<Sadrzaj>>;
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
@@ -24,35 +34,44 @@ const determineSadrzajImage = (name: string) =>
         ? TipPiceSvg
         : TipNewSvg;
 
-const SpisakSadrzaja = ({
-  listaSadrzaja,
-  setListaSadrzaja,
-  setIsSadrzajOpened,
-}: spisakSadrzajaTypes) => {
+const SpisakSadrzaja = ({ sadrzaj, setSadrzaj, setIsSadrzajOpened }: Props) => {
   const [inputValue, setInputValue] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
+
+  const listaKategorija = Object.keys(sadrzaj).map((key) => ({
+    id: key.toLowerCase(),
+    name: key,
+  }));
 
   const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim()) {
-      setListaSadrzaja((prev) =>
-        prev.map((el) =>
-          "isNew" in el ? { id: el.id, name: inputValue.trim() } : el,
-        ),
-      );
+      const newName = inputValue.trim();
+      setSadrzaj((prev) => ({
+        ...prev,
+        [newName]: [],
+      }));
       setInputValue("");
+      setIsAdding(false);
     }
   };
 
-  const handleDelete = (id: string) => {
-    setListaSadrzaja((prev) => prev.filter((el) => el.id !== id));
+  const handleDelete = (name: string) => {
+    setSadrzaj((prev) => {
+      const updated = { ...prev };
+      delete updated[name];
+      return updated;
+    });
   };
 
   return (
     <div className="spisakMainWrapper">
       <h1>Spisak sadržaja</h1>
       <div
-        className={`spisakWrapper ${listaSadrzaja.length === 0 ? "empty" : ""}`}
+        className={`spisakWrapper ${
+          listaKategorija.length === 0 && !isAdding ? "empty" : ""
+        }`}
       >
-        {listaSadrzaja.length === 0 ? (
+        {listaKategorija.length === 0 && !isAdding ? (
           <div className="emptyMessageWrapper">
             <div className="emptyIcon">➕</div>
             <p className="emptyMessage">
@@ -62,57 +81,54 @@ const SpisakSadrzaja = ({
             </p>
           </div>
         ) : (
-          listaSadrzaja.map((elem) => (
+          listaKategorija.map((elem) => (
             <div
               className="sadrzajElem"
-              onClick={() => {
-                setIsSadrzajOpened((prev) => !prev);
-              }}
               key={elem.id}
+              onClick={() => setIsSadrzajOpened(true)}
             >
               <div className="smallerWrapper">
                 <div className="svgElem">
-                  <img
-                    src={
-                      "isNew" in elem
-                        ? TipNewSvg
-                        : determineSadrzajImage(elem.name)
-                    }
-                    alt="ikona"
-                  />
+                  <img src={determineSadrzajImage(elem.name)} alt="ikona" />
                 </div>
-                {"isNew" in elem ? (
-                  <input
-                    type="text"
-                    placeholder="Unesi naziv..."
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    onKeyDown={handleEnter}
-                    className="sadrzajInput"
-                    autoFocus
-                  />
-                ) : (
-                  <h2>{elem.name}</h2>
-                )}
+                <h2>{elem.name}</h2>
               </div>
               <img
                 src={DeleteSadrzajSvg}
                 alt="deleteElem"
-                onClick={() => handleDelete(elem.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(elem.name);
+                }}
                 className="deleteIcon"
               />
             </div>
           ))
         )}
+        {isAdding && (
+          <div className="sadrzajElem">
+            <div className="smallerWrapper">
+              <div className="svgElem">
+                <img src={TipNewSvg} alt="ikona" />
+              </div>
+              <input
+                type="text"
+                placeholder="Unesi naziv..."
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleEnter}
+                className="sadrzajInput"
+                autoFocus
+              />
+            </div>
+          </div>
+        )}
       </div>
-
       <AddButton
         onClick={() => {
-          if (!listaSadrzaja.some((e) => "isNew" in e)) {
-            setListaSadrzaja([
-              ...listaSadrzaja,
-              { id: crypto.randomUUID(), isNew: true },
-            ]);
+          if (!isAdding) {
+            setIsAdding(true);
+            setInputValue("");
           }
         }}
       />

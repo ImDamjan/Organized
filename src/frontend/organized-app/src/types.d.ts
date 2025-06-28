@@ -1,13 +1,6 @@
-type Sadrzaj =
-  | {
-      id: string;
-      name: string;
-    }
-  | { id: string; isNew: boolean };
-
 type Stavka = { naziv: string; kolicina: string };
 
-type Stand = {
+type Sadrzaj = {
   id: string;
   nazivStand: string;
   dobavljac: string;
