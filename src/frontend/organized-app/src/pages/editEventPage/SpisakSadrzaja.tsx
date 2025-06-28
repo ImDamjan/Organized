@@ -12,6 +12,7 @@ import {
 type spisakSadrzajaTypes = {
   listaSadrzaja: Sadrzaj[];
   setListaSadrzaja: React.Dispatch<React.SetStateAction<Sadrzaj[]>>;
+  setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 const determineSadrzajImage = (name: string) =>
@@ -26,6 +27,7 @@ const determineSadrzajImage = (name: string) =>
 const SpisakSadrzaja = ({
   listaSadrzaja,
   setListaSadrzaja,
+  setIsSadrzajOpened,
 }: spisakSadrzajaTypes) => {
   const [inputValue, setInputValue] = useState("");
 
@@ -61,7 +63,13 @@ const SpisakSadrzaja = ({
           </div>
         ) : (
           listaSadrzaja.map((elem) => (
-            <div className="sadrzajElem" key={elem.id}>
+            <div
+              className="sadrzajElem"
+              onClick={() => {
+                setIsSadrzajOpened((prev) => !prev);
+              }}
+              key={elem.id}
+            >
               <div className="smallerWrapper">
                 <div className="svgElem">
                   <img

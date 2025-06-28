@@ -2,10 +2,11 @@ import "./AddButton.css";
 import { PlusSignSvg } from "../../../public";
 type addButtonTypes = {
   onClick: () => void;
+  height?: string;
 };
-const AddButton = ({ onClick }: addButtonTypes) => {
+const AddButton = ({ onClick, height }: addButtonTypes) => {
   return (
-    <div className="buttonWrapper" onClick={onClick}>
+    <div className="buttonWrapper" style={{ height: height }} onClick={onClick}>
       <img src={PlusSignSvg} alt="plusSign" />
     </div>
   );
