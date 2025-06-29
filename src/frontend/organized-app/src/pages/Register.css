@@ -17,8 +17,9 @@
 
 .logo {
   display: block;
-  margin: 0 auto 10px;
-  width: 50px;
+  margin: 0 auto 0px;
+  width: 180px;
+  height: auto;
 }
 
 h1 {
@@ -77,6 +78,7 @@ input[type="password"] {
 .radio-label input[type="radio"] {
   accent-color: #b7671b;
   margin-right: 5px;
+  margin-bottom: 4px;
 }
 
 .submit-btn {
@@ -124,26 +126,52 @@ input[type="password"] {
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
+  
 }
 
 .password-wrapper input {
   width: 100%;
   padding-right: 40px; /* prostor za dugme */
+  box-sizing: border-box;
 }
 
 .toggle-password {
   position: absolute;
   right: 10px;
+  top: 42%;
+  transform: translateY(-50%);
   background: #b7671b !important;
   border: none;
   cursor: pointer;
   font-size: 18px;
+  border-radius: 6px 6px 6px 6px;
   color: white !important;
-  padding: 0;
+  padding: 3px;
   max-width: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 .toggle-password:focus {
   outline: none;
   box-shadow: none;
   background: none;
+}
+.form-field {
+  width: 100%;
+  max-width: 400px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+
+.form-field:focus {
+  border: 1px solid #b7671b;
+  outline: none;
+  box-shadow: 0 0 4px rgba(183, 103, 27, 0.5);
 }

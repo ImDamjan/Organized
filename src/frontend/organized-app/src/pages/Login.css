@@ -28,8 +28,9 @@ body {
 }
 
 .login-logo {
-  height: 50px;
-  margin-bottom: 20px;
+  height: 75px;
+  width: auto;
+  margin-bottom: 15px;
 }
 
 .login-title {
@@ -95,4 +96,11 @@ button:hover {
 
 .register-link a:hover {
   text-decoration: underline;
+}
+
+.login-box input[type="email"]:focus,
+.login-box input[type="password"]:focus {
+  border: 1px solid #b7671b;
+  outline: none;
+  box-shadow: 0 0 6px rgba(183, 103, 27, 0.3);
 }
