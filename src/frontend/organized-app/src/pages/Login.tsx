@@ -45,7 +45,7 @@ const Login = () => {
           <button type="submit">Prijavi me</button>
         </form>
         <p className="register-link">
-          Nemaš nalog? <a href="#">Registruj se</a>
+          Nemaš nalog? <a href="/register">Registruj se</a>
         </p>
       </div>
     </div>

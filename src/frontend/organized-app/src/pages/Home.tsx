@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 const Home = ({ events }: any) => {
   return (
     <div className="home-wrapper">
+      <div className="main-content">
       {/* Header */}
       <header className="header">
         <div className="header-left">
@@ -42,44 +43,53 @@ const Home = ({ events }: any) => {
         </div>
 
         {/* Filteri */}
-        <div className="filters-wrapper">
-          <select>
-            <option>Kategorija</option>
-          </select>
+      <div className="below-search-wrapper">
 
-          <div className="date-input-wrapper">
-            <input type="date" />
+          <div className="filters-wrapper">
+            <select>
+              <option>Kategorija</option>
+            </select>
+
+            <input type="text" placeholder="Mesto" className="filter-input"/>
+
+            <input type="date" className="filter-date" />
+
+            
           </div>
-
-          <input type="text" placeholder="Mesto" />
         </div>
-      </div>
 
-      {/* Event grid */}
-      <div className="event-grid">
-        {events.map((event) => (
-          <div className="event-card" key={event.id}>
-            <img src={event.image} alt="Event" />
-            <div className="event-info">
-              <p className="event-date">
-                <FaRegCalendarAlt className="icon" />
-                {event.date}
-              </p>
-              <h2>{event.title}</h2>
-              <p className="event-location">
-                {event.participants} – {event.location}
-              </p>
-              <p className="event-description">{event.description}</p>
-              <p className="event-category">
-                Kategorija: <span>{event.category}</span>
-              </p>
-              <div>
-                <span className="category-button">{event.category}</span>
-                <span className="category-button">{event.placeType}</span>
+        {/* Event grid */}
+        <div className="event-grid">
+          {events.map((event) => (
+            <div className="event-card" key={event.id}>
+              <img src={event.image} alt="Event" />
+              <div className="event-info">
+                <p className="event-date">
+                  <FaRegCalendarAlt className="icon" />
+                  {event.date}
+                </p>
+                <h2>{event.title}</h2>
+                <p className="event-location">
+                  {event.participants} – {event.location}
+                </p>
+                <p className="event-description">{event.description}
+                  {event.description.length > 100
+                  ? event.description.slice(0, 100) + "..."
+                  : event.description}
+                </p>
+                <p className="event-category">
+                  Kategorija: <span>{event.category}</span>
+                </p>
+                <div>
+                  <span className="category-button">{event.category}</span>
+                  <span className="category-button">{event.placeType}</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
+      </div> {/* kraj below-search-wrapper */}
+
       </div>
     </div>
   );

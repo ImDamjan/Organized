@@ -44,9 +44,9 @@ h1 {
 
 .form-group label {
   margin-bottom: 5px;
-  font-weight: bold;
-  color: #222;
   font-size: 14px;
+  font-weight: 600;
+  color: #444;
 }
 
 input[type="text"],
@@ -68,7 +68,7 @@ input[type="password"] {
 
 .radio-label {
   font-size: 14px;
-  color: #222;
+  color: #555;
   display: flex;
   align-items: center;
   font-weight: bold; 
@@ -134,12 +134,13 @@ input[type="password"] {
 .toggle-password {
   position: absolute;
   right: 10px;
-  background: none;
+  background: #b7671b !important;
   border: none;
   cursor: pointer;
   font-size: 18px;
-  color: #b7671b;
+  color: white !important;
   padding: 0;
+  max-width: 30px;
 }
 .toggle-password:focus {
   outline: none;
