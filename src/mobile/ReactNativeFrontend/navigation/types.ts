@@ -3,4 +3,5 @@ export type RootStackParamList = {
   Register: undefined;
   Login: undefined;
   ForgotPassword: undefined;
+  Events: undefined;
 };

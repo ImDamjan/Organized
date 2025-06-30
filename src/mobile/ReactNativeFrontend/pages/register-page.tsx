@@ -49,7 +49,40 @@ function RegisterPage() {
 
   const showSubmit = passwordsMatch && allFilled;
 
-  const handleSubmit = () => {};
+  const handleSubmit = async () => {
+  try {
+    const registerDto = {
+      Ime: form.ime,
+      Prezime: form.prezime,
+      Adresa: form.adresa,
+      Telefon: form.telefon,
+      Drzava: form.drzava,
+      Grad: form.grad,
+      Email: form.email,
+      Password: form.lozinka,
+      Profilna: "",
+      IsPosetilac: form.uloga === "posetilac",
+    };
+
+    const response = await fetch("http://192.168.0.157:5081/users/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(registerDto),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      alert("Greška pri registraciji: " + errorText);
+      return;
+    }
+
+    const data = await response.json();
+
+    navigation.navigate("Login");
+  } catch (error: any) {
+    alert("Došlo je do greške: " + error.message);
+  }
+};
 
   const labelMap: { [key: string]: string } = {
     ime: "Ime",
