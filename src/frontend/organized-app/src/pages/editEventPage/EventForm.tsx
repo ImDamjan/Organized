@@ -16,9 +16,19 @@ const categoriesOptions = [
   { label: "Smeštaj", value: "smestaj" },
 ];
 
-const EventForm = () => {
-  const [datumPocetka, setDatumPocetka] = useState(null);
-  const [datumZavrsetka, setDatumZavrsetka] = useState(null);
+type EventFormProps = {
+  startDate: Date | null;
+  endDate: Date | null;
+  setStartDate: (date: Date | null) => void;
+  setEndDate: (date: Date | null) => void;
+};
+
+const EventForm = ({
+  startDate,
+  endDate,
+  setStartDate,
+  setEndDate,
+}: EventFormProps) => {
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [addressOptions, setAddressOptions] = useState([]);
@@ -100,28 +110,29 @@ const EventForm = () => {
           <div className="form-group">
             <label>Datum početka</label>
             <DatePicker
-              selected={datumPocetka}
-              onChange={(date) => setDatumPocetka(date)}
+              selected={startDate}
+              onChange={(date) => setStartDate(date)}
               showTimeSelect
               timeFormat="HH:mm"
               timeIntervals={15}
               dateFormat="dd.MM.yyyy HH:mm"
               placeholderText="Izaberite datum i vreme"
               className="custom-datepicker-input"
+              minDate={new Date()}
             />
           </div>
           <div className="form-group">
             <label>Datum završetka</label>
             <DatePicker
-              selected={datumZavrsetka}
-              onChange={(date) => setDatumZavrsetka(date)}
+              selected={endDate}
+              onChange={(date) => setEndDate(date)}
               showTimeSelect
               timeFormat="HH:mm"
               timeIntervals={15}
               dateFormat="dd.MM.yyyy HH:mm"
               placeholderText="Izaberite datum i vreme"
               className="custom-datepicker-input"
-              minDate={datumPocetka}
+              minDate={startDate || new Date()}
             />
           </div>
         </div>

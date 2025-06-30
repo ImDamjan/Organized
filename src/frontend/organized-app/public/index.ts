@@ -9,6 +9,7 @@ import TipPiceSvg from "./TipPiće.svg";
 import TipNewSvg from "./TipNew.svg";
 import TipHranaSvg from "./TipHrana.svg";
 import CloseIconSvg from "./closeIcon.svg";
+import KartaSvg from "./kartaSvg.svg";
 
 export {
   OrganizedLogo,
@@ -22,4 +23,5 @@ export {
   TipHranaSvg,
   TipSmestajSvg,
   CloseIconSvg,
+  KartaSvg,
 };

@@ -8,12 +8,19 @@ import { AddImageIcon } from "../../public";
 import Schedule from "./editEventPage/Schedule";
 import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
+import KartaPopup from "./editEventPage/popups/KartaPopup";
 
 const CreateEvent = () => {
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
   const [image, setImage] = useState<string | null>(null);
+
+  const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
+  const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
+
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
 
   const [sadrzaj, setSadrzaj] = useState<Record<string, Sadrzaj[]>>({
     Hrana: [
@@ -27,44 +34,28 @@ const CreateEvent = () => {
         ],
         marker: { lat: 51.505, lng: -0.09 },
       },
-      {
-        id: "2",
-        nazivStand: "Piće Mix",
-        dobavljac: "Drink Depot",
-        stavke: [
-          { naziv: "Voda", kolicina: "50 L" },
-          { naziv: "Sok narandža", kolicina: "30 L" },
-        ],
-        marker: { lat: 51.507, lng: -0.088 },
-      },
-    ],
-    Piće: [
-      {
-        id: "3",
-        nazivStand: "Kafa Corner",
-        dobavljac: "Coffee Lovers",
-        stavke: [
-          { naziv: "Espresso", kolicina: "20 L" },
-          { naziv: "Kapučino", kolicina: "15 L" },
-        ],
-        marker: { lat: 51.508, lng: -0.091 },
-      },
-    ],
-    Smeštaj: [
-      {
-        id: "4",
-        nazivStand: "Hotel Sunset",
-        dobavljac: "Comfort Stays",
-        stavke: [
-          { naziv: "Sobe", kolicina: "50" },
-          { naziv: "Apartmani", kolicina: "10" },
-        ],
-        marker: { lat: 51.509, lng: -0.092 },
-      },
     ],
   });
 
-  // Create object URL when blob changes
+  const [listaKarata, setListaKarata] = useState<Karta[]>([
+    {
+      id: "1",
+      nazivKarte: "Standardna Karta",
+      cena: "1000 $",
+      vremeVazenjaOd: "10:00",
+      vremeVazenjaDo: "18:00",
+      opis: "aasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvsjlkdjalskdjklsakdvaasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvsjlkdjalskdjklsakdv",
+    },
+    {
+      id: "2",
+      nazivKarte: "Porodična Karta",
+      cena: "2500 $",
+      vremeVazenjaOd: "10:00",
+      vremeVazenjaDo: "18:00",
+      opis: "aasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvsjlkdjalskdjklsakdv",
+    },
+  ]);
+
   useEffect(() => {
     if (!uploadedBlob) {
       setImage(null);
@@ -72,11 +63,13 @@ const CreateEvent = () => {
     }
     const url = URL.createObjectURL(uploadedBlob);
     setImage(url);
-
-    return () => {
-      URL.revokeObjectURL(url);
-    };
+    return () => URL.revokeObjectURL(url);
   }, [uploadedBlob]);
+
+  const handleKartaClick = (karta: Karta) => {
+    setSelectedKarta(karta);
+    setIsKartaPopupOpen(true);
+  };
 
   return (
     <>
@@ -87,12 +80,31 @@ const CreateEvent = () => {
           setIsSadrzajOpened={setIsSadrzajOpened}
         />
       )}
+
+      {isKartaPopupOpen && selectedKarta && (
+        <KartaPopup
+          listaKarata={listaKarata}
+          karta={selectedKarta}
+          onSave={(updated) =>
+            setListaKarata((prev) =>
+              prev.map((k) => (k.id === updated.id ? updated : k)),
+            )
+          }
+          onClose={() => setIsKartaPopupOpen(false)}
+        />
+      )}
+
       <Navbar />
       <div className="createPageWrapper">
         <h1 id="eventPageHeading">Kreiraj događaj</h1>
         <div className="create-event-container">
           <div className="event-form">
-            <EventForm />
+            <EventForm
+              startDate={startDate}
+              endDate={endDate}
+              setStartDate={setStartDate}
+              setEndDate={setEndDate}
+            />
           </div>
 
           <div className="uploadBoxWrapper">
@@ -120,11 +132,15 @@ const CreateEvent = () => {
           </div>
 
           <div className="spisak-karata">
-            <SpisakKarata />
+            <SpisakKarata
+              listaKarata={listaKarata}
+              setListaKarata={setListaKarata}
+              onKartaClick={handleKartaClick}
+            />
           </div>
 
           <div className="schedule">
-            <Schedule />
+            <Schedule startDate={startDate} endDate={endDate} />
           </div>
         </div>
       </div>

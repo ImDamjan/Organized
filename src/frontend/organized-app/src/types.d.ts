@@ -10,3 +10,12 @@ type Sadrzaj = {
   newStavkaNaziv?: string;
   newStavkaKolicina?: string;
 };
+
+type Karta = {
+  id: string;
+  nazivKarte: string;
+  cena: string;
+  vremeVazenjaOd: string;
+  vremeVazenjaDo: string;
+  opis: string;
+};
