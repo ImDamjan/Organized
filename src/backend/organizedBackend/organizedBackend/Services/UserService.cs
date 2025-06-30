@@ -2,6 +2,7 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
 using organizedBackend.DTOs;
+using organizedBackend.Interfaces;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -10,13 +11,15 @@ public class UserService : IUserService
 {
     private readonly IMongoCollection<User> _users;
     private readonly IConfiguration _config;
+    private readonly IEmailService _emailService;
 
-    public UserService(IConfiguration config)
+    public UserService(IConfiguration config,IEmailService emailService)
     {
         var client = new MongoClient(config.GetConnectionString("MongoDb"));
         var db = client.GetDatabase("testBaza");
         _users = db.GetCollection<User>("users");
         _config = config;
+        _emailService = emailService;
     }
 
     public async Task<string> RegisterAsync(RegisterDto dto)
@@ -43,8 +46,19 @@ public class UserService : IUserService
             Events = new List<ObjectId>()
         };
 
-
         await _users.InsertOneAsync(user);
+
+        var email = new EmailDto
+        {
+            To = user.Email,
+            Subject = "Uspesna registracija",
+            Body = $@"
+                <h2>Zdravo {user.Ime}!</h2>
+                <p>Uspešno si se registrovao/la na OrganizedApp.</p>
+                <p>Hvala ti što koristiš našu platformu!</p>"
+        };
+
+        await _emailService.SendEmailAsync(email);
         return GenerateJwt(user);
     }
 
@@ -78,4 +92,6 @@ public class UserService : IUserService
         var token = tokenHandler.CreateToken(tokenDescriptor);
         return tokenHandler.WriteToken(token);
     }
+    
+   
 }
