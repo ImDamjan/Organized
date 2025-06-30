@@ -28,9 +28,33 @@ function LoginPage() {
     setForm({ ...form, [key]: value });
   };
 
-  const handleSubmit = () => {
-  
-  };
+  const handleSubmit = async () => {
+  try {
+    const loginDto = {
+      email: form.email,
+      lozinka: form.lozinka,
+    };
+
+    const response = await fetch("http://192.168.0.157:5081/users/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(loginDto),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      alert("Greška pri prijavi: " + errorText);
+      return;
+    }
+
+    const data = await response.json();
+    
+
+    navigation.navigate("Events");
+  } catch (error: any) {
+    alert("Došlo je do greške: " + error.message);
+  }
+};
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>

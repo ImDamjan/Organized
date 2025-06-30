@@ -5,6 +5,7 @@ import LandingPage from "./pages/landing-page";
 import RegisterPage from "./pages/register-page";
 import LoginPage from "./pages/login-page";
 import ForgotPasswordPage from "./pages/forgot-password-page";
+import EventsPage from "./pages/events-page";
 import { RootStackParamList } from "./navigation/types";
 import { useFonts } from "expo-font";
 import { View, Text } from "react-native";
@@ -40,6 +41,7 @@ function App() {
         <Stack.Screen name="Register" component={RegisterPage} />
         <Stack.Screen name="Login" component={LoginPage} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />
+        <Stack.Screen name="Events" component={EventsPage} />
       </Stack.Navigator>
     </NavigationContainer>
   );
