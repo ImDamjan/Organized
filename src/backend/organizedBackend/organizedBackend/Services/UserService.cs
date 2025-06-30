@@ -92,6 +92,63 @@ public class UserService : IUserService
         var token = tokenHandler.CreateToken(tokenDescriptor);
         return tokenHandler.WriteToken(token);
     }
+
+
+    public async Task SendResetPasswordTokenAsync(string email)
+    {
+        var user = await _users.Find(u => u.Email == email).FirstOrDefaultAsync();
+        if (user == null)
+            throw new Exception("Korisnik sa datim email-om ne postoji.");
+
+        string resetToken = Guid.NewGuid().ToString();
+        user.PasswordResetToken = resetToken;
+        user.ResetTokenExpires = DateTime.UtcNow.AddHours(1);
+
+        await _users.ReplaceOneAsync(u => u.Id == user.Id, user);
+
+        var emailDto = new EmailDto
+        {
+            To = user.Email,
+            Subject = "Resetovanje lozinke - OrganizedApp",
+            Body = $@"
+            <h2>Zdravo {user.Ime}!</h2>
+            <p>Primili smo zahtev za reset lozinke.</p>
+            <p><b>{resetToken}</b></p>"
+        };
+
+        await _emailService.SendEmailAsync(emailDto);
+    }
+
+
+    public async Task ResetPasswordAsync(ResetPasswordDto dto)
+    {
+        var user = await _users.Find(u =>
+            u.PasswordResetToken == dto.Token &&
+            u.ResetTokenExpires > DateTime.UtcNow).FirstOrDefaultAsync();
+
+        if (user==null) 
+            throw new Exception("Nevazeci token");
+
+        PasswordHelper.CreatePasswordHash(dto.NewPassword, out byte[] hash, out byte[] salt);
+        user.LozinkaHash = hash;
+        user.LozinkaSalt = salt;
+        user.PasswordResetToken = null;
+        user.ResetTokenExpires = null;
+
+        await _users.ReplaceOneAsync(u => u.Id == user.Id, user);
+
+        var email = new EmailDto
+        {
+            To = user.Email,
+            Subject = "Uspesno promenjena lozinka",
+            Body = $@"
+                <h2>Zdravo {user.Ime}!</h2>
+                <p>Uspešno si promenio lozinku na OrganizedApp.</p>
+                <p>Hvala ti što koristiš našu platformu!</p>"
+        };
+
+        await _emailService.SendEmailAsync(email);
+    }
     
    
 }
