@@ -50,7 +50,10 @@ function LoginPage() {
     const data = await response.json();
     
 
-    navigation.navigate("Events");
+    navigation.reset({
+  index: 0,
+  routes: [{ name: "Events" }],
+});
   } catch (error: any) {
     alert("Došlo je do greške: " + error.message);
   }

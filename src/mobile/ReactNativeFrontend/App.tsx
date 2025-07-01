@@ -6,6 +6,7 @@ import RegisterPage from "./pages/register-page";
 import LoginPage from "./pages/login-page";
 import ForgotPasswordPage from "./pages/forgot-password-page";
 import EventsPage from "./pages/events-page";
+import EventContentPage from "./pages/event-content-page";
 import { RootStackParamList } from "./navigation/types";
 import { useFonts } from "expo-font";
 import { View, Text } from "react-native";
@@ -19,8 +20,10 @@ function App() {
     "Rubik-Italic": require("./assets/fonts/RUBIK-ITALIC-VARIABLEFONT_WGHT.ttf"),
     "Rubik-Medium": require("./assets/fonts/RUBIK-MEDIUM.ttf"),
     "Rubik-Semibold": require("./assets/fonts/RUBIK-SEMIBOLD.ttf"),
-    Rubik: require("./assets/fonts/RUBIK-REGULAR.ttf"),
+    "Rubik": require("./assets/fonts/RUBIK-REGULAR.ttf"),
     "Rubik-Bold": require("./assets/fonts/RUBIK-BOLD.ttf"),
+    "Rubik-Light": require("./assets/fonts/RUBIK-LIGHT.ttf"),
+    "Rubik-Lightitalic": require("./assets/fonts/RUBIK-LIGHTITALIC.ttf")
   });
 
   if (!fontsLoaded) {
@@ -42,6 +45,7 @@ function App() {
         <Stack.Screen name="Login" component={LoginPage} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />
         <Stack.Screen name="Events" component={EventsPage} />
+        <Stack.Screen name="EventContent" component={EventContentPage} />
       </Stack.Navigator>
     </NavigationContainer>
   );
