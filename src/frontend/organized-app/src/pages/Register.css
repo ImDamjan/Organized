@@ -11,7 +11,7 @@
   padding: 40px;
   border-radius: 8px;
   width: 400px;
-  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
   font-family: sans-serif;
 }
 
@@ -32,7 +32,7 @@ h1 {
 
 .form-row {
   display: flex;
-  gap: 57px; 
+  gap: 57px;
   margin-bottom: 15px;
 }
 
@@ -48,6 +48,10 @@ h1 {
   font-size: 14px;
   font-weight: 600;
   color: #444;
+}
+
+.form-group textarea {
+  background: white;
 }
 
 input[type="text"],
@@ -72,7 +76,7 @@ input[type="password"] {
   color: #555;
   display: flex;
   align-items: center;
-  font-weight: bold; 
+  font-weight: bold;
 }
 
 .radio-label input[type="radio"] {
@@ -100,7 +104,7 @@ input[type="password"] {
   text-align: center;
   margin-top: 15px;
   font-size: 14px;
-  color: #222; 
+  color: #222;
 }
 
 .login-link a {
@@ -111,10 +115,9 @@ input[type="password"] {
 }
 
 .login-link a:hover {
-  color: #a4550f; 
+  color: #a4550f;
   text-decoration: underline;
 }
-
 
 .error {
   color: red;
