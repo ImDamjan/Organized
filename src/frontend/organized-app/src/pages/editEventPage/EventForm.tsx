@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import "./EventForm.css";
-
 import Select from "react-select";
 
 const categoriesOptions = [
@@ -16,27 +15,39 @@ const categoriesOptions = [
   { label: "Smeštaj", value: "smestaj" },
 ];
 
-type EventFormProps = {
+type KategorijaOption = {
+  label: string;
+  value: string;
+};
+
+type EventFormData = {
+  naziv: string;
+  organizator: string;
+  brojPosetilaca: number | "";
   startDate: Date | null;
   endDate: Date | null;
-  setStartDate: (date: Date | null) => void;
-  setEndDate: (date: Date | null) => void;
+  adresa: AdresaOption | null;
+  grad: string;
+  kategorije: KategorijaOption[];
+  opis: string;
+};
+
+type EventFormProps = {
+  formData: EventFormData;
+  updateFormField: (field: keyof EventFormData, value: any) => void;
+  onAddressSelect: (selectedOption: AdresaOption) => void;
 };
 
 const EventForm = ({
-  startDate,
-  endDate,
-  setStartDate,
-  setEndDate,
+  formData,
+  updateFormField,
+  onAddressSelect,
 }: EventFormProps) => {
-  const [selectedAddress, setSelectedAddress] = useState(null);
-  const [selectedCategories, setSelectedCategories] = useState([]);
-  const [addressOptions, setAddressOptions] = useState([]);
-  const [grad, setGrad] = useState("");
+  const [addressOptions, setAddressOptions] = useState<AdresaOption[]>([]);
 
-  const debounce = (func, delay) => {
-    let timeout;
-    return (...args) => {
+  const debounce = (func: Function, delay: number) => {
+    let timeout: NodeJS.Timeout;
+    return (...args: any[]) => {
       clearTimeout(timeout);
       timeout = setTimeout(() => {
         func(...args);
@@ -44,7 +55,7 @@ const EventForm = ({
     };
   };
 
-  const fetchAddresses = async (inputValue) => {
+  const fetchAddresses = async (inputValue: string) => {
     if (!inputValue) return;
 
     try {
@@ -53,7 +64,6 @@ const EventForm = ({
           inputValue,
         )}&countrycodes=RS&format=json&limit=5&addressdetails=1&normalizecity=1`,
       );
-
       const data = await res.json();
       const options = data.map((item) => ({
         label: item.display_name,
@@ -65,8 +75,11 @@ const EventForm = ({
           item.address.municipality ||
           item.address.county ||
           "",
+        position: {
+          lat: parseFloat(item.lat),
+          lng: parseFloat(item.lon),
+        },
       }));
-      console.log(options);
       setAddressOptions(options);
     } catch (error) {
       console.error("Greška prilikom dohvaćanja adresa:", error);
@@ -78,13 +91,14 @@ const EventForm = ({
     [],
   );
 
-  const handleAddressInputChange = (inputValue) => {
+  const handleAddressInputChange = (inputValue: string) => {
     debouncedFetchAddresses(inputValue);
   };
 
-  const handleAddressChange = (selectedOption) => {
-    setSelectedAddress(selectedOption);
-    setGrad(selectedOption?.city || "");
+  const handleAddressChange = (selectedOption: AdresaOption | null) => {
+    updateFormField("adresa", selectedOption);
+    updateFormField("grad", selectedOption?.city || "");
+    onAddressSelect(selectedOption);
   };
 
   return (
@@ -92,17 +106,38 @@ const EventForm = ({
       <form>
         <div className="form-group">
           <label>Naziv događaja</label>
-          <input type="text" name="naziv" />
+          <input
+            type="text"
+            name="naziv"
+            value={formData.naziv}
+            onChange={(e) => updateFormField("naziv", e.target.value)}
+          />
         </div>
 
         <div className="form-row">
           <div className="form-group">
             <label>Organizator</label>
-            <input type="text" name="organizator" />
+            <input
+              type="text"
+              name="organizator"
+              value={formData.organizator}
+              onChange={(e) => updateFormField("organizator", e.target.value)}
+            />
           </div>
+
           <div className="form-group">
             <label>Broj posetilaca</label>
-            <input type="number" name="broj_posetilaca" />
+            <input
+              type="number"
+              name="broj_posetilaca"
+              value={formData.brojPosetilaca}
+              onChange={(e) =>
+                updateFormField(
+                  "brojPosetilaca",
+                  e.target.value === "" ? "" : Number(e.target.value),
+                )
+              }
+            />
           </div>
         </div>
 
@@ -110,8 +145,8 @@ const EventForm = ({
           <div className="form-group">
             <label>Datum početka</label>
             <DatePicker
-              selected={startDate}
-              onChange={(date) => setStartDate(date)}
+              selected={formData.startDate}
+              onChange={(date) => updateFormField("startDate", date)}
               showTimeSelect
               timeFormat="HH:mm"
               timeIntervals={15}
@@ -121,18 +156,19 @@ const EventForm = ({
               minDate={new Date()}
             />
           </div>
+
           <div className="form-group">
             <label>Datum završetka</label>
             <DatePicker
-              selected={endDate}
-              onChange={(date) => setEndDate(date)}
+              selected={formData.endDate}
+              onChange={(date) => updateFormField("endDate", date)}
               showTimeSelect
               timeFormat="HH:mm"
               timeIntervals={15}
               dateFormat="dd.MM.yyyy HH:mm"
               placeholderText="Izaberite datum i vreme"
               className="custom-datepicker-input"
-              minDate={startDate || new Date()}
+              minDate={formData.startDate || new Date()}
             />
           </div>
         </div>
@@ -141,7 +177,7 @@ const EventForm = ({
           <label>Adresa</label>
           <Select
             options={addressOptions}
-            value={selectedAddress}
+            value={formData.adresa}
             onInputChange={handleAddressInputChange}
             onChange={handleAddressChange}
             placeholder="Unesite adresu"
@@ -154,7 +190,7 @@ const EventForm = ({
         <div className="form-row">
           <div className="form-group">
             <label>Grad</label>
-            <input type="text" name="grad" value={grad} readOnly />
+            <input type="text" name="grad" value={formData.grad} readOnly />
           </div>
           <div className="form-group">
             <label>Država</label>
@@ -167,8 +203,8 @@ const EventForm = ({
           <Select
             options={categoriesOptions}
             isMulti
-            value={selectedCategories}
-            onChange={(selected) => setSelectedCategories(selected)}
+            value={formData.kategorije}
+            onChange={(selected) => updateFormField("kategorije", selected)}
             placeholder="Izaberite kategorije"
             classNamePrefix="react-select"
           />
@@ -176,7 +212,12 @@ const EventForm = ({
 
         <div className="form-group">
           <label>Opis</label>
-          <textarea name="opis" rows={4} />
+          <textarea
+            name="opis"
+            rows={4}
+            value={formData.opis}
+            onChange={(e) => updateFormField("opis", e.target.value)}
+          />
         </div>
       </form>
     </div>

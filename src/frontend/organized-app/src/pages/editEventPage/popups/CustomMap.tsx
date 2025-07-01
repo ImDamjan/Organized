@@ -1,4 +1,12 @@
-import { MapContainer, TileLayer, Marker, Popup, Tooltip } from "react-leaflet";
+import { useEffect } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  Tooltip,
+  useMap,
+} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 
@@ -34,17 +42,40 @@ type CustomMapProps = {
   markers: MarkerData[];
   onMarkerChange: (id: string, pos: { lat: number; lng: number }) => void;
   editableIds: string[];
+  selectedAddressPosition: { lat: number; lng: number } | null;
+};
+
+// Komponenta za postavljanje centra i zumiranja mape
+const MapCenterSetter = ({
+  position,
+}: {
+  position: { lat: number; lng: number } | null;
+}) => {
+  const map = useMap();
+
+  useEffect(() => {
+    if (position) {
+      map.setView(position, 17); // zumiraj i centriraj na adresu
+    }
+  }, [position, map]);
+
+  return null;
 };
 
 const CustomMap = ({
   markers,
   onMarkerChange,
   editableIds,
+  selectedAddressPosition,
 }: CustomMapProps) => {
+  const defaultCenter =
+    selectedAddressPosition ||
+    (markers.length > 0 ? markers[0].position : { lat: 51.505, lng: -0.09 });
+
   return (
     <div style={{ height: "300px", width: "100%" }}>
       <MapContainer
-        center={{ lat: 51.505, lng: -0.09 }}
+        center={defaultCenter}
         zoom={17}
         scrollWheelZoom
         style={{ height: "100%", width: "100%" }}
@@ -54,6 +85,7 @@ const CustomMap = ({
         <TileLayer url="https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png" />
 
         {markers.map((marker) => {
+          console.log(marker);
           const isEditable = editableIds.includes(marker.id);
           return (
             <Marker
@@ -73,6 +105,8 @@ const CustomMap = ({
             </Marker>
           );
         })}
+
+        <MapCenterSetter position={selectedAddressPosition} />
       </MapContainer>
     </div>
   );

@@ -10,6 +10,23 @@ import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 
+type KategorijaOption = {
+  label: string;
+  value: string;
+};
+
+type EventFormData = {
+  naziv: string;
+  organizator: string;
+  brojPosetilaca: number | "";
+  startDate: Date | null;
+  endDate: Date | null;
+  adresa: AdresaOption | null;
+  grad: string;
+  kategorije: KategorijaOption[];
+  opis: string;
+};
+
 const CreateEvent = () => {
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
   const [isUploadShown, setIsUploadShown] = useState(false);
@@ -19,22 +36,31 @@ const CreateEvent = () => {
   const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
 
-  const [startDate, setStartDate] = useState<Date | null>(null);
-  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [formData, setFormData] = useState<EventFormData>({
+    naziv: "",
+    organizator: "",
+    brojPosetilaca: "",
+    startDate: null,
+    endDate: null,
+    adresa: null,
+    grad: "",
+    kategorije: [],
+    opis: "",
+  });
+  const [selectedAddressPosition, setSelectedAddressPosition] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+
+  const updateFormField = (field: keyof EventFormData, value: any) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
 
   const [sadrzaj, setSadrzaj] = useState<Record<string, Sadrzaj[]>>({
-    Hrana: [
-      {
-        id: "1",
-        nazivStand: "Grill House",
-        dobavljac: "Meat Masters Ltd.",
-        stavke: [
-          { naziv: "Ćevapi", kolicina: "15 kg" },
-          { naziv: "Pljeskavice", kolicina: "12 kg" },
-        ],
-        marker: { lat: 51.505, lng: -0.09 },
-      },
-    ],
+    Hrana: [],
   });
 
   const [listaKarata, setListaKarata] = useState<Karta[]>([
@@ -44,7 +70,7 @@ const CreateEvent = () => {
       cena: "1000 $",
       vremeVazenjaOd: "10:00",
       vremeVazenjaDo: "18:00",
-      opis: "aasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvsjlkdjalskdjklsakdvaasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvsjlkdjalskdjklsakdv",
+      opis: "Opis standardne karte ...",
     },
     {
       id: "2",
@@ -52,7 +78,7 @@ const CreateEvent = () => {
       cena: "2500 $",
       vremeVazenjaOd: "10:00",
       vremeVazenjaDo: "18:00",
-      opis: "aasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvasjlkdjalskdjklsakdvsjlkdjalskdjklsakdv",
+      opis: "Opis porodične karte ...",
     },
   ]);
 
@@ -78,6 +104,7 @@ const CreateEvent = () => {
           sadrzaj={sadrzaj}
           setSadrzaj={setSadrzaj}
           setIsSadrzajOpened={setIsSadrzajOpened}
+          selectedAddressPosition={selectedAddressPosition}
         />
       )}
 
@@ -100,10 +127,11 @@ const CreateEvent = () => {
         <div className="create-event-container">
           <div className="event-form">
             <EventForm
-              startDate={startDate}
-              endDate={endDate}
-              setStartDate={setStartDate}
-              setEndDate={setEndDate}
+              onAddressSelect={(selectedOption: AdresaOption) =>
+                setSelectedAddressPosition(selectedOption?.position)
+              }
+              formData={formData}
+              updateFormField={updateFormField}
             />
           </div>
 
@@ -140,7 +168,10 @@ const CreateEvent = () => {
           </div>
 
           <div className="schedule">
-            <Schedule startDate={startDate} endDate={endDate} />
+            <Schedule
+              startDate={formData.startDate}
+              endDate={formData.endDate}
+            />
           </div>
         </div>
       </div>

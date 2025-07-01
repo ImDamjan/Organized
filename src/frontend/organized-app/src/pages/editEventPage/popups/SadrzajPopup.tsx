@@ -33,6 +33,7 @@ type Props = {
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
   sadrzaj: Sadrzaj;
   setSadrzaj: React.Dispatch<React.SetStateAction<Sadrzaj>>;
+  selectedAddressPosition: { lat: number; lng: number };
 };
 
 // Helpers
@@ -45,7 +46,12 @@ const determineSadrzajImage = (name: string) =>
         ? TipPiceSvg
         : TipNewSvg;
 
-const SadrzajPopup = ({ setIsSadrzajOpened, sadrzaj, setSadrzaj }: Props) => {
+const SadrzajPopup = ({
+  setIsSadrzajOpened,
+  sadrzaj,
+  setSadrzaj,
+  selectedAddressPosition,
+}: Props) => {
   const [selectedTab, setSelectedTab] = useState(Object.keys(sadrzaj)[0]);
   const containerRef = useRef<HTMLDivElement>(null);
   const [lastAddedStandId, setLastAddedStandId] = useState<string | null>(null);
@@ -278,6 +284,7 @@ const SadrzajPopup = ({ setIsSadrzajOpened, sadrzaj, setSadrzaj }: Props) => {
 
                 <div className="form-right">
                   <CustomMap
+                    selectedAddressPosition={selectedAddressPosition}
                     markers={Object.entries(sadrzaj).flatMap(([, stands]) =>
                       stands.map((s) => ({
                         id: s.id,

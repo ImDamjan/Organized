@@ -105,7 +105,7 @@ const Schedule = ({ startDate, endDate }: ScheduleProps) => {
         <div className="emptyMessageWrapper">
           <div className="emptyIcon">➕</div>
           <p className="emptyMessage">
-            Morate uneti početni i završni datum da biste nastavili.
+            Morate uneti početni i završni datum da biste napravili raspored.
           </p>
         </div>
       ) : (

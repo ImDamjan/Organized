@@ -19,3 +19,22 @@ type Karta = {
   vremeVazenjaDo: string;
   opis: string;
 };
+
+type EventFormData = {
+  naziv: string;
+  organizator: string;
+  brojPosetilaca: number | "";
+  startDate: Date | null;
+  endDate: Date | null;
+  adresa: { label: string; value: string; city?: string } | null;
+  grad: string;
+  kategorije: { label: string; value: string }[];
+  opis: string;
+};
+
+type AdresaOption = {
+  label: string;
+  value: string;
+  city: string;
+  position: { lat: number; lng: number };
+};
