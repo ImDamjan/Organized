@@ -12,9 +12,10 @@ type Props = {
   value: string;
   onChangeText: (value: string) => void;
   keyboardType?: KeyboardTypeOptions;
+  secureTextEntry?: boolean;
 };
 
-function LabeledInput({ label, value, onChangeText, keyboardType }: Props) {
+function LabeledInput({ label, value, onChangeText, keyboardType, secureTextEntry }: Props) {
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
@@ -23,6 +24,7 @@ function LabeledInput({ label, value, onChangeText, keyboardType }: Props) {
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
+        secureTextEntry = {secureTextEntry}
       />
     </View>
   );

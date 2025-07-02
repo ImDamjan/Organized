@@ -10,6 +10,7 @@ import EventContentPage from "./pages/event-content-page";
 import { RootStackParamList } from "./navigation/types";
 import { useFonts } from "expo-font";
 import { View, Text } from "react-native";
+import ResetPasswordPage from "./pages/reset-password-page";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -46,6 +47,7 @@ function App() {
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />
         <Stack.Screen name="Events" component={EventsPage} />
         <Stack.Screen name="EventContent" component={EventContentPage} />
+        <Stack.Screen name="ResetPassword" component={ResetPasswordPage}></Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
   );

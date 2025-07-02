@@ -5,4 +5,5 @@ export type RootStackParamList = {
   ForgotPassword: undefined;
   Events: undefined;
   EventContent: {eventId: string};
+  ResetPassword: {email: string};
 };
