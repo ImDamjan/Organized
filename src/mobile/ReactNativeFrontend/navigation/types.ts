@@ -4,4 +4,6 @@ export type RootStackParamList = {
   Login: undefined;
   ForgotPassword: undefined;
   Events: undefined;
+  EventContent: {eventId: string};
+  ResetPassword: {email: string};
 };
