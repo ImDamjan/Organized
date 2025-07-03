@@ -82,8 +82,7 @@ const CustomMap = ({
         maxZoom={30}
         attributionControl={false}
       >
-        <TileLayer url="https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png" />
-
+        <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" />
         {markers.map((marker) => {
           console.log(marker);
           const isEditable = editableIds.includes(marker.id);

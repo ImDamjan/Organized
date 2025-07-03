@@ -12,14 +12,10 @@
 form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  height: 100%;
+  gap: 0;
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 0;
-}
 
 label {
   font-weight: 500;
@@ -36,23 +32,23 @@ textarea {
   color: black;
 }
 
-textarea {
-  resize: vertical;
+form>*{
+  flex-grow: 1;
 }
 
 .form-row {
   display: flex;
-  gap: 1rem;
+  margin-bottom:0;
 }
 
-.form-row .form-group {
-  flex: 1;
+.opis-wrapper {
+  flex-grow: 2;
 }
 
 .form-tags {
   display: flex;
   gap: 0.5rem;
-}
+
 
 .tag-btn {
   background-color: white;

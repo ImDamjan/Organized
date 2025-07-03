@@ -121,6 +121,15 @@ const SpisakSadrzaja = ({ sadrzaj, setSadrzaj, setIsSadrzajOpened }: Props) => {
                 autoFocus
               />
             </div>
+            <img
+              src={DeleteSadrzajSvg}
+              alt="cancelAdd"
+              className="deleteIcon"
+              onClick={() => {
+                setIsAdding(false);
+                setInputValue("");
+              }}
+            />
           </div>
         )}
       </div>
