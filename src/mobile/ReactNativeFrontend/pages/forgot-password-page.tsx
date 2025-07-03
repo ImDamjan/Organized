@@ -19,9 +19,30 @@ function ForgotPasswordPage() {
 
   const [email, setEmail] = useState("");
 
-  const handleResetPassword = () => {
-    console.log("Zahtev za reset lozinke poslat za:", email);
-  };
+  const handleResetPassword = async () => {
+  try {
+    const response = await fetch("http://192.168.0.157:5081/users/forgot-password", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email }),
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      alert("Poslat je email za reset lozinke.");
+      // Ovde možeš da navigiraš na stranicu gde se unosi token i nova lozinka
+      navigation.navigate("ResetPassword", { email });
+    } else {
+      alert(data.greska || data.poruka || "Greška pri slanju zahteva.");
+    }
+  } catch (error) {
+    alert("Greška pri konekciji sa serverom.");
+    console.error(error);
+  }
+};
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>
