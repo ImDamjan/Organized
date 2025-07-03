@@ -33,7 +33,6 @@ function ForgotPasswordPage() {
 
     if (response.ok) {
       alert("Poslat je email za reset lozinke.");
-      // Ovde možeš da navigiraš na stranicu gde se unosi token i nova lozinka
       navigation.navigate("ResetPassword", { email });
     } else {
       alert(data.greska || data.poruka || "Greška pri slanju zahteva.");
