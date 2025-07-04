@@ -15,7 +15,7 @@ namespace organizedBackend.Models
         [BsonElement("cena")]
         public decimal Cena { get; set; }
 
-        [BsonElement("pogodnosti")]
+        [BsonElement("opis")]
         public string Opis { get; set; } = string.Empty;
 
         [BsonElement("eventId")]

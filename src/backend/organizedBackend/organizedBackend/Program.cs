@@ -26,6 +26,8 @@ builder.Services.AddScoped<IEventService, EventService>();
 
 builder.Services.AddScoped<IEmailService, EmailService>();
 
+builder.Services.AddScoped<ITicketService, TicketService>();
+
 //Autorizacija
 builder.Services.AddAuthorization(options =>
 {

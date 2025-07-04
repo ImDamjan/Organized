@@ -1,0 +1,32 @@
+﻿using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
+
+namespace organizedBackend.Models
+{
+    public class Ticket
+    {
+        [BsonId]
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string Id { get; set; } = string.Empty;
+
+        [BsonElement("userId")]
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string UserId { get; set; }= string.Empty;
+
+        [BsonElement("eventId")]
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string EventId { get; set; } =string.Empty;
+
+        [BsonElement("ticketTypeId")]
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string TicketTypeId { get; set; } =string.Empty ;
+
+        // -- Videti da li je potrebno --
+        //[BsonElement("status")]
+        //public string Status { get; set; } = "Rezervisana";
+
+        [BsonElement("createdAt")]
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+
+}
