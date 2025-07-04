@@ -4,6 +4,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import "./EventForm.css";
 import Select from "react-select";
 import AsyncSelect from "react-select/async";
+import MarkdownEditor from "@uiw/react-markdown-editor";
 
 const categoriesOptions = [
   { label: "Obrazovanje", value: "obrazovanje" },
@@ -271,10 +272,14 @@ const EventForm = ({
 
       <div className="form-group opis-wrapper">
         <label>Opis</label>
-        <textarea
-          rows={4}
+        <MarkdownEditor
+          style={{
+            height: "140px",
+          }}
           value={formData.opis}
-          onChange={(e) => updateFormField("opis", e.target.value)}
+          onChange={(value) => {
+            updateFormField("opis", value);
+          }}
         />
       </div>
     </form>

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -9,6 +9,7 @@ import {
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import { TileSvg } from "../../../../public";
 
 const greenIcon = new L.Icon({
   iconUrl:
@@ -45,7 +46,6 @@ type CustomMapProps = {
   selectedAddressPosition: { lat: number; lng: number } | null;
 };
 
-// Komponenta za postavljanje centra i zumiranja mape
 const MapCenterSetter = ({
   position,
 }: {
@@ -55,9 +55,64 @@ const MapCenterSetter = ({
 
   useEffect(() => {
     if (position) {
-      map.setView(position, 17); // zumiraj i centriraj na adresu
+      map.setView(position, 17);
     }
   }, [position, map]);
+
+  return null;
+};
+
+const TileToggleControl = ({
+  isTiles,
+  toggleTiles,
+}: {
+  isTiles: boolean;
+  toggleTiles: () => void;
+}) => {
+  const map = useMap();
+
+  useEffect(() => {
+    const Control = L.Control.extend({
+      onAdd: function () {
+        const btn = L.DomUtil.create("div", "leaflet-bar leaflet-control");
+        btn.title = "Toggle map tile layer";
+        btn.style.border = "none";
+        btn.style.width = "40px";
+        btn.style.height = "40px";
+        btn.style.cursor = "pointer";
+        btn.style.display = "flex";
+        btn.style.alignItems = "center";
+        btn.style.justifyContent = "center";
+        btn.style.borderRadius = "4px";
+        btn.style.userSelect = "none";
+        btn.style.backgroundColor = !isTiles ? "#0b74de" : "transparent";
+
+        const img = document.createElement("img");
+        img.src = TileSvg;
+        img.alt = isTiles ? "Tile layer enabled" : "Tile layer disabled";
+        img.style.width = "24px";
+        img.style.height = "24px";
+        img.style.filter = isTiles ? "brightness(1)" : "brightness(0.5)";
+
+        btn.appendChild(img);
+
+        btn.onclick = (e) => {
+          e.preventDefault();
+          toggleTiles();
+        };
+
+        L.DomEvent.disableClickPropagation(btn);
+        return btn;
+      },
+    });
+
+    const tileToggleControl = new Control({ position: "topright" });
+    tileToggleControl.addTo(map);
+
+    return () => {
+      tileToggleControl.remove();
+    };
+  }, [map, isTiles, toggleTiles]);
 
   return null;
 };
@@ -68,9 +123,9 @@ const CustomMap = ({
   editableIds,
   selectedAddressPosition,
 }: CustomMapProps) => {
-  const defaultCenter =
-    selectedAddressPosition ||
-    (markers.length > 0 ? markers[0].position : { lat: 51.505, lng: -0.09 });
+  const [isTiles, setIsTiles] = useState(true);
+
+  const defaultCenter = selectedAddressPosition ?? { lat: 51.505, lng: -0.09 };
 
   return (
     <div style={{ height: "300px", width: "100%" }}>
@@ -79,12 +134,28 @@ const CustomMap = ({
         zoom={17}
         scrollWheelZoom
         style={{ height: "100%", width: "100%" }}
-        maxZoom={30}
+        maxZoom={35}
         attributionControl={false}
       >
-        <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" />
+        {isTiles ? (
+          <TileLayer
+            maxZoom={35}
+            url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          />
+        ) : (
+          <>
+            <TileLayer
+              maxZoom={35}
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            />
+            <TileLayer
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+              opacity={0.7}
+              maxZoom={35}
+            />
+          </>
+        )}
         {markers.map((marker) => {
-          console.log(marker);
           const isEditable = editableIds.includes(marker.id);
           return (
             <Marker
@@ -106,6 +177,11 @@ const CustomMap = ({
         })}
 
         <MapCenterSetter position={selectedAddressPosition} />
+
+        <TileToggleControl
+          isTiles={isTiles}
+          toggleTiles={() => setIsTiles((prev) => !prev)}
+        />
       </MapContainer>
     </div>
   );

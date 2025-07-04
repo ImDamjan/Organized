@@ -9,6 +9,7 @@ import Schedule from "./editEventPage/Schedule";
 import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
+import UploadGallery from "./editEventPage/popups/UploadGallery";
 
 type KategorijaOption = {
   label: string;
@@ -32,6 +33,8 @@ const CreateEvent = () => {
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
   const [image, setImage] = useState<string | null>(null);
+  const [isGalleryShown, setIsGalleryShown] = useState(false);
+  const [images, setImages] = useState<File[]>([]);
 
   const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
@@ -59,8 +62,14 @@ const CreateEvent = () => {
     }));
   };
 
+  const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
+    null,
+  );
+
   const [sadrzaj, setSadrzaj] = useState<Record<string, Sadrzaj[]>>({
     Hrana: [],
+    Piće: [],
+    Smeštaj: [],
   });
 
   const [listaKarata, setListaKarata] = useState<Karta[]>([
@@ -99,12 +108,21 @@ const CreateEvent = () => {
 
   return (
     <>
+      {isGalleryShown && (
+        <UploadGallery
+          images={images}
+          setImages={setImages}
+          setIsShown={setIsGalleryShown}
+        />
+      )}
       {isSadrzajOpened && (
         <SadrzajPopup
           sadrzaj={sadrzaj}
           setSadrzaj={setSadrzaj}
           setIsSadrzajOpened={setIsSadrzajOpened}
           selectedAddressPosition={selectedAddressPosition}
+          selectedSadrzajTab={selectedSadrzajTab}
+          setSelectedSadrzajTab={setSelectedSadrzajTab}
         />
       )}
 
@@ -148,7 +166,12 @@ const CreateEvent = () => {
                 </>
               )}
             </div>
-            <button className="gallery-button">Dodaj galeriju</button>
+            <button
+              className="gallery-button"
+              onClick={() => setIsGalleryShown(true)}
+            >
+              Dodaj galeriju
+            </button>
           </div>
 
           <div className="spisak-sadrzaja">
@@ -156,6 +179,7 @@ const CreateEvent = () => {
               sadrzaj={sadrzaj}
               setSadrzaj={setSadrzaj}
               setIsSadrzajOpened={setIsSadrzajOpened}
+              setSelectedSadrzajTab={setSelectedSadrzajTab}
             />
           </div>
 
