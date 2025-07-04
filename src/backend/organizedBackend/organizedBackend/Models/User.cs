@@ -46,8 +46,10 @@ public class User
 
     [BsonElement("events")]
     public List<ObjectId> Events { get; set; } = new();
+
     [BsonElement("passwordResetToken")]
     public string PasswordResetToken { get; set; } = string.Empty;
+
     [BsonElement("resettokenExpires")]
     [BsonIgnoreIfNull]
     public DateTime? ResetTokenExpires { get; set; }
