@@ -14,7 +14,7 @@ type Sadrzaj = {
 type Karta = {
   id: string;
   nazivKarte: string;
-  cena: string;
+  cena: number;
   vremeVazenjaOd: string;
   vremeVazenjaDo: string;
   opis: string;

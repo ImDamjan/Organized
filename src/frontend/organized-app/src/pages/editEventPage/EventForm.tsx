@@ -270,7 +270,7 @@ const EventForm = ({
         />
       </div>
 
-      <div className="form-group opis-wrapper">
+      <div data-color-mode="light" className="form-group opis-wrapper">
         <label>Opis</label>
         <MarkdownEditor
           style={{

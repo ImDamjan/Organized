@@ -76,20 +76,92 @@ const CreateEvent = () => {
     {
       id: "1",
       nazivKarte: "Standardna Karta",
-      cena: "1000 $",
-      vremeVazenjaOd: "10:00",
-      vremeVazenjaDo: "18:00",
+      cena: 1000,
+      vremeVazenjaOd: "",
+      vremeVazenjaDo: "",
       opis: "Opis standardne karte ...",
     },
     {
       id: "2",
       nazivKarte: "Porodična Karta",
-      cena: "2500 $",
-      vremeVazenjaOd: "10:00",
-      vremeVazenjaDo: "18:00",
+      cena: 2500,
+      vremeVazenjaOd: "",
+      vremeVazenjaDo: "",
       opis: "Opis porodične karte ...",
     },
   ]);
+
+  const handlePublish = async () => {
+    const formDataToSend = new FormData();
+
+    // Sadrzaj u formatu koji backend očekuje
+    const sadrzajArray = Object.entries(sadrzaj).map(([tip, stands]) => ({
+      tip,
+      svg: "", // dodaj ako koristiš SVG za tipove
+      stand: stands.map((s) => ({
+        dobavljac: s.dobavljac,
+        lokacija: s.nazivStand,
+        stavke: s.stavke.map((stavka) => ({
+          imeStavke: stavka.imeStavke,
+          kolicinaStavke: stavka.kolicinaStavke,
+        })),
+      })),
+    }));
+
+    // Kategorije (niz stringova)
+    const kategorije = formData.kategorije.map((k) => k.value);
+
+    // Adresa kao niz sa jednim stringom
+    const adresa = formData.adresa ? [formData.adresa.label] : [];
+
+    // Trenutno prazan raspored (dodaj ako koristiš Schedule)
+    const raspored: { vreme: string; aktivnost: string }[] = [];
+
+    // JSON payload prema tvojoj specifikaciji
+    const finalPayload = {
+      Name: formData.naziv,
+      maxPosetilaca: formData.brojPosetilaca || 0,
+      adresa,
+      opis: formData.opis,
+      datumPocetka: formData.startDate?.toISOString() || "",
+      datumZavrsetka: formData.endDate?.toISOString() || "",
+      grad: formData.grad,
+      drzava: "Srbija",
+      kategorije,
+      raspored,
+      karte: listaKarata,
+      sadrzaj: sadrzajArray,
+    };
+
+    // Dodaj JSON payload
+    formDataToSend.append("EventData", JSON.stringify(finalPayload));
+
+    // Naslovna slika
+    if (uploadedBlob) {
+      formDataToSend.append("image", uploadedBlob, "naslovna.jpg");
+    }
+
+    // Slike iz galerije kao image1, image2, image3...
+    images.forEach((imgObj, index) => {
+      formDataToSend.append(`image${index + 1}`, imgObj.file, imgObj.file.name);
+    });
+
+    try {
+      const response = await fetch("http://localhost:5081/events", {
+        method: "POST",
+        body: formDataToSend,
+      });
+
+      if (!response.ok) {
+        throw new Error("Slanje neuspešno");
+      }
+
+      const result = await response.json();
+      console.log("Uspeh:", result);
+    } catch (error) {
+      console.error("Greška:", error);
+    }
+  };
 
   useEffect(() => {
     if (!uploadedBlob) {
@@ -130,6 +202,8 @@ const CreateEvent = () => {
         <KartaPopup
           listaKarata={listaKarata}
           karta={selectedKarta}
+          eventStart={formData.startDate!}
+          eventEnd={formData.endDate!}
           onSave={(updated) =>
             setListaKarata((prev) =>
               prev.map((k) => (k.id === updated.id ? updated : k)),
@@ -141,7 +215,10 @@ const CreateEvent = () => {
 
       <Navbar />
       <div className="createPageWrapper">
-        <h1 id="eventPageHeading">Kreiraj događaj</h1>
+        <div className="headingWrapper">
+          <h1 id="eventPageHeading">Kreiraj događaj</h1>
+          <button onClick={handlePublish}>Publish</button>
+        </div>
         <div className="create-event-container">
           <div className="event-form">
             <EventForm
