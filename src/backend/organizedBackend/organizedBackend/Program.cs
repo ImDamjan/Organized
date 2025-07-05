@@ -4,10 +4,13 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
 using organizedBackend.Interfaces;
+using organizedBackend.Models;
 using organizedBackend.Services;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -86,6 +89,9 @@ builder.Services.AddAuthentication("Bearer")
     });
 
 var app = builder.Build();
+
+var ticketService = app.Services.GetRequiredService<TicketService>();
+await ticketService.CreateIndexAsync();
 
 app.UseStaticFiles();
 

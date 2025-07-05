@@ -21,6 +21,12 @@ namespace organizedBackend.Models
         [BsonRepresentation(BsonType.ObjectId)]
         public string TicketTypeId { get; set; } =string.Empty ;
 
+        [BsonElement("vaziOd")]
+        public DateTime VaziOd { get; set; }
+
+        [BsonElement("vaziDo")]
+        public DateTime VaziDo { get; set; }
+
         // -- Videti da li je potrebno --
         //[BsonElement("status")]
         //public string Status { get; set; } = "Rezervisana";

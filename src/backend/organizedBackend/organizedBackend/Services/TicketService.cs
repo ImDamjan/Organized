@@ -48,6 +48,20 @@ namespace organizedBackend.Services
 
             return newTicket.Id;
         }
+
+        public async Task CreateIndexAsync()
+        {
+            var indexUser = Builders<Ticket>.IndexKeys.Ascending(t => t.UserId);
+            await _tickets.Indexes.CreateOneAsync(new CreateIndexModel<Ticket>(indexUser));
+
+            var indexEvent = Builders<Ticket>.IndexKeys.Ascending(t => t.EventId);
+            await _tickets.Indexes.CreateOneAsync(new CreateIndexModel<Ticket>(indexEvent));
+
+            var compoundIndex = Builders<Ticket>.IndexKeys
+                .Ascending(t => t.UserId)
+                .Ascending(t => t.EventId);
+            await _tickets.Indexes.CreateOneAsync(new CreateIndexModel<Ticket>(compoundIndex));
+        }
     }
 
 }
