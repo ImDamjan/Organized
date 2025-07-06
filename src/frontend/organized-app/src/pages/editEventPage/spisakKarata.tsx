@@ -17,11 +17,12 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
   const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim()) {
       const novaKarta: Karta = {
-        id: crypto.randomUUID(),
-        nazivKarte: inputValue.trim(),
-        cena: "0",
-        vremeVazenjaOd: "",
-        vremeVazenjaDo: "",
+        Id: crypto.randomUUID(),
+        naziv: inputValue.trim(),
+        cena: 0,
+        vaziOd: "",
+        vaziDo: "",
+        opis: "",
       };
 
       setListaKarata((prev) => [...prev, novaKarta]);
@@ -31,7 +32,7 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
   };
 
   const handleDelete = (id: string) => {
-    setListaKarata((prev) => prev.filter((karta) => karta.id !== id));
+    setListaKarata((prev) => prev.filter((karta) => karta.Id !== id));
   };
 
   return (
@@ -53,14 +54,14 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
           listaKarata.map((karta) => (
             <div
               className="sadrzajElem"
-              key={karta.id}
+              key={karta.Id}
               onClick={() => onKartaClick(karta)}
             >
               <div className="smallerWrapper">
                 <div className="svgElem">
                   <img src={KartaSvg} alt="kartaSvg" />
                 </div>
-                <h2>{karta.nazivKarte}</h2>
+                <h2>{karta.naziv}</h2>
               </div>
               <div className="kartaDetails">
                 <img
@@ -68,7 +69,7 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
                   alt="deleteKarta"
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleDelete(karta.id);
+                    handleDelete(karta.Id);
                   }}
                   className="deleteIcon"
                 />

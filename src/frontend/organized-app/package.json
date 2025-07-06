@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@uiw/react-markdown-editor": "^6.1.4",
+    "bson": "^6.10.4",
     "croppie": "^2.6.5",
     "date-fns": "^4.1.0",
     "leaflet": "^1.9.4",

@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
+using organizedBackend.Interfaces;
+using organizedBackend.Services;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +23,8 @@ builder.Services.AddSingleton<IMongoClient>(sp =>
 builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<IEventService, EventService>();
+    
+builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
 
 //Autorizacija
 builder.Services.AddAuthorization(options =>

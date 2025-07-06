@@ -10,6 +10,7 @@ import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
+import { ObjectId } from "bson";
 
 type KategorijaOption = {
   label: string;
@@ -35,6 +36,9 @@ const CreateEvent = () => {
   const [image, setImage] = useState<string | null>(null);
   const [isGalleryShown, setIsGalleryShown] = useState(false);
   const [images, setImages] = useState<File[]>([]);
+  const [raspored, setRaspored] = useState<
+    { vreme: string; aktivnost: string; datum: string }[]
+  >([]);
 
   const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
@@ -74,19 +78,19 @@ const CreateEvent = () => {
 
   const [listaKarata, setListaKarata] = useState<Karta[]>([
     {
-      id: "1",
-      nazivKarte: "Standardna Karta",
+      Id: new ObjectId().toString(),
+      naziv: "Standardna Karta",
       cena: 1000,
-      vremeVazenjaOd: "",
-      vremeVazenjaDo: "",
+      vaziOd: "",
+      vaziDo: "",
       opis: "Opis standardne karte ...",
     },
     {
-      id: "2",
-      nazivKarte: "Porodična Karta",
+      Id: new ObjectId().toString(),
+      naziv: "Porodična Karta",
       cena: 2500,
-      vremeVazenjaOd: "",
-      vremeVazenjaDo: "",
+      vaziOd: "",
+      vaziDo: "",
       opis: "Opis porodične karte ...",
     },
   ]);
@@ -94,30 +98,29 @@ const CreateEvent = () => {
   const handlePublish = async () => {
     const formDataToSend = new FormData();
 
-    // Sadrzaj u formatu koji backend očekuje
     const sadrzajArray = Object.entries(sadrzaj).map(([tip, stands]) => ({
       tip,
-      svg: "", // dodaj ako koristiš SVG za tipove
       stand: stands.map((s) => ({
         dobavljac: s.dobavljac,
-        lokacija: s.nazivStand,
+        lokacija: s.marker,
         stavke: s.stavke.map((stavka) => ({
-          imeStavke: stavka.imeStavke,
-          kolicinaStavke: stavka.kolicinaStavke,
+          imeStavke: stavka.naziv,
+          kolicinaStavke: stavka.kolicina,
         })),
       })),
     }));
 
-    // Kategorije (niz stringova)
     const kategorije = formData.kategorije.map((k) => k.value);
 
-    // Adresa kao niz sa jednim stringom
-    const adresa = formData.adresa ? [formData.adresa.label] : [];
+    const adresa = formData.adresa
+      ? [
+          {
+            label: formData.adresa.label,
+            koordinateAdrese: formData.adresa.position,
+          },
+        ]
+      : [];
 
-    // Trenutno prazan raspored (dodaj ako koristiš Schedule)
-    const raspored: { vreme: string; aktivnost: string }[] = [];
-
-    // JSON payload prema tvojoj specifikaciji
     const finalPayload = {
       Name: formData.naziv,
       maxPosetilaca: formData.brojPosetilaca || 0,
@@ -206,7 +209,7 @@ const CreateEvent = () => {
           eventEnd={formData.endDate!}
           onSave={(updated) =>
             setListaKarata((prev) =>
-              prev.map((k) => (k.id === updated.id ? updated : k)),
+              prev.map((k) => (k.Id === updated.Id ? updated : k)),
             )
           }
           onClose={() => setIsKartaPopupOpen(false)}
@@ -272,6 +275,8 @@ const CreateEvent = () => {
             <Schedule
               startDate={formData.startDate}
               endDate={formData.endDate}
+              raspored={raspored}
+              setRaspored={setRaspored}
             />
           </div>
         </div>

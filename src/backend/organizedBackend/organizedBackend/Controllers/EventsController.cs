@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using organizedBackend.DTOs;
+using organizedBackend.Models;
+using organizedBackend.Interfaces;
 using System.Text.Json;
 
 [ApiController]
@@ -7,10 +9,12 @@ using System.Text.Json;
 public class EventsController : ControllerBase
 {
     private readonly IEventService _eventService;
+    private readonly ITicketTypeService _ticketTypeService;
 
-    public EventsController(IEventService eventService)
+    public EventsController(IEventService eventService, ITicketTypeService ticketTypeService)
     {
         _eventService = eventService;
+        _ticketTypeService = ticketTypeService;
     }
 
     [HttpGet]
@@ -82,6 +86,20 @@ public class EventsController : ControllerBase
 
                 ev.Galerija.Add(Path.Combine("eventImages", galleryFileName).Replace("\\", "/"));
             }
+        }
+
+        // Save tickets
+        if (ev.Karte != null && ev.Karte.Count > 0)
+        {
+            var ticketIds = new List<string>();
+            foreach (var ticket in ev.Karte)
+            {
+                ticket.Id = MongoDB.Bson.ObjectId.GenerateNewId().ToString();
+                ticket.EventId = ev.Id;
+                await _ticketTypeService.CreateAsync(ticket);
+                ticketIds.Add(ticket.Id);
+            }
+            ev.Karte = ev.Karte;
         }
 
         await _eventService.CreateAsync(ev);

@@ -2,6 +2,7 @@
 using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
+using organizedBackend.Models; // For TicketType
 
 public class Event
 {
@@ -10,7 +11,7 @@ public class Event
     public string Id { get; set; } = ObjectId.GenerateNewId().ToString();
 
     [BsonElement("name")]
-    public string Name { get; set; } = string.Empty; 
+    public string Name { get; set; } = string.Empty;
 
     [BsonElement("image")]
     public string Image { get; set; } = string.Empty;
@@ -22,7 +23,7 @@ public class Event
     public int MaxPosetilaca { get; set; }
 
     [BsonElement("adresa")]
-    public List<string> Adresa { get; set; } = []; 
+    public List<EventAddress> Adresa { get; set; } = [];
 
     [BsonElement("opis")]
     public string Opis { get; set; } = string.Empty;
@@ -40,13 +41,13 @@ public class Event
     public string Drzava { get; set; } = string.Empty;
 
     [BsonElement("kategorije")]
-    public List<string> Kategorije { get; set; } = []; 
+    public List<string> Kategorije { get; set; } = [];
 
     [BsonElement("raspored")]
-    public List<RasporedStavka> Raspored { get; set; } = []; 
+    public List<EventSchedule> Raspored { get; set; } = [];
 
     [BsonElement("karte")]
-    public List<ObjectId> Karte { get; set; } = []; 
+    public List<TicketType> Karte { get; set; } = [];
 
     [BsonElement("sadrzaj")]
     public List<Sadrzaj> Sadrzaj { get; set; } = [];
@@ -55,41 +56,62 @@ public class Event
     public int BrojPrijavljenih { get; set; } = 0;
 }
 
-public class RasporedStavka
+public class EventAddress
+{
+    [BsonElement("label")]
+    public string Label { get; set; } = string.Empty;
+
+    [BsonElement("koordinateAdrese")]
+    public AddressCoordinates KoordinateAdrese { get; set; } = new();
+}
+
+public class AddressCoordinates
+{
+    [BsonElement("lat")]
+    public double Lat { get; set; }
+
+    [BsonElement("lng")]
+    public double Lng { get; set; }
+}
+
+public class EventSchedule
 {
     [BsonElement("vreme")]
-    public DateTime Vreme { get; set; }
+    public string Vreme { get; set; } = string.Empty;
 
     [BsonElement("aktivnost")]
-    public string Aktivnost { get; set; } = string.Empty; 
+    public string Aktivnost { get; set; } = string.Empty;
+
+    [BsonElement("datum")]
+    public string Datum { get; set; } = string.Empty;
 }
 
 public class Sadrzaj
 {
     [BsonElement("tip")]
-    public string Tip { get; set; } = string.Empty; 
+    public string Tip { get; set; } = string.Empty;
 
     [BsonElement("stand")]
-    public List<Stand> Stand { get; set; } = []; 
+    public List<Stand> Stand { get; set; } = [];
 }
 
 public class Stand
 {
     [BsonElement("dobavljac")]
-    public string Dobavljac { get; set; } = string.Empty; 
+    public string Dobavljac { get; set; } = string.Empty;
 
     [BsonElement("lokacija")]
-    public string Lokacija { get; set; } = string.Empty; 
+    public AddressCoordinates Lokacija { get; set; } = new AddressCoordinates();
 
     [BsonElement("stavke")]
-    public List<Stavka> Stavke { get; set; } = []; 
+    public List<Stavka> Stavke { get; set; } = [];
 }
 
 public class Stavka
 {
     [BsonElement("imeStavke")]
-    public string ImeStavke { get; set; } = string.Empty; 
+    public string ImeStavke { get; set; } = string.Empty;
 
     [BsonElement("kolicinaStavke")]
-    public string KolicinaStavke { get; set; } = string.Empty; 
+    public string KolicinaStavke { get; set; } = string.Empty;
 }

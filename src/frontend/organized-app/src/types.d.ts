@@ -12,11 +12,11 @@ type Sadrzaj = {
 };
 
 type Karta = {
-  id: string;
-  nazivKarte: string;
+  Id: string;
+  naziv: string;
   cena: number;
-  vremeVazenjaOd: string;
-  vremeVazenjaDo: string;
+  vaziOd: string;
+  vaziDo: string;
   opis: string;
 };
 

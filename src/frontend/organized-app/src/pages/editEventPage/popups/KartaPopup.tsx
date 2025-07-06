@@ -107,31 +107,26 @@ const KartaPopup = ({
   eventStart,
   eventEnd,
 }: Props) => {
-  const [selectedId, setSelectedId] = useState(karta.id);
+  const [selectedId, setSelectedId] = useState(karta.Id);
   const [editMode, setEditMode] = useState(false);
-  const [nazivKarte, setNazivKarte] = useState(karta.nazivKarte);
+  const [naziv, setNazivKarte] = useState(karta.naziv);
   const [vremeOd, setVremeOd] = useState<Date | null>(() => {
-    // console.log(karta.vremeVazenjaDo)
-    return karta.vremeVazenjaOd ? new Date(karta.vremeVazenjaOd) : null;
+    return karta.vaziOd ? new Date(karta.vaziOd) : null;
   });
 
   const [vremeDo, setVremeDo] = useState<Date | null>(
-    karta.vremeVazenjaDo ? new Date(karta.vremeVazenjaDo) : null,
+    karta.vaziDo ? new Date(karta.vaziDo) : null,
   );
   const [cena, setCena] = useState(karta.cena);
   const [opis, setOpis] = useState(karta.opis || "");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const selected = listaKarata.find((k) => k.id === selectedId);
+    const selected = listaKarata.find((k) => k.Id === selectedId);
     if (selected) {
-      setNazivKarte(selected.nazivKarte);
-      setVremeOd(
-        selected.vremeVazenjaOd ? new Date(selected.vremeVazenjaOd) : null,
-      );
-      setVremeDo(
-        selected.vremeVazenjaDo ? new Date(selected.vremeVazenjaDo) : null,
-      );
+      setNazivKarte(selected.naziv);
+      setVremeOd(selected.vaziOd ? new Date(selected.vaziOd) : null);
+      setVremeDo(selected.vaziDo ? new Date(selected.vaziDo) : null);
       setCena(selected.cena);
       setOpis(selected.opis || "");
     }
@@ -149,10 +144,10 @@ const KartaPopup = ({
   const handleSave = () => {
     if (vremeOd && vremeDo) {
       onSave({
-        id: selectedId,
-        nazivKarte,
-        vremeVazenjaOd: vremeOd.toISOString(),
-        vremeVazenjaDo: vremeDo.toISOString(),
+        Id: selectedId,
+        naziv,
+        vaziOd: vremeOd.toISOString(),
+        vaziDo: vremeDo.toISOString(),
         cena,
         opis,
       });
@@ -173,14 +168,14 @@ const KartaPopup = ({
           <div className="karta-left-side">
             {listaKarata.map((k) => (
               <div
-                key={k.id}
+                key={k.Id}
                 className={`karta-button ${
-                  selectedId === k.id ? "selected" : ""
+                  selectedId === k.Id ? "selected" : ""
                 }`}
-                onClick={() => setSelectedId(k.id)}
+                onClick={() => setSelectedId(k.Id)}
               >
                 <img src={KartaSvg} alt="karta" />
-                <span>{k.nazivKarte}</span>
+                <span>{k.naziv}</span>
               </div>
             ))}
           </div>
@@ -192,7 +187,7 @@ const KartaPopup = ({
                   <label>
                     Naziv karte
                     <input
-                      value={nazivKarte}
+                      value={naziv}
                       onChange={(e) => setNazivKarte(e.target.value)}
                     />
                   </label>
@@ -262,7 +257,7 @@ const KartaPopup = ({
                 <div className="kartaFormWrapper">
                   <label>
                     Naziv karte
-                    <h1 className="karta-stand-title">{nazivKarte}</h1>
+                    <h1 className="karta-stand-title">{naziv}</h1>
                   </label>
 
                   <div className="karta-time-cena-row">

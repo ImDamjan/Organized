@@ -11,20 +11,29 @@ type Day = {
   id: number;
   name: string;
   schedule: ScheduleItem[];
+  date: Date;
 };
 
 type ScheduleProps = {
   startDate?: Date | null;
   endDate?: Date | null;
+  raspored: { vreme: string; aktivnost: string; datum: string };
+  setRaspored: React.Dispatch<
+    React.SetStateAction<{ vreme: string; aktivnost: string; datum: string }[]>
+  >;
 };
 
-const Schedule = ({ startDate, endDate }: ScheduleProps) => {
+const Schedule = ({
+  startDate,
+  endDate,
+  raspored,
+  setRaspored,
+}: ScheduleProps) => {
   const [days, setDays] = useState<Day[]>([]);
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
   const [newTime, setNewTime] = useState("");
   const [newText, setNewText] = useState("");
 
-  // Funkcija koja pravi niz datuma od startDate do endDate
   const generateDays = (start: Date, end: Date): Day[] => {
     const daysArray: Day[] = [];
     let current = new Date(start);
@@ -35,6 +44,7 @@ const Schedule = ({ startDate, endDate }: ScheduleProps) => {
         id: idCounter++,
         name: `Dan ${daysArray.length + 1} (${current.toLocaleDateString()})`,
         schedule: [],
+        date: new Date(current),
       });
       current.setDate(current.getDate() + 1);
     }
@@ -42,7 +52,6 @@ const Schedule = ({ startDate, endDate }: ScheduleProps) => {
     return daysArray;
   };
 
-  // Kada se startDate ili endDate promene, generiši nove dane
   useEffect(() => {
     if (!startDate || !endDate || startDate > endDate) {
       setDays([]);
@@ -53,13 +62,23 @@ const Schedule = ({ startDate, endDate }: ScheduleProps) => {
     const generated = generateDays(startDate, endDate);
     setDays(generated);
 
-    // Automatski prvo otvori prvi dan ako postoji
     if (generated.length > 0) {
       const expandedState: Record<number, boolean> = {};
       expandedState[generated[0].id] = true;
       setExpandedDays(expandedState);
     }
   }, [startDate, endDate]);
+
+  useEffect(() => {
+    const noviRaspored = days.flatMap((day) =>
+      day.schedule.map((item) => ({
+        vreme: item.time,
+        aktivnost: item.text,
+        datum: day.date.toISOString().split("T")[0],
+      })),
+    );
+    setRaspored(noviRaspored);
+  }, [days, setRaspored]);
 
   const addScheduleItem = (dayId: number) => {
     if (!newTime.trim() || !newText.trim()) return;
