@@ -63,7 +63,6 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
                 <h2>{karta.nazivKarte}</h2>
               </div>
               <div className="kartaDetails">
-                <span className="kartaCena">{karta.cena}</span>
                 <img
                   src={DeleteSadrzajSvg}
                   alt="deleteKarta"
@@ -81,6 +80,9 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
         {isAdding && (
           <div className="sadrzajElem">
             <div className="smallerWrapper">
+              <div className="svgElem">
+                <img src={KartaSvg} alt="kartaSvg" />
+              </div>
               <input
                 type="text"
                 placeholder="Unesi naziv karte..."
@@ -89,6 +91,17 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
                 onKeyDown={handleEnter}
                 className="sadrzajInput"
                 autoFocus
+              />
+            </div>
+            <div className="kartaDetails">
+              <img
+                src={DeleteSadrzajSvg}
+                alt="cancelKarta"
+                onClick={() => {
+                  setIsAdding(false);
+                  setInputValue("");
+                }}
+                className="deleteIcon"
               />
             </div>
           </div>

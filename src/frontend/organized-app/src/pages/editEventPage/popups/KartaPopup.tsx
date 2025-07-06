@@ -188,68 +188,70 @@ const KartaPopup = ({
           <div className="karta-right-side">
             {editMode ? (
               <>
-                <label>
-                  Naziv karte
-                  <input
-                    value={nazivKarte}
-                    onChange={(e) => setNazivKarte(e.target.value)}
-                  />
-                </label>
-
-                <div className="karta-time-cena-row">
+                <div className="kartaFormWrapper">
                   <label>
-                    Vreme od
-                    <DatePicker
-                      selected={vremeOd}
-                      onChange={(d) => setVremeOd(d)}
-                      showTimeSelect
-                      timeFormat="HH:mm"
-                      timeIntervals={15}
-                      dateFormat="dd.MM.yyyy HH:mm"
-                      placeholderText="Izaberi vreme od"
-                      minDate={eventStart}
-                      maxDate={getStartMaxDate(eventStart, eventEnd, vremeDo)}
-                      minTime={getStartMinTime(vremeOd, eventStart)}
-                      maxTime={getStartMaxTime(vremeOd, vremeDo)}
+                    Naziv karte
+                    <input
+                      value={nazivKarte}
+                      onChange={(e) => setNazivKarte(e.target.value)}
                     />
                   </label>
 
-                  <label>
-                    Vreme do
-                    <DatePicker
-                      selected={vremeDo}
-                      onChange={(d) => setVremeDo(d)}
-                      showTimeSelect
-                      timeFormat="HH:mm"
-                      timeIntervals={15}
-                      dateFormat="dd.MM.yyyy HH:mm"
-                      placeholderText="Izaberi vreme do"
-                      minDate={getEndMinDate(eventStart, vremeOd)}
-                      maxDate={eventEnd}
-                      minTime={getEndMinTime(vremeDo, vremeOd)}
-                      maxTime={getEndMaxTime(vremeDo, eventEnd)}
-                    />
-                  </label>
-
-                  <label>
-                    Cena
-                    <div className="karta-price-field">
-                      <input
-                        type="number"
-                        value={cena}
-                        onChange={(e) => setCena(Number(e.target.value))}
+                  <div className="karta-time-cena-row">
+                    <label>
+                      Vreme važenja od
+                      <DatePicker
+                        selected={vremeOd}
+                        onChange={(d) => setVremeOd(d)}
+                        showTimeSelect
+                        timeFormat="HH:mm"
+                        timeIntervals={15}
+                        dateFormat="dd.MM.yyyy HH:mm"
+                        placeholderText="Izaberi vreme od"
+                        minDate={eventStart}
+                        maxDate={getStartMaxDate(eventStart, eventEnd, vremeDo)}
+                        minTime={getStartMinTime(vremeOd, eventStart)}
+                        maxTime={getStartMaxTime(vremeOd, vremeDo)}
                       />
-                      <span>RSD</span>
-                    </div>
+                    </label>
+
+                    <label>
+                      Vreme važenja do
+                      <DatePicker
+                        selected={vremeDo}
+                        onChange={(d) => setVremeDo(d)}
+                        showTimeSelect
+                        timeFormat="HH:mm"
+                        timeIntervals={15}
+                        dateFormat="dd.MM.yyyy HH:mm"
+                        placeholderText="Izaberi vreme do"
+                        minDate={getEndMinDate(eventStart, vremeOd)}
+                        maxDate={eventEnd}
+                        minTime={getEndMinTime(vremeDo, vremeOd)}
+                        maxTime={getEndMaxTime(vremeDo, eventEnd)}
+                      />
+                    </label>
+
+                    <label>
+                      Cena
+                      <div className="karta-price-field">
+                        <input
+                          type="number"
+                          value={cena}
+                          onChange={(e) => setCena(Number(e.target.value))}
+                        />
+                        <span>RSD</span>
+                      </div>
+                    </label>
+                  </div>
+                  <label className="karta-opis-wrapper">
+                    Opis
+                    <textarea
+                      value={opis}
+                      onChange={(e) => setOpis(e.target.value)}
+                    />
                   </label>
                 </div>
-                <label className="karta-opis-wrapper">
-                  Opis
-                  <textarea
-                    value={opis}
-                    onChange={(e) => setOpis(e.target.value)}
-                  />
-                </label>
 
                 <button className="karta-save-button" onClick={handleSave}>
                   Sačuvaj
@@ -257,45 +259,46 @@ const KartaPopup = ({
               </>
             ) : (
               <>
-                <label>
-                  Naziv karte
-                  <h1 className="karta-stand-title">{nazivKarte}</h1>
-                </label>
+                <div className="kartaFormWrapper">
+                  <label>
+                    Naziv karte
+                    <h1 className="karta-stand-title">{nazivKarte}</h1>
+                  </label>
 
-                <div className="karta-time-cena-row">
-                  <label>
-                    Vreme važenja od
-                    <h1 className="karta-stand-title">
-                      {vremeOd?.toLocaleString("sr-RS", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }) || "-"}
-                    </h1>
-                  </label>
-                  <label>
-                    Vreme važenja do
-                    <h1 className="karta-stand-title">
-                      {vremeDo?.toLocaleString("sr-RS", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }) || "-"}
-                    </h1>
-                  </label>
-                  <label>
-                    Cena
-                    <h1 className="karta-stand-title">{cena} RSD</h1>
+                  <div className="karta-time-cena-row">
+                    <label>
+                      Vreme važenja od
+                      <h1 className="karta-stand-title">
+                        {vremeOd?.toLocaleString("sr-RS", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }) || "-"}
+                      </h1>
+                    </label>
+                    <label>
+                      Vreme važenja do
+                      <h1 className="karta-stand-title">
+                        {vremeDo?.toLocaleString("sr-RS", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }) || "-"}
+                      </h1>
+                    </label>
+                    <label>
+                      Cena
+                      <h1 className="karta-stand-title">{cena} RSD</h1>
+                    </label>
+                  </div>
+
+                  <label className="karta-opis-wrapper">
+                    Opis
+                    <h1 className="karta-stand-title">{opis || "-"}</h1>
                   </label>
                 </div>
-
-                <label className="karta-opis-wrapper">
-                  Opis
-                  <h1 className="karta-stand-title">{opis || "-"}</h1>
-                </label>
-
                 <button
                   className="karta-edit-button"
                   onClick={() => setEditMode(true)}
