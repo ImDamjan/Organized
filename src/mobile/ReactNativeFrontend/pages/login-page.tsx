@@ -35,7 +35,7 @@ function LoginPage() {
       lozinka: form.lozinka,
     };
 
-    const response = await fetch("http://192.168.0.157:5081/users/login", {
+    const response = await fetch("http://192.168.1.9:5081/users/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(loginDto),
