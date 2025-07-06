@@ -62,6 +62,18 @@ namespace organizedBackend.Services
                 .Ascending(t => t.EventId);
             await _tickets.Indexes.CreateOneAsync(new CreateIndexModel<Ticket>(compoundIndex));
         }
+
+
+        public async Task<List<Ticket>> GetTicketsForUserAsync(string userId)
+        {
+            return await _tickets.Find(t => t.UserId == userId).ToListAsync();
+        }
+
+        public async Task<List<Ticket>> GetTicketsForEventAsync(string eventId)
+        {
+            return await _tickets.Find(t => t.EventId == eventId).ToListAsync();
+        }
+
     }
 
 }
