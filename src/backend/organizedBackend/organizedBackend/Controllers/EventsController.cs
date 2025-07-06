@@ -50,6 +50,7 @@ public class EventsController : ControllerBase
         if (!Directory.Exists(uploadsFolder))
             Directory.CreateDirectory(uploadsFolder);
 
+        // Save main image
         var fileExtension = Path.GetExtension(form.Image.FileName);
         var uniqueFileName = $"{objectId}{fileExtension}";
         var filePath = Path.Combine(uploadsFolder, uniqueFileName);
@@ -60,6 +61,28 @@ public class EventsController : ControllerBase
         }
 
         ev.Image = Path.Combine("eventImages", uniqueFileName).Replace("\\", "/");
+
+        // Save up to 4 gallery images
+        var galleryImages = new List<IFormFile?> { form.Image1, form.Image2, form.Image3, form.Image4 };
+        ev.Galerija = new List<string>();
+
+        for (int i = 0; i < galleryImages.Count; i++)
+        {
+            var img = galleryImages[i];
+            if (img != null)
+            {
+                var ext = Path.GetExtension(img.FileName);
+                var galleryFileName = $"{objectId}_gallery_{i + 1}{ext}";
+                var galleryFilePath = Path.Combine(uploadsFolder, galleryFileName);
+
+                using (var stream = new FileStream(galleryFilePath, FileMode.Create))
+                {
+                    await img.CopyToAsync(stream);
+                }
+
+                ev.Galerija.Add(Path.Combine("eventImages", galleryFileName).Replace("\\", "/"));
+            }
+        }
 
         await _eventService.CreateAsync(ev);
         return CreatedAtAction(nameof(GetById), new { id = ev.Id }, ev);

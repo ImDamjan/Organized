@@ -13,7 +13,10 @@ public class Event
     public string Name { get; set; } = string.Empty; 
 
     [BsonElement("image")]
-    public string Image { get; set; } = string.Empty; 
+    public string Image { get; set; } = string.Empty;
+
+    [BsonElement("galerija")]
+    public List<string> Galerija { get; set; } = [];
 
     [BsonElement("maxPosetilaca")]
     public int MaxPosetilaca { get; set; }
@@ -65,9 +68,6 @@ public class Sadrzaj
 {
     [BsonElement("tip")]
     public string Tip { get; set; } = string.Empty; 
-
-    [BsonElement("svg")]
-    public string Svg { get; set; } = string.Empty;
 
     [BsonElement("stand")]
     public List<Stand> Stand { get; set; } = []; 
