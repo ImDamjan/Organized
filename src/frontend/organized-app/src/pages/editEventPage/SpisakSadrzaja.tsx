@@ -8,21 +8,16 @@ import {
   TipHranaSvg,
   TipSmestajSvg,
 } from "../../../public";
+import EmptyMessage from "./EmptyMessage";
 
-type Stand = {
-  id: string;
-  nazivStand: string;
-  dobavljac: string;
-  stavke: { naziv: string; kolicina: string }[];
-  marker: { lat: number; lng: number };
-};
-
-type Sadrzaj = Record<string, Stand[]>;
+type Sadrzaj = Record<string, Sadrzaj[]>;
 
 type Props = {
   sadrzaj: Sadrzaj;
   setSadrzaj: React.Dispatch<React.SetStateAction<Sadrzaj>>;
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
+  setSelectedSadrzajTab: React.Dispatch<React.SetStateAction<string | null>>;
+  isAdresaSet: boolean;
 };
 
 const determineSadrzajImage = (name: string) =>
@@ -34,7 +29,13 @@ const determineSadrzajImage = (name: string) =>
         ? TipPiceSvg
         : TipNewSvg;
 
-const SpisakSadrzaja = ({ sadrzaj, setSadrzaj, setIsSadrzajOpened }: Props) => {
+const SpisakSadrzaja = ({
+  sadrzaj,
+  setSadrzaj,
+  setIsSadrzajOpened,
+  setSelectedSadrzajTab,
+  isAdresaSet,
+}: Props) => {
   const [inputValue, setInputValue] = useState("");
   const [isAdding, setIsAdding] = useState(false);
 
@@ -65,27 +66,27 @@ const SpisakSadrzaja = ({ sadrzaj, setSadrzaj, setIsSadrzajOpened }: Props) => {
 
   return (
     <div className="spisakMainWrapper">
-      <h1>Spisak sadržaja</h1>
+      <h1>Dodatni sadržaj</h1>
       <div
         className={`spisakWrapper ${
           listaKategorija.length === 0 && !isAdding ? "empty" : ""
         }`}
       >
-        {listaKategorija.length === 0 && !isAdding ? (
-          <div className="emptyMessageWrapper">
-            <div className="emptyIcon">➕</div>
-            <p className="emptyMessage">
-              Nemate sadržaja. <br />
-              Dodajte novi sadržaj klikom na dugme{" "}
-              <span className="plusSign">+</span>.
-            </p>
-          </div>
+        {isAdresaSet == false ? (
+          <EmptyMessage svg="lokacija">
+            Morate uneti adresu da biste dodali sadržaj!
+          </EmptyMessage>
+        ) : listaKategorija.length === 0 && !isAdding ? (
+          <EmptyMessage svg="plus">Sadrzaj je trenutno prazan!</EmptyMessage>
         ) : (
           listaKategorija.map((elem) => (
             <div
               className="sadrzajElem"
               key={elem.id}
-              onClick={() => setIsSadrzajOpened(true)}
+              onClick={() => {
+                setSelectedSadrzajTab(elem.name);
+                setIsSadrzajOpened(true);
+              }}
             >
               <div className="smallerWrapper">
                 <div className="svgElem">
@@ -121,17 +122,28 @@ const SpisakSadrzaja = ({ sadrzaj, setSadrzaj, setIsSadrzajOpened }: Props) => {
                 autoFocus
               />
             </div>
+            <img
+              src={DeleteSadrzajSvg}
+              alt="cancelAdd"
+              className="deleteIcon"
+              onClick={() => {
+                setIsAdding(false);
+                setInputValue("");
+              }}
+            />
           </div>
         )}
       </div>
-      <AddButton
-        onClick={() => {
-          if (!isAdding) {
-            setIsAdding(true);
-            setInputValue("");
-          }
-        }}
-      />
+      {isAdresaSet && (
+        <AddButton
+          onClick={() => {
+            if (!isAdding) {
+              setIsAdding(true);
+              setInputValue("");
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

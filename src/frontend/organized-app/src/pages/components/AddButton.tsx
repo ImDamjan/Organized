@@ -6,7 +6,11 @@ type addButtonTypes = {
 };
 const AddButton = ({ onClick, height }: addButtonTypes) => {
   return (
-    <div className="buttonWrapper" style={{ height: height }} onClick={onClick}>
+    <div
+      className="buttonWrapper"
+      style={{ height: height, width: height }}
+      onClick={onClick}
+    >
       <img src={PlusSignSvg} alt="plusSign" />
     </div>
   );

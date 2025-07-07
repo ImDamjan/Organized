@@ -3,6 +3,9 @@ import Croppie from "croppie";
 import "croppie/croppie.css";
 import "./UploadImage.css";
 
+const MAX_FILE_SIZE_MB = 5;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
 type Props = {
   isUploadShown: boolean;
   setIsUploadShown: React.Dispatch<React.SetStateAction<boolean>>;
@@ -29,10 +32,21 @@ const UploadImage = ({
 
   const dropHandler = (e: React.DragEvent) => {
     e.preventDefault();
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-      setDroppedFiles([files[0]]);
+    const file = e.dataTransfer.files[0];
+
+    if (!file) return;
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      alert("Dozvoljeni su samo formati slika (JPEG, PNG, WebP).");
+      return;
     }
+
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      alert(`Maksimalna veličina slike je ${MAX_FILE_SIZE_MB}MB.`);
+      return;
+    }
+
+    setDroppedFiles([file]);
   };
 
   useEffect(() => {

@@ -1,5 +1,24 @@
+.headingWrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.headingWrapper button {
+  all: unset;
+  background-color: #2563eb;
+  color: white;
+  font-weight: 600;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  height: 30px;
+}
+
 .upload-box {
-  width: 300px;
+  width: 100%;
+  max-width: 300px;
   height: 200px;
   border: 2px dashed #a05a00;
   display: flex;
@@ -34,7 +53,7 @@
   gap: 24px;
   background-color: #fdf4e6;
   box-sizing: border-box;
-  height: calc(100vh - 160px);
+  height: calc(100vh - 200px);
 }
 
 .upload-box {
@@ -99,6 +118,11 @@
 .uploadBoxWrapper {
   grid-row: 1 / 5;
   grid-column: 6 / 9;
+}
+
+.spisak-sadrzaja,
+.spisak-karata {
+  align-items: flex-start !important;
 }
 
 .schedule,

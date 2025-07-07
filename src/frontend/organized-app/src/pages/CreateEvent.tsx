@@ -9,6 +9,8 @@ import Schedule from "./editEventPage/Schedule";
 import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
+import UploadGallery from "./editEventPage/popups/UploadGallery";
+import { ObjectId } from "bson";
 
 type KategorijaOption = {
   label: string;
@@ -32,6 +34,11 @@ const CreateEvent = () => {
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
   const [image, setImage] = useState<string | null>(null);
+  const [isGalleryShown, setIsGalleryShown] = useState(false);
+  const [images, setImages] = useState<File[]>([]);
+  const [raspored, setRaspored] = useState<
+    { vreme: string; aktivnost: string; datum: string }[]
+  >([]);
 
   const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
@@ -59,28 +66,88 @@ const CreateEvent = () => {
     }));
   };
 
+  const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
+    null,
+  );
+
   const [sadrzaj, setSadrzaj] = useState<Record<string, Sadrzaj[]>>({
     Hrana: [],
+    Piće: [],
+    Smeštaj: [],
   });
 
-  const [listaKarata, setListaKarata] = useState<Karta[]>([
-    {
-      id: "1",
-      nazivKarte: "Standardna Karta",
-      cena: "1000 $",
-      vremeVazenjaOd: "10:00",
-      vremeVazenjaDo: "18:00",
-      opis: "Opis standardne karte ...",
-    },
-    {
-      id: "2",
-      nazivKarte: "Porodična Karta",
-      cena: "2500 $",
-      vremeVazenjaOd: "10:00",
-      vremeVazenjaDo: "18:00",
-      opis: "Opis porodične karte ...",
-    },
-  ]);
+  const [listaKarata, setListaKarata] = useState<Karta[]>([]);
+
+  const handlePublish = async () => {
+    const formDataToSend = new FormData();
+
+    const sadrzajArray = Object.entries(sadrzaj).map(([tip, stands]) => ({
+      tip,
+      stand: stands.map((s) => ({
+        dobavljac: s.dobavljac,
+        lokacija: s.marker,
+        stavke: s.stavke.map((stavka) => ({
+          imeStavke: stavka.naziv,
+          kolicinaStavke: stavka.kolicina,
+        })),
+      })),
+    }));
+
+    const kategorije = formData.kategorije.map((k) => k.value);
+
+    const adresa = formData.adresa
+      ? [
+          {
+            label: formData.adresa.label,
+            koordinateAdrese: formData.adresa.position,
+          },
+        ]
+      : [];
+
+    const finalPayload = {
+      Name: formData.naziv,
+      maxPosetilaca: formData.brojPosetilaca || 0,
+      adresa,
+      opis: formData.opis,
+      datumPocetka: formData.startDate?.toISOString() || "",
+      datumZavrsetka: formData.endDate?.toISOString() || "",
+      grad: formData.grad,
+      drzava: "Srbija",
+      kategorije,
+      raspored,
+      karte: listaKarata,
+      sadrzaj: sadrzajArray,
+    };
+
+    // Dodaj JSON payload
+    formDataToSend.append("EventData", JSON.stringify(finalPayload));
+
+    // Naslovna slika
+    if (uploadedBlob) {
+      formDataToSend.append("image", uploadedBlob, "naslovna.jpg");
+    }
+
+    // Slike iz galerije kao image1, image2, image3...
+    images.forEach((imgObj, index) => {
+      formDataToSend.append(`image${index + 1}`, imgObj.file, imgObj.file.name);
+    });
+
+    try {
+      const response = await fetch("http://localhost:5081/events", {
+        method: "POST",
+        body: formDataToSend,
+      });
+
+      if (!response.ok) {
+        throw new Error("Slanje neuspešno");
+      }
+
+      const result = await response.json();
+      console.log("Uspeh:", result);
+    } catch (error) {
+      console.error("Greška:", error);
+    }
+  };
 
   useEffect(() => {
     if (!uploadedBlob) {
@@ -99,12 +166,21 @@ const CreateEvent = () => {
 
   return (
     <>
+      {isGalleryShown && (
+        <UploadGallery
+          images={images}
+          setImages={setImages}
+          setIsShown={setIsGalleryShown}
+        />
+      )}
       {isSadrzajOpened && (
         <SadrzajPopup
           sadrzaj={sadrzaj}
           setSadrzaj={setSadrzaj}
           setIsSadrzajOpened={setIsSadrzajOpened}
           selectedAddressPosition={selectedAddressPosition}
+          selectedSadrzajTab={selectedSadrzajTab}
+          setSelectedSadrzajTab={setSelectedSadrzajTab}
         />
       )}
 
@@ -112,9 +188,11 @@ const CreateEvent = () => {
         <KartaPopup
           listaKarata={listaKarata}
           karta={selectedKarta}
+          eventStart={formData.startDate!}
+          eventEnd={formData.endDate!}
           onSave={(updated) =>
             setListaKarata((prev) =>
-              prev.map((k) => (k.id === updated.id ? updated : k)),
+              prev.map((k) => (k.Id === updated.Id ? updated : k)),
             )
           }
           onClose={() => setIsKartaPopupOpen(false)}
@@ -123,7 +201,10 @@ const CreateEvent = () => {
 
       <Navbar />
       <div className="createPageWrapper">
-        <h1 id="eventPageHeading">Kreiraj događaj</h1>
+        <div className="headingWrapper">
+          <h1 id="eventPageHeading">Kreiraj događaj</h1>
+          <button onClick={handlePublish}>Publish</button>
+        </div>
         <div className="create-event-container">
           <div className="event-form">
             <EventForm
@@ -148,7 +229,12 @@ const CreateEvent = () => {
                 </>
               )}
             </div>
-            <button className="gallery-button">Dodaj galeriju</button>
+            <button
+              className="gallery-button"
+              onClick={() => setIsGalleryShown(true)}
+            >
+              Dodaj galeriju
+            </button>
           </div>
 
           <div className="spisak-sadrzaja">
@@ -156,6 +242,8 @@ const CreateEvent = () => {
               sadrzaj={sadrzaj}
               setSadrzaj={setSadrzaj}
               setIsSadrzajOpened={setIsSadrzajOpened}
+              setSelectedSadrzajTab={setSelectedSadrzajTab}
+              isAdresaSet={formData.adresa != undefined}
             />
           </div>
 
@@ -164,6 +252,9 @@ const CreateEvent = () => {
               listaKarata={listaKarata}
               setListaKarata={setListaKarata}
               onKartaClick={handleKartaClick}
+              isDateSet={
+                formData.startDate != undefined && formData.endDate != undefined
+              }
             />
           </div>
 
@@ -171,6 +262,8 @@ const CreateEvent = () => {
             <Schedule
               startDate={formData.startDate}
               endDate={formData.endDate}
+              raspored={raspored}
+              setRaspored={setRaspored}
             />
           </div>
         </div>
