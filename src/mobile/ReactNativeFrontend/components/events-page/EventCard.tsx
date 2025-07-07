@@ -39,7 +39,9 @@ const EventCard = ({
         </Text>
         <Text style={styles.location}>{location}</Text></View>
         
-        <Text style={styles.description}>{description}</Text>
+        <Text style={styles.description}>
+  {description.length > 100 ? description.slice(0, 120) + "..." : description}
+</Text>
         <View style={styles.tags}>
           {tags.map((tag, index) => (
             <Text style={styles.tag} key={index}>
