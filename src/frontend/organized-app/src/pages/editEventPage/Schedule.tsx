@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import AddButton from "../components/AddButton";
 import "./Schedule.css";
+import EmptyMessage from "./EmptyMessage";
 
 type ScheduleItem = {
   time: string;
@@ -28,6 +29,7 @@ const Schedule = ({
   endDate,
   raspored,
   setRaspored,
+  isDateSet
 }: ScheduleProps) => {
   const [days, setDays] = useState<Day[]>([]);
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
@@ -121,12 +123,9 @@ const Schedule = ({
       <h2>Raspored</h2>
 
       {!startDate || !endDate ? (
-        <div className="emptyMessageWrapper">
-          <div className="emptyIcon">➕</div>
-          <p className="emptyMessage">
-            Morate uneti početni i završni datum da biste napravili raspored.
-          </p>
-        </div>
+        <EmptyMessage svg="datum">
+          Morate uneti početni i završni datum da biste napravili raspored!
+        </EmptyMessage>
       ) : (
         <div className="days-list">
           {days.length === 0 && (

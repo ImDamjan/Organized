@@ -15,6 +15,7 @@ const categoriesOptions = [
   { label: "Hrana", value: "hrana" },
   { label: "Piće", value: "pice" },
   { label: "Smeštaj", value: "smestaj" },
+  { label: "Ostalo", value: "ostalo" },
 ];
 
 type EventFormProps = {

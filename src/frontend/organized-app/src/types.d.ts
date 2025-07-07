@@ -38,3 +38,8 @@ type AdresaOption = {
   city: string;
   position: { lat: number; lng: number };
 };
+
+export enum SvgType {
+  lokacija = "lokacija",
+  datum = "datum",
+}

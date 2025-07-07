@@ -8,6 +8,7 @@ import {
   TipHranaSvg,
   TipSmestajSvg,
 } from "../../../public";
+import EmptyMessage from "./EmptyMessage";
 
 type Sadrzaj = Record<string, Sadrzaj[]>;
 
@@ -16,6 +17,7 @@ type Props = {
   setSadrzaj: React.Dispatch<React.SetStateAction<Sadrzaj>>;
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
   setSelectedSadrzajTab: React.Dispatch<React.SetStateAction<string | null>>;
+  isAdresaSet: boolean;
 };
 
 const determineSadrzajImage = (name: string) =>
@@ -32,6 +34,7 @@ const SpisakSadrzaja = ({
   setSadrzaj,
   setIsSadrzajOpened,
   setSelectedSadrzajTab,
+  isAdresaSet,
 }: Props) => {
   const [inputValue, setInputValue] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -69,15 +72,12 @@ const SpisakSadrzaja = ({
           listaKategorija.length === 0 && !isAdding ? "empty" : ""
         }`}
       >
-        {listaKategorija.length === 0 && !isAdding ? (
-          <div className="emptyMessageWrapper">
-            <div className="emptyIcon">➕</div>
-            <p className="emptyMessage">
-              Nemate sadržaja. <br />
-              Dodajte novi sadržaj klikom na dugme{" "}
-              <span className="plusSign">+</span>.
-            </p>
-          </div>
+        {isAdresaSet == false ? (
+          <EmptyMessage svg="lokacija">
+            Morate uneti adresu da biste dodali sadržaj!
+          </EmptyMessage>
+        ) : listaKategorija.length === 0 && !isAdding ? (
+          <EmptyMessage svg="plus">Sadrzaj je trenutno prazan!</EmptyMessage>
         ) : (
           listaKategorija.map((elem) => (
             <div
@@ -134,14 +134,16 @@ const SpisakSadrzaja = ({
           </div>
         )}
       </div>
-      <AddButton
-        onClick={() => {
-          if (!isAdding) {
-            setIsAdding(true);
-            setInputValue("");
-          }
-        }}
-      />
+      {isAdresaSet && (
+        <AddButton
+          onClick={() => {
+            if (!isAdding) {
+              setIsAdding(true);
+              setInputValue("");
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

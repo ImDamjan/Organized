@@ -76,24 +76,7 @@ const CreateEvent = () => {
     Smeštaj: [],
   });
 
-  const [listaKarata, setListaKarata] = useState<Karta[]>([
-    {
-      Id: new ObjectId().toString(),
-      naziv: "Standardna Karta",
-      cena: 1000,
-      vaziOd: "",
-      vaziDo: "",
-      opis: "Opis standardne karte ...",
-    },
-    {
-      Id: new ObjectId().toString(),
-      naziv: "Porodična Karta",
-      cena: 2500,
-      vaziOd: "",
-      vaziDo: "",
-      opis: "Opis porodične karte ...",
-    },
-  ]);
+  const [listaKarata, setListaKarata] = useState<Karta[]>([]);
 
   const handlePublish = async () => {
     const formDataToSend = new FormData();
@@ -260,6 +243,7 @@ const CreateEvent = () => {
               setSadrzaj={setSadrzaj}
               setIsSadrzajOpened={setIsSadrzajOpened}
               setSelectedSadrzajTab={setSelectedSadrzajTab}
+              isAdresaSet={formData.adresa != undefined}
             />
           </div>
 
@@ -268,6 +252,9 @@ const CreateEvent = () => {
               listaKarata={listaKarata}
               setListaKarata={setListaKarata}
               onKartaClick={handleKartaClick}
+              isDateSet={
+                formData.startDate != undefined && formData.endDate != undefined
+              }
             />
           </div>
 

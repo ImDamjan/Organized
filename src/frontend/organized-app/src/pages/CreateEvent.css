@@ -120,6 +120,11 @@
   grid-column: 6 / 9;
 }
 
+.spisak-sadrzaja,
+.spisak-karata {
+  align-items: flex-start !important;
+}
+
 .schedule,
 .spisak-sadrzaja,
 .spisak-karata,

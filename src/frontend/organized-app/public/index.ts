@@ -12,8 +12,12 @@ import CloseIconSvg from "./closeIcon.svg";
 import KartaSvg from "./kartaSvg.svg";
 import TileSvg from "./tileIcon.svg";
 import DefaultUserIcon from "./defaultUserIcon.svg";
+import LocationIcon from "./locationIcon.svg";
+import DateIcon from "./dateIcon.svg";
+import OrangePlusIcon from "./orangePlusSign.svg"
 
 export {
+  OrangePlusIcon,
   OrganizedLogo,
   DeleteSadrzajSvg,
   OrganizedLogoWhiteSvg,
@@ -28,4 +32,6 @@ export {
   KartaSvg,
   TileSvg,
   DefaultUserIcon,
+  LocationIcon,
+  DateIcon,
 };
