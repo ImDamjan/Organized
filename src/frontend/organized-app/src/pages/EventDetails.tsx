@@ -9,19 +9,13 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import ReactMarkdown from "react-markdown";
 import { useState } from "react";
-
-
-// Mock podaci (biće zamenjeni sa backendom)
 import { mockEvent } from "../data/mockEventDetails";
 
 const EventDetails = () => {
   const { id } = useParams();
-
   const event = mockEvent;
   const [izabraniDan, setIzabraniDan] = useState(0);
   const [hoverovaniTip, setHoverovaniTip] = useState<string | null>(null);
-
-
 
   const customIcon = L.icon({
     iconUrl: markerIconPng,
@@ -36,16 +30,11 @@ const EventDetails = () => {
 
   const getIconForTip = (tip: string) => {
     switch (tip.toLowerCase()) {
-      case "hrana":
-        return "TipHrana.svg";
-      case "piće":
-        return "TipPiće.svg";
-      case "smeštaj":
-        return "TipSmeštaj.svg";
-      case "tuš":
-        return "TipTuš.svg";
-      default:
-        return "TipNew.svg";
+      case "hrana": return "TipHrana.svg";
+      case "piće": return "TipPiće.svg";
+      case "smeštaj": return "TipSmeštaj.svg";
+      case "tuš": return "TipTuš.svg";
+      default: return "TipNew.svg";
     }
   };
 
@@ -54,135 +43,133 @@ const EventDetails = () => {
       <div className="navbar-placeholder"></div>
       <div className="event-container">
         <div className="header-section">
-          <div className="info">
-            <h1>{event.Name}</h1>
-            <p className="date-time">
-              <img src="/Kalendar.svg" alt="Kalendar" className="calendar-icon" />
-              {new Date(event.datumPocetka).getDate()}–{new Date(event.datumZavrsetka).getDate()}.{" "}
-              {new Date(event.datumPocetka).toLocaleDateString("sr-RS", {
-                month: "long",
-                year: "numeric",
-              })}{" "}
-            </p>
-            <div className="stats">
-              <div>
-                Broj prijavljenih: {event.brojPrijavljenih.toLocaleString("sr-RS")}
-              </div>
-              <div
-                className={
+          <div className="leva-strana">
+            <div className="info">
+              <p className="date-time">
+                <img src="/Kalendar.svg" alt="Kalendar" className="calendar-icon" />
+                {new Date(event.datumPocetka).getDate()}–{new Date(event.datumZavrsetka).getDate()}.{" "}
+                {new Date(event.datumPocetka).toLocaleDateString("sr-RS", {
+                  month: "long",
+                  year: "numeric",
+                })}{" "}
+              </p>
+              <h1 className="event-title">{event.Name}</h1>
+              <div className="stats">
+                <div>Broj prijavljenih: {event.brojPrijavljenih.toLocaleString("sr-RS")}</div>
+                <div className={
                   event.maxPosetilaca === 0
                     ? "highlight-green"
                     : event.maxPosetilaca - event.brojPrijavljenih <= 0
                     ? "highlight-red"
                     : "highlight-green"
-                }
-              >
-                Preostalo mesta:{" "}
-                {event.maxPosetilaca === 0
-                  ? "NEOGRANIČENO"
-                  : event.maxPosetilaca - event.brojPrijavljenih === 0
-                  ? "0"
-                  : (event.maxPosetilaca - event.brojPrijavljenih).toLocaleString("sr-RS")}
+                }>
+                  Preostalo mesta:{" "}
+                  {event.maxPosetilaca === 0
+                    ? "NEOGRANIČENO"
+                    : event.maxPosetilaca - event.brojPrijavljenih === 0
+                    ? "0"
+                    : (event.maxPosetilaca - event.brojPrijavljenih).toLocaleString("sr-RS")}
+                </div>
+              </div>
+              <div className="description">
+                <ReactMarkdown>{event.opis}</ReactMarkdown>
               </div>
             </div>
-            <div className="description">
-              <ReactMarkdown>{event.opis}</ReactMarkdown>
-            </div>
-          </div>
-          
 
-          <div className="media">
-            <div className="slider-wrapper">
-              <Slider
-                dots={true}
-                infinite={true}
-                speed={500}
-                slidesToShow={1}
-                slidesToScroll={1}
-                arrows={false}
-              >
-                {event.galerija.map((slika, index) => (
-                  <div key={index}>
-                    <img
-                      src={slika}
-                      alt={`Dogadjaj slika ${index + 1}`}
-                      className="main-image"
-                    />
+            <div className="kategorije">
+              {event.kategorije.map((kategorija, index) => (
+                <span key={index} className="kategorija-tag">
+                  {formatirajKategoriju(kategorija)}
+                </span>
+              ))}
+            </div>
+
+                <div className="tags">
+                  <div className="organizer">
+                    <img src={event.profilnaSlika} alt="Organizator" className="organizer-image" />
+                    <h3>{event.organizator}</h3>
                   </div>
-                ))}
-              </Slider>
-            </div>
+                </div>
+              <div className="sections">
+              <div className="sadrzaj">
+                <h3>Sadržaj</h3>
+                <div className="grid">
+                  {event.sadrzaj.map((item, i) => (
+                    <div
+                      key={i}
+                      className="item"
+                      onMouseEnter={() => setHoverovaniTip(item.tip)}
+                      onMouseLeave={() => setHoverovaniTip(null)}
+                      style={{ position: "relative" }}
+                    >
+                      <img
+                        src={`/${getIconForTip(item.tip)}`}
+                        alt={item.tip}
+                        className="sadrzaj-icon"
+                      />
+                      <span>{item.tip}</span>
 
-            <MapContainer
-              center={event.sadrzaj[0]?.stand[0]?.lokacija || { lat: 45.25, lng: 19.85 }}
-              zoom={13}
-              scrollWheelZoom={false}
-              className="map"
-            >
-              <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'
-              />
-              <Marker
-                position={event.sadrzaj[0]?.stand[0]?.lokacija || { lat: 45.25, lng: 19.85 }}
-                icon={customIcon}
-              >
-                <Popup>{event.adresa[0]}</Popup>
-              </Marker>
-            </MapContainer>
-          </div>
-        </div>
-        <div className="kategorije">
-            {event.kategorije.map((kategorija, index) => (
-              <span key={index} className="kategorija-tag">
-                {formatirajKategoriju(kategorija)}
-              </span>
-            ))}
-        </div>
-        <div className="content">
-          <div className="tags">
-            <div className="organizer">
-              <img src={event.profilnaSlika} alt="Organizator" className="organizer-image" />
-              <p>{event.organizator}</p>
-            </div>
-          </div>
-
-          <div className="sections">
-            <div className="sadrzaj">
-              <h3>Sadržaj</h3>
-              <div className="grid">
-                {event.sadrzaj.map((item, i) => (
-                  <div
-                    key={i}
-                    className="item"
-                    onMouseEnter={() => setHoverovaniTip(item.tip)}
-                    onMouseLeave={() => setHoverovaniTip(null)}
-                    style={{ position: "relative" }}
-                  >
-                    <img
-                      src={`/${getIconForTip(item.tip)}`}
-                      alt={item.tip}
-                      className="sadrzaj-icon"
-                    />
-                    <span>{item.tip}</span>
-
-                    {hoverovaniTip === item.tip && item.stand.length > 0 && (
-                      <div className="popup">
-                        {item.stand[0].dobavljac && (
-                          <div className="dobavljac-ime">
-                            Dobavljač: <b>{item.stand[0].dobavljac}</b>
-                          </div>
-                        )}
-                        {item.stand[0].stavke.map((stavka, idx) => (
-                          <div key={idx}>
-                            • {stavka.stavkaName} ({stavka.kolicina})
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                      {hoverovaniTip === item.tip && item.stand.length > 0 && (
+                        <div className="popup">
+                          {item.stand[0].dobavljac && (
+                            <div className="dobavljac-ime">
+                              Dobavljač: <b>{item.stand[0].dobavljac}</b>
+                            </div>
+                          )}
+                          {item.stand[0].stavke.map((stavka, idx) => (
+                            <div key={idx}>
+                              • {stavka.stavkaName} ({stavka.kolicina})
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
+            </div>
+          </div>
+
+          <div className="desna-strana">
+            <div className="media">
+              <div className="slider-wrapper">
+                <Slider
+                  dots={true}
+                  infinite={true}
+                  speed={500}
+                  slidesToShow={1}
+                  slidesToScroll={1}
+                  arrows={false}
+                >
+                  {event.galerija.map((slika, index) => (
+                    <div key={index}>
+                      <img
+                        src={slika}
+                        alt={`Dogadjaj slika ${index + 1}`}
+                        className="main-image"
+                      />
+                    </div>
+                  ))}
+                </Slider>
+              </div>
+
+              <MapContainer
+                center={event.sadrzaj[0]?.stand[0]?.lokacija || { lat: 45.25, lng: 19.85 }}
+                zoom={13}
+                scrollWheelZoom={false}
+                className="map"
+              >
+                <TileLayer
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'
+                />
+                <Marker
+                  position={event.sadrzaj[0]?.stand[0]?.lokacija || { lat: 45.25, lng: 19.85 }}
+                  icon={customIcon}
+                >
+                  <Popup>{event.adresa[0]}</Popup>
+                </Marker>
+              </MapContainer>
             </div>
 
             <div className="raspored">
@@ -194,7 +181,6 @@ const EventDetails = () => {
                   </option>
                 ))}
               </select>
-
               <ul>
                 {event.raspored[izabraniDan].map((r, i) => (
                   <li key={i}>
@@ -204,7 +190,9 @@ const EventDetails = () => {
               </ul>
             </div>
           </div>
+        </div>
 
+        <div className="content">
           <div className="cta">
             <p>Zainteresovan si?</p>
             <button>Učestvuj</button>

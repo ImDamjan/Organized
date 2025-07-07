@@ -5,7 +5,7 @@ export const mockEvent = {
   "adresa": [
     "Ulica Bulevar oslobodjenja 27, \u010ca\u010dak, Srbija"
   ],
-  "opis": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque sit amet accumsan tortor...",
+  "opis": "**Poziv na mirnu protestnu šetnju od Čačka do Kragujevca**\n\nZabrinuti zbog trenutne situacije i želeći da doprinesemo boljoj budućnosti, pozivamo sve građane, studente i porodice da nam se pridruže u ovoj **mirnoj i simboličnoj šetnji slobode**.\n\n## 🧭 Plan događaja\n\nOkupljanje je planirano na parkingu ispred Doma kulture u Čačku, odakle ćemo se kretati magistralnim putem ka Kragujevcu. Šetnja je podeljena u više etapa sa pauzama i osveženjem.\n\n**Učesnicima će biti obezbeđeno:**\n\n- 🍞 Hrana i voda na kontrolnim tačkama\n- 🚑 Prva pomoć i medicinska podrška duž cele rute\n- 🎶 Druželjubiva atmosfera uz muziku i motivacione govore\n\n## 🧾 Zašto šetamo?\n\nNaš cilj je da:\n\n- **Skrenemo pažnju** na nepravde u lokalnim zajednicama\n- **Podignemo svest** o značaju građanskog aktivizma\n- **Pokažemo jedinstvo** i solidarnost među ljudima različitih generacija\n\n---\n\nPridružite se! Svaki korak je korak ka promeni. 👣\nVidimo se u subotu!",
   "organizator": "Studenti iz okoline Fakulteta tehničkih nauka u Čačku",
   "profilnaSlika": "/slika.jpg",
   "galerija": [
@@ -154,6 +154,23 @@ export const mockEvent = {
     },
     {
       "tip": "Sme\u0161taj",
+      "svg": "",
+      "stand": [{
+          "stavke": [
+            {
+              "stavkaName": "Hajduk Veljkova 8",
+              "kolicina": 5
+            },
+            {
+              "stavkaName": "Pivarska 19",
+              "kolicina": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tip": "Smtaj",
       "svg": "",
       "stand": [{
           "stavke": [

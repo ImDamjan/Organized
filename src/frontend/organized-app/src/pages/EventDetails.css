@@ -15,6 +15,13 @@
   background-color: transparent; 
 }
 
+.event-title {
+  text-align: left; 
+  margin-left: 0;  
+  padding-left: 0;    
+}
+
+
 .event-container h1 {
   font-size: 28px;
   font-weight: 700;
@@ -28,12 +35,20 @@
   justify-content: space-between;
   gap: 40px;
   align-items: flex-start;
+  align-self: flex-start;
   flex-wrap: wrap;
+  align-content: flex-start;
 }
+
+
 
 .info {
   flex: 1;
+  align-self: flex-start;
 }
+
+
+
 
 .media {
   flex: 1;
@@ -44,8 +59,6 @@
   background: #fff3e9;
   border-radius: 12px;
   padding: 12px;
-  max-width: 400px;
-  width: 100%;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
 }
 
@@ -104,7 +117,10 @@
 }
 
 .raspored {
-  flex: 1;
+  max-height: 100%;
+  overflow-y: auto;
+  padding-right: 5px; 
+  padding-left: 1px;
 }
 
 .sadrzaj .grid {
@@ -183,15 +199,34 @@
 }
 
 .raspored select {
-  margin-bottom: 10px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid #b7671b;
-  background-color: white;
-  color: #333;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: #fff8f2;
+  border: 1px solid #d89c5a;
+  border-radius: 8px;
+  padding: 10px 40px 10px 15px;
+  font-size: 1rem;
   font-weight: 500;
+  color: #b7671b;
+  background-image: url('/dropdown-icon.svg');
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
 }
 
+.raspored select:hover {
+  border-color: #b7671b;
+  background-color: #fff3e5;
+}
+
+.raspored select:focus {
+  outline: none;
+  border-color: #b7671b;
+  box-shadow: 0 0 0 2px rgba(183, 103, 27, 0.3);
+}
 .raspored ul li {
   padding: 6px 0;
   font-size: 0.95rem;
@@ -222,8 +257,7 @@
 
 .stats {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  gap: 100px;
   margin-bottom: 5px; 
   font-size: 0.95rem;
   font-size: 18px;
@@ -266,6 +300,7 @@ h1 {
   width: 100%;
   max-width: 400px;
   margin: 0 auto;
+  overflow: visible;
 }
 
 .slick-slide img {
@@ -278,6 +313,7 @@ h1 {
 /* Tačkice ispod slajdera */
 .slick-dots {
   bottom: -25px;
+
 }
 
 .slick-dots li button:before {
@@ -356,4 +392,32 @@ h1 {
   height: 20px;
   margin-right: 6px;
   vertical-align: middle;
+}
+.media-block {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 100%;
+  flex: 0 0 auto;
+  align-self: flex-start !important;
+}
+
+body, html {
+  overflow-x: hidden;
+}
+
+.leva-strana {
+  flex: 1;
+  min-width: 300px;
+  top: 0;
+  align-self: flex-start;
+}
+
+.desna-strana {
+  flex: 2;
+  margin-top: 60px;
+  max-width: 430px;
+  min-width: 350px;
+  flex-direction: column;
+  gap: 20px;
 }
