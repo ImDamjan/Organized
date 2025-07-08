@@ -31,6 +31,13 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 
 builder.Services.AddScoped<ITicketService, TicketService>();
 
+builder.Services.AddScoped<IMongoDatabase>(sp =>
+{
+    var client = sp.GetRequiredService<IMongoClient>();
+    return client.GetDatabase("YourDbName");
+});
+
+
 //Autorizacija
 builder.Services.AddAuthorization(options =>
 {
@@ -90,8 +97,14 @@ builder.Services.AddAuthentication("Bearer")
 
 var app = builder.Build();
 
-var ticketService = app.Services.GetRequiredService<TicketService>();
-await ticketService.CreateIndexAsync();
+using (var scope = app.Services.CreateScope())
+{
+    var ticketService = scope.ServiceProvider.GetRequiredService<ITicketService>();
+    await ticketService.CreateIndexAsync();
+}
+
+
+
 
 app.UseStaticFiles();
 
