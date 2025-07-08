@@ -16,8 +16,8 @@ public class UserService : IUserService
     public UserService(IConfiguration config,IEmailService emailService)
     {
         var client = new MongoClient(config.GetConnectionString("MongoDb"));
-        var db = client.GetDatabase("YourDbName");
-        _users = db.GetCollection<User>("Users");
+        var db = client.GetDatabase(Environment.GetEnvironmentVariable("MONGO_DATABASE_NAME"));
+        _users = db.GetCollection<User>(Environment.GetEnvironmentVariable("MONGO_USERS_COLLECTION"));
         _config = config;
         _emailService = emailService;
     }

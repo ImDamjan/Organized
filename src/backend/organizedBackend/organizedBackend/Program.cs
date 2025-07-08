@@ -7,10 +7,11 @@ using organizedBackend.Interfaces;
 using organizedBackend.Models;
 using organizedBackend.Services;
 using System.Text;
+using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
+Env.Load();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

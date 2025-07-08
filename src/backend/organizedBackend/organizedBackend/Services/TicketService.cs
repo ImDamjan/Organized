@@ -12,8 +12,8 @@ namespace organizedBackend.Services
 
         public TicketService(IMongoDatabase db)
         {
-            _tickets = db.GetCollection<Ticket>("tickets");
-            _ticketTypes = db.GetCollection<TicketType>("ticketTypes");
+            _tickets = db.GetCollection<Ticket>(Environment.GetEnvironmentVariable("MONGO_TICKETS_COLLECTION"));
+            _ticketTypes = db.GetCollection<TicketType>(Environment.GetEnvironmentVariable("MONGO_TICKETTYPES_COLLECTION"));
         }
 
         public async Task<string> RegisterUserForEventAsync(string userId, string eventId, string ticketTypeId)

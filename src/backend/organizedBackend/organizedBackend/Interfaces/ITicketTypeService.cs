@@ -6,8 +6,11 @@ namespace organizedBackend.Interfaces
 {
     public interface ITicketTypeService
     {
-            Task<TicketType> CreateTicketTypeAsync(CreateTicketTypeDto dto);
-            Task<TicketType?> GetByIdAsync(string id);
+        Task CreateAsync(TicketType ticket);
+        Task<TicketType> CreateTicketTypeAsync(CreateTicketTypeDto dto);
+        Task<TicketType?> GetByIdAsync(string id);
+
+
     }
 }
 

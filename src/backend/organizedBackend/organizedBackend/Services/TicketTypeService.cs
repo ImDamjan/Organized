@@ -2,6 +2,7 @@
 using organizedBackend.DTOs;
 using organizedBackend.Interfaces;
 using organizedBackend.Models;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 
 namespace organizedBackend.Services
@@ -12,7 +13,12 @@ namespace organizedBackend.Services
 
         public TicketTypeService(IMongoDatabase database)
         {
-            _ticketTypes = database.GetCollection<TicketType>("TicketTypes");
+            _ticketTypes = database.GetCollection<TicketType>(Environment.GetEnvironmentVariable("MONGO_TICKETTYPE_COLLECTION"));
+        }
+
+        public async Task CreateAsync(TicketType ticket)
+        {
+            await _ticketTypes.InsertOneAsync(ticket);
         }
 
         public async Task<TicketType> CreateTicketTypeAsync(CreateTicketTypeDto dto)
