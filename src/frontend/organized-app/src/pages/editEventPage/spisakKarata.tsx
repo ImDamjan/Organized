@@ -3,25 +3,34 @@ import "./spisakKarata.css";
 import { DeleteSadrzajSvg } from "../../../public";
 import AddButton from "../components/AddButton";
 import { KartaSvg } from "../../../public";
+import EmptyMessage from "./EmptyMessage";
+import { ObjectId } from "bson";
 
 type Props = {
   listaKarata: Karta[];
   setListaKarata: React.Dispatch<React.SetStateAction<Karta[]>>;
   onKartaClick: (k: Karta) => void;
+  isDateSet: boolean;
 };
 
-const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
+const SpisakKarata = ({
+  listaKarata,
+  setListaKarata,
+  onKartaClick,
+  isDateSet,
+}: Props) => {
   const [inputValue, setInputValue] = useState("");
   const [isAdding, setIsAdding] = useState(false);
 
   const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim()) {
       const novaKarta: Karta = {
-        id: crypto.randomUUID(),
-        nazivKarte: inputValue.trim(),
-        cena: "0",
-        vremeVazenjaOd: "",
-        vremeVazenjaDo: "",
+        Id: new ObjectId(),
+        naziv: inputValue.trim(),
+        cena: 0,
+        vaziOd: "",
+        vaziDo: "",
+        opis: "",
       };
 
       setListaKarata((prev) => [...prev, novaKarta]);
@@ -31,7 +40,7 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
   };
 
   const handleDelete = (id: string) => {
-    setListaKarata((prev) => prev.filter((karta) => karta.id !== id));
+    setListaKarata((prev) => prev.filter((karta) => karta.Id !== id));
   };
 
   return (
@@ -40,36 +49,35 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
       <div
         className={`spisakWrapper ${listaKarata.length === 0 && !isAdding ? "empty" : ""}`}
       >
-        {listaKarata.length === 0 && !isAdding ? (
-          <div className="emptyMessageWrapper">
-            <div className="emptyIcon">➕</div>
-            <p className="emptyMessage">
-              Nemate karata. <br />
-              Dodajte novu kartu klikom na dugme{" "}
-              <span className="plusSign">+</span>.
-            </p>
-          </div>
+        {isDateSet == false ? (
+          <EmptyMessage svg="datum">
+            Morate uneti početni i završni datum da biste napravili spisak
+            karata!
+          </EmptyMessage>
+        ) : listaKarata.length === 0 && !isAdding ? (
+          <EmptyMessage svg="plus">
+            Lista karata je trenutno prazna!
+          </EmptyMessage>
         ) : (
           listaKarata.map((karta) => (
             <div
               className="sadrzajElem"
-              key={karta.id}
+              key={karta.Id}
               onClick={() => onKartaClick(karta)}
             >
               <div className="smallerWrapper">
                 <div className="svgElem">
                   <img src={KartaSvg} alt="kartaSvg" />
                 </div>
-                <h2>{karta.nazivKarte}</h2>
+                <h2>{karta.naziv}</h2>
               </div>
               <div className="kartaDetails">
-                <span className="kartaCena">{karta.cena}</span>
                 <img
                   src={DeleteSadrzajSvg}
                   alt="deleteKarta"
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleDelete(karta.id);
+                    handleDelete(karta.Id);
                   }}
                   className="deleteIcon"
                 />
@@ -81,6 +89,9 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
         {isAdding && (
           <div className="sadrzajElem">
             <div className="smallerWrapper">
+              <div className="svgElem">
+                <img src={KartaSvg} alt="kartaSvg" />
+              </div>
               <input
                 type="text"
                 placeholder="Unesi naziv karte..."
@@ -91,18 +102,31 @@ const SpisakKarata = ({ listaKarata, setListaKarata, onKartaClick }: Props) => {
                 autoFocus
               />
             </div>
+            <div className="kartaDetails">
+              <img
+                src={DeleteSadrzajSvg}
+                alt="cancelKarta"
+                onClick={() => {
+                  setIsAdding(false);
+                  setInputValue("");
+                }}
+                className="deleteIcon"
+              />
+            </div>
           </div>
         )}
       </div>
 
-      <AddButton
-        onClick={() => {
-          if (!isAdding) {
-            setIsAdding(true);
-            setInputValue("");
-          }
-        }}
-      />
+      {isDateSet && (
+        <AddButton
+          onClick={() => {
+            if (!isAdding) {
+              setIsAdding(true);
+              setInputValue("");
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

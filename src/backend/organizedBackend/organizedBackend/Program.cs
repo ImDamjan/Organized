@@ -26,6 +26,8 @@ builder.Services.AddSingleton<IMongoClient>(sp =>
 builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<IEventService, EventService>();
+    
+builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
 
 builder.Services.AddScoped<IEmailService, EmailService>();
 

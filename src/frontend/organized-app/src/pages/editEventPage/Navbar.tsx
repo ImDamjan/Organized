@@ -1,4 +1,4 @@
-import { OrganizedLogoWhiteSvg } from "../../../public";
+import { OrganizedLogoWhiteSvg, DefaultUserIcon } from "../../../public";
 import "./Navbar.css";
 
 const Navbar = () => {
@@ -6,8 +6,12 @@ const Navbar = () => {
     <header className="navbar">
       <div className="navbar-container">
         <div className="smallerWrapper">
-          <img src={OrganizedLogoWhiteSvg} alt="OrganizedLogo" />
-          <h1>ORGANIZED</h1>
+          <img
+            src={OrganizedLogoWhiteSvg}
+            alt="OrganizedLogo"
+            className="logo-img"
+          />
+          <h1 className="brand-name">ORGANIZED</h1>
         </div>
         <div className="smallerWrapper2">
           <nav className="nav-links">
@@ -15,7 +19,7 @@ const Navbar = () => {
             <a href="#">Početna</a>
             <a href="#">O nama</a>
           </nav>
-          <button className="profile-btn">Profil</button>
+          <img className="profile-btn" src={DefaultUserIcon} alt="userIcon" />
         </div>
       </div>
     </header>

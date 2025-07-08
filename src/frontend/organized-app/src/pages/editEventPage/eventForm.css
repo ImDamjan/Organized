@@ -9,16 +9,23 @@
   color: #333;
 }
 
+.form-group{
+  all:unset;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.row > .form-group{
+  flex: 1;
+}
+
 form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 0;
+  height: 100%;
+  gap: 0;
 }
 
 label {
@@ -34,25 +41,28 @@ textarea {
   border: 1px solid #aaa;
   border-radius: 4px;
   color: black;
-}
-
-textarea {
-  resize: vertical;
+  width: 100%;
 }
 
 .form-row {
   display: flex;
-  gap: 1rem;
+  margin-bottom:0;
+  flex-grow:1;
 }
 
-.form-row .form-group {
-  flex: 1;
+.opis-wrapper {
+  flex-grow: 5;
+}
+
+.opis-wrapper textarea{
+  height: 100%;
+  resize:none;
 }
 
 .form-tags {
   display: flex;
   gap: 0.5rem;
-}
+
 
 .tag-btn {
   background-color: white;

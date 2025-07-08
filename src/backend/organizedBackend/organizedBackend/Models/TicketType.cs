@@ -1,5 +1,6 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System;
 
 namespace organizedBackend.Models
 {
@@ -24,6 +25,12 @@ namespace organizedBackend.Models
 
         [BsonElement("maxKolicina")]
         public int MaxKolicina { get; set; }
+
+        [BsonElement("vaziOd")]
+        public DateTime VaziOd { get; set; }
+
+        [BsonElement("vaziDo")]
+        public DateTime VaziDo { get; set; }
 
         [BsonElement("trenutnoRezervisano")]
         public int TrenutnoRezervisano { get; set; } = 0;

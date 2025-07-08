@@ -10,33 +10,17 @@ import {
   TipPiceSvg,
 } from "../../../../public";
 
-// Types
-type Stavka = {
-  naziv: string;
-  kolicina: string;
-};
-
-type Stand = {
-  id: string;
-  nazivStand: string;
-  dobavljac: string;
-  stavke: Stavka[];
-  marker: { lat: number; lng: number };
-  isNew?: boolean;
-  newStavkaNaziv?: string;
-  newStavkaKolicina?: string;
-};
-
-type Sadrzaj = Record<string, Stand[]>;
+type Sadrzaj = Record<string, Sadrzaj[]>;
 
 type Props = {
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
   sadrzaj: Sadrzaj;
   setSadrzaj: React.Dispatch<React.SetStateAction<Sadrzaj>>;
   selectedAddressPosition: { lat: number; lng: number };
+  selectedSadrzajTab?: string | null;
+  setSelectedSadrzajTab: React.Dispatch<React.SetStateAction<string | null>>;
 };
 
-// Helpers
 const determineSadrzajImage = (name: string) =>
   name === "Smeštaj"
     ? TipSmestajSvg
@@ -51,15 +35,16 @@ const SadrzajPopup = ({
   sadrzaj,
   setSadrzaj,
   selectedAddressPosition,
+  selectedSadrzajTab,
+  setSelectedSadrzajTab,
 }: Props) => {
-  const [selectedTab, setSelectedTab] = useState(Object.keys(sadrzaj)[0]);
   const containerRef = useRef<HTMLDivElement>(null);
   const [lastAddedStandId, setLastAddedStandId] = useState<string | null>(null);
 
   const updateField = (
     category: string,
     idx: number,
-    key: keyof Stand,
+    key: keyof Sadrzaj,
     val: any,
   ) => {
     setSadrzaj((prev) => ({
@@ -100,7 +85,7 @@ const SadrzajPopup = ({
           kolicina: stand.newStavkaKolicina.trim(),
         },
       ];
-      const updatedStand: Stand = {
+      const updatedStand = {
         ...stand,
         stavke,
         newStavkaNaziv: "",
@@ -119,7 +104,7 @@ const SadrzajPopup = ({
     updateField(category, idx, "isNew", toEdit);
 
   const addNewStand = () => {
-    if (!selectedTab) return;
+    if (!selectedSadrzajTab) return;
     const newId = crypto.randomUUID();
     const newStand: Stand = {
       id: newId,
@@ -127,11 +112,11 @@ const SadrzajPopup = ({
       dobavljac: "",
       stavke: [],
       isNew: true,
-      marker: { lat: 51.505, lng: -0.09 },
+      marker: selectedAddressPosition ?? { lat: 51.505, lng: -0.09 },
     };
     setSadrzaj((prev) => ({
       ...prev,
-      [selectedTab]: [...prev[selectedTab], newStand],
+      [selectedSadrzajTab]: [...prev[selectedSadrzajTab], newStand],
     }));
     setLastAddedStandId(newId);
   };
@@ -176,8 +161,8 @@ const SadrzajPopup = ({
           {Object.keys(sadrzaj).map((category) => (
             <button
               key={category}
-              className={`tab ${category === selectedTab ? "active" : ""}`}
-              onClick={() => setSelectedTab(category)}
+              className={`tab ${category === selectedSadrzajTab ? "active" : ""}`}
+              onClick={() => setSelectedSadrzajTab(category)}
             >
               <img
                 src={determineSadrzajImage(
@@ -192,8 +177,8 @@ const SadrzajPopup = ({
         </div>
 
         <div className="scrollableSadrzaj" ref={containerRef}>
-          {selectedTab &&
-            sadrzaj[selectedTab].map((stand, i) => (
+          {selectedSadrzajTab &&
+            sadrzaj[selectedSadrzajTab].map((stand, i) => (
               <div
                 key={stand.id}
                 className="popup-body"
@@ -207,7 +192,7 @@ const SadrzajPopup = ({
                       value={stand.nazivStand}
                       onChange={(e) =>
                         updateField(
-                          selectedTab,
+                          selectedSadrzajTab,
                           i,
                           "nazivStand",
                           e.target.value,
@@ -224,7 +209,12 @@ const SadrzajPopup = ({
                       type="text"
                       value={stand.dobavljac}
                       onChange={(e) =>
-                        updateField(selectedTab, i, "dobavljac", e.target.value)
+                        updateField(
+                          selectedSadrzajTab,
+                          i,
+                          "dobavljac",
+                          e.target.value,
+                        )
                       }
                     />
                   ) : (
@@ -240,7 +230,7 @@ const SadrzajPopup = ({
                           value={stand.newStavkaNaziv || ""}
                           onChange={(e) =>
                             updateStavkaInput(
-                              selectedTab,
+                              selectedSadrzajTab,
                               i,
                               "newStavkaNaziv",
                               e.target.value,
@@ -255,7 +245,7 @@ const SadrzajPopup = ({
                           value={stand.newStavkaKolicina || ""}
                           onChange={(e) =>
                             updateStavkaInput(
-                              selectedTab,
+                              selectedSadrzajTab,
                               i,
                               "newStavkaKolicina",
                               e.target.value,
@@ -267,7 +257,7 @@ const SadrzajPopup = ({
                         <label style={{ color: "white" }}>.</label>
                         <AddButton
                           height="37px"
-                          onClick={() => addStavka(selectedTab, i)}
+                          onClick={() => addStavka(selectedSadrzajTab, i)}
                         />
                       </div>
                     </div>
@@ -292,7 +282,7 @@ const SadrzajPopup = ({
                         position: s.marker,
                       })),
                     )}
-                    editableIds={sadrzaj[selectedTab]
+                    editableIds={sadrzaj[selectedSadrzajTab]
                       .filter((s) => s.isNew)
                       .map((s) => s.id)}
                     onMarkerChange={(id, pos) => {
@@ -316,7 +306,7 @@ const SadrzajPopup = ({
                     {stand.isNew ? (
                       <button
                         className="save-button"
-                        onClick={() => toggleEdit(selectedTab, i, false)}
+                        onClick={() => toggleEdit(selectedSadrzajTab, i, false)}
                         disabled={!stand.nazivStand.trim()}
                         title={
                           !stand.nazivStand.trim()
@@ -329,14 +319,14 @@ const SadrzajPopup = ({
                     ) : (
                       <button
                         className="edit-button"
-                        onClick={() => toggleEdit(selectedTab, i, true)}
+                        onClick={() => toggleEdit(selectedSadrzajTab, i, true)}
                       >
                         ✏️ Izmeni
                       </button>
                     )}
                     <button
                       className="delete-button"
-                      onClick={() => deleteStand(selectedTab, i)}
+                      onClick={() => deleteStand(selectedSadrzajTab, i)}
                     >
                       🗑️ Obriši
                     </button>

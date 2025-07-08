@@ -1,5 +1,6 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System;
 
 namespace organizedBackend.Models
 {
@@ -33,6 +34,8 @@ namespace organizedBackend.Models
 
         [BsonElement("createdAt")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        [BsonElement("isUsed")]
+        public bool IsUsed { get; set; } = false;
     }
 
 }

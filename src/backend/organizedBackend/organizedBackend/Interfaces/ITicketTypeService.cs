@@ -2,12 +2,12 @@
 using organizedBackend.Models;
 using System.Threading.Tasks;
 
-    namespace organizedBackend.Interfaces
+namespace organizedBackend.Interfaces
+{
+    public interface ITicketTypeService
     {
-        public interface ITicketTypeService
-        {
             Task<TicketType> CreateTicketTypeAsync(CreateTicketTypeDto dto);
             Task<TicketType?> GetByIdAsync(string id);
-        }
     }
+}
 

@@ -1,7 +1,7 @@
+/* === Wrapper i osnovni layout === */
 .karta-popup-wrapper {
-  width: 100%;
-  height: 100%;
   position: fixed;
+  inset: 0;
   background-color: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
@@ -15,12 +15,21 @@
   padding: 24px;
   width: 800px;
   height: 600px;
-  position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
 }
 
+.karta-popup-body {
+  display: flex;
+  gap: 24px;
+  margin-top: 30px;
+  flex: 1;
+  overflow: auto;
+}
+
+/* === Zatvaranje === */
 .karta-close-button {
   position: absolute;
   top: 16px;
@@ -30,14 +39,7 @@
   cursor: pointer;
 }
 
-.karta-popup-body {
-  display: flex;
-  gap: 24px;
-  margin-top: 30px;
-  height: 100%;
-  overflow: auto;
-}
-
+/* === Leva strana (lista karata) === */
 .karta-left-side {
   display: flex;
   flex-direction: column;
@@ -45,12 +47,12 @@
 }
 
 .karta-button {
-  border: 1px solid #333;
-  border-radius: 6px;
-  padding: 8px 12px;
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #333;
+  border-radius: 6px;
   background: white;
   cursor: pointer;
 }
@@ -60,23 +62,14 @@
   color: white;
 }
 
-.karta-plus-button {
-  background-color: #b3742e;
-  color: white;
-  font-size: 24px;
-  border: none;
-  border-radius: 4px;
-  width: 32px;
-  height: 32px;
-  cursor: pointer;
-}
-
+/* === Desna strana (forma/tekst) === */
 .karta-right-side {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow: auto;
+  padding: 10px;
 }
 
 .karta-right-side label {
@@ -90,73 +83,91 @@
   padding: 8px;
   border: 1px solid #aaa;
   border-radius: 4px;
-}
-
-.karta-right-side textarea {
-  resize: vertical;
-  max-height: 150px;
-  min-height: 60px;
   background: #fff;
 }
 
-.karta-time-inputs {
-  display: flex;
-  gap: 16px;
+.karta-right-side textarea {
+  min-height: 150px;
+  flex-grow: 1;
+  resize: none !important;
 }
 
-.karta-opis-cena-wrapper {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
+/* === Opis i cena === */
 .karta-opis-wrapper {
-  flex: 1;
+  width: 100%;
+  margin-top: 10px;
 }
 
-.karta-cena-wrapper {
+.karta-opis-wrapper textarea {
+  min-height: 60px;
+  resize: vertical;
+  width: 100%;
+}
+
+/* === Vreme + Cena u redu === */
+.karta-time-cena-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.karta-time-cena-row label {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
 }
 
-.karta-price-field {
+.karta-cena-wrapper .karta-price-field {
   display: flex;
   align-items: center;
+  gap: 5px;
 }
 
 .karta-price-field input {
   width: 80px;
-  margin-right: 4px;
 }
 
-.karta-save-button {
-  align-self: flex-end;
-  padding: 10px 24px;
-  background-color: #b3742e;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
+/* === Dugmad === */
+.karta-save-button,
 .karta-edit-button {
   align-self: flex-end;
   padding: 10px 24px;
-  background-color: #555;
-  color: white;
   border: none;
   border-radius: 6px;
   font-weight: bold;
+  color: white;
   cursor: pointer;
 }
 
+.karta-save-button {
+  background-color: #b3742e;
+}
+
+.karta-edit-button {
+  background-color: #555;
+}
+
+/* === Naslovi === */
 .karta-stand-title {
-  text-align: left;
   font-size: 20px;
   font-weight: bold;
   color: #a06617;
-  margin: 4px 0 8px 0;
+  margin: 4px 0 8px;
   word-break: break-word;
+  text-align: left;
+}
+
+.kartaFormWrapper {
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+}
+
+.kartaFormWrapper > * {
+  flex-grow: 1;
+}
+
+.karta-opis-wrapper {
+  flex-grow: 10;
 }
