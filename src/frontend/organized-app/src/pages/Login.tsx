@@ -42,7 +42,7 @@ const Login = () => {
             required
           />
 
-          <button type="submit">Prijavi me</button>
+          <button className='loginBtn' type="submit">Prijavi me</button>
         </form>
         <p className="register-link">
           Nemaš nalog? <a href="/register">Registruj se</a>
