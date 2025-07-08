@@ -16,8 +16,8 @@ public class UserService : IUserService
     public UserService(IConfiguration config,IEmailService emailService)
     {
         var client = new MongoClient(config.GetConnectionString("MongoDb"));
-        var db = client.GetDatabase("testBaza");
-        _users = db.GetCollection<User>("users");
+        var db = client.GetDatabase("YourDbName");
+        _users = db.GetCollection<User>("Users");
         _config = config;
         _emailService = emailService;
     }
@@ -42,8 +42,6 @@ public class UserService : IUserService
             LozinkaSalt = salt,
             Profilna = dto.Profilna,
             IsPosetilac = dto.IsPosetilac,
-            Karte = new List<ObjectId>(),
-            Events = new List<ObjectId>()
         };
 
         await _users.InsertOneAsync(user);
@@ -149,6 +147,11 @@ public class UserService : IUserService
 
         await _emailService.SendEmailAsync(email);
     }
-    
+
+
+    public async Task<List<User>> GetAllUsersAsync()
+    {
+        return await _users.Find(_ => true).ToListAsync();
+    }
    
 }
