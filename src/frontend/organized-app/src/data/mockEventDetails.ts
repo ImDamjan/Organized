@@ -10,6 +10,8 @@ export const mockEvent = {
   "profilnaSlika": "/slika.jpg",
   "galerija": [
     "/slika.jpg",
+    "/slika.jpg",
+    "/slika.jpg",
     "/protest2.jpeg"
   ],
   "datumPocetka": "2025-01-25T22:00:00.000Z",
