@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using organizedBackend.DTOs;
 using organizedBackend.Interfaces;
+using organizedBackend.Models;
 using System.Threading.Tasks;
 
 namespace organizedBackend.Controllers
@@ -41,6 +42,13 @@ namespace organizedBackend.Controllers
                 return NotFound();
 
             return Ok(ticketType);
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<List<TicketType>>> GetAllTicketTypes()
+        {
+            var ticketTypes = await _ticketTypeService.GetAllTicketTypesAsync();
+            return Ok(ticketTypes);
         }
     }
 }

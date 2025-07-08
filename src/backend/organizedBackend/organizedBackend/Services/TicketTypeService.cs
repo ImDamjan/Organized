@@ -41,5 +41,10 @@ namespace organizedBackend.Services
         {
             return await _ticketTypes.Find(tt => tt.Id == id).FirstOrDefaultAsync();
         }
+
+        public async Task<List<TicketType>> GetAllTicketTypesAsync()
+        {
+            return await _ticketTypes.Find(_ => true).ToListAsync();
+        }
     }
 }
