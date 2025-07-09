@@ -15,19 +15,15 @@
   background-color: transparent; 
 }
 
-.event-title {
-  text-align: left; 
-  margin-left: 0;  
-  padding-left: 0;    
-}
-
-
+.event-title,
 .event-container h1 {
-  font-size: 28px;
-  font-weight: 700;
-  margin-top: 10px;
-  margin-bottom: 12px;
-  line-height: 1.4;
+  font-size: 40px !important;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 16px;
+  color: #1d1d1d;
+  text-align: left; 
 }
 
 .header-section {
@@ -67,7 +63,7 @@
   font-weight: bold;
   font-size: 0.95rem;
   font-weight: 600;
-  margin-bottom: 5px;
+  margin-bottom: 40px;
 }
 
 
@@ -258,21 +254,23 @@
 
 .stats {
   display: flex;
-  gap: 100px;
-  margin-bottom: 5px; 
+  gap: 80px;
+  margin-bottom: 40px; 
   font-size: 0.95rem;
   font-size: 18px;
+  text-transform: uppercase;
+  
 }
 
 
-.highlight-green {
-  color: green;
-  font-weight: 600;
+.highlight-brown {
+  color: #b7671b;
+  font-weight: 700;
 }
 
 .highlight-red {
   color: red;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 h1 {

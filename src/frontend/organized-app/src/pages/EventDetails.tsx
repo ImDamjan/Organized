@@ -55,20 +55,23 @@ const EventDetails = () => {
               </p>
               <h1 className="event-title">{event.Name}</h1>
               <div className="stats">
-                <div>Broj prijavljenih: {event.brojPrijavljenih.toLocaleString("sr-RS")}</div>
-                <div className={
-                  event.maxPosetilaca === 0
-                    ? "highlight-green"
-                    : event.maxPosetilaca - event.brojPrijavljenih <= 0
-                    ? "highlight-red"
-                    : "highlight-green"
-                }>
-                  Preostalo mesta:{" "}
-                  {event.maxPosetilaca === 0
-                    ? "NEOGRANIČENO"
-                    : event.maxPosetilaca - event.brojPrijavljenih === 0
-                    ? "0"
-                    : (event.maxPosetilaca - event.brojPrijavljenih).toLocaleString("sr-RS")}
+                <div>
+                  BROJ PRIJAVLJENIH:{" "}
+                  <span className="highlight-brown">
+                    {event.brojPrijavljenih.toLocaleString("sr-RS")}
+                  </span>
+                </div>
+                <div>
+                  PREOSTALO MESTA:{" "}
+                  {event.maxPosetilaca === 0 ? (
+                    <span className="highlight-brown">NEOGRANIČENO</span>
+                  ) : event.maxPosetilaca - event.brojPrijavljenih === 0 ? (
+                    <span className="highlight-red">0</span>
+                  ) : (
+                    <span className="highlight-brown">
+                      {(event.maxPosetilaca - event.brojPrijavljenih).toLocaleString("sr-RS")}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="description">
