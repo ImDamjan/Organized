@@ -7,10 +7,13 @@ import LoginPage from "./pages/login-page";
 import ForgotPasswordPage from "./pages/forgot-password-page";
 import EventsPage from "./pages/events-page";
 import EventContentPage from "./pages/event-content-page";
+import ResetPasswordPage from "./pages/reset-password-page";
+import AccountPage from "./pages/account-page";
 import { RootStackParamList } from "./navigation/types";
 import { useFonts } from "expo-font";
 import { View, Text } from "react-native";
-import ResetPasswordPage from "./pages/reset-password-page";
+import MyEventsPage from "./pages/my-events-page";
+
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -41,6 +44,7 @@ function App() {
         initialRouteName="Landing"
         screenOptions={{ headerShown: false }}
       >
+        <Stack.Screen name="Account" component={AccountPage} />
         <Stack.Screen name="Landing" component={LandingPage} />
         <Stack.Screen name="Register" component={RegisterPage} />
         <Stack.Screen name="Login" component={LoginPage} />
@@ -48,6 +52,7 @@ function App() {
         <Stack.Screen name="Events" component={EventsPage} />
         <Stack.Screen name="EventContent" component={EventContentPage} />
         <Stack.Screen name="ResetPassword" component={ResetPasswordPage}></Stack.Screen>
+        <Stack.Screen name="MyEvents" component={MyEventsPage}></Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
   );
