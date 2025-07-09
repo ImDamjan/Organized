@@ -1,5 +1,4 @@
 .spisakMainWrapper {
-  width: 300px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -32,6 +31,7 @@
 }
 .smallerWrapper {
   display: flex;
+  gap: 5px;
 }
 .svgElem {
   height: 40px;
@@ -52,4 +52,8 @@
   font-size: 12px;
   font-weight: bold;
   color: #333;
+}
+
+.sadrzajInput {
+  width: 80% !important;
 }

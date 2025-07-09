@@ -41,13 +41,9 @@ public class User
     [BsonElement("profilna")]
     public string Profilna { get; set; } = string.Empty;
 
-    [BsonElement("karte")]
-    public List<ObjectId> Karte { get; set; } = new();
-
-    [BsonElement("events")]
-    public List<ObjectId> Events { get; set; } = new();
     [BsonElement("passwordResetToken")]
     public string PasswordResetToken { get; set; } = string.Empty;
+
     [BsonElement("resettokenExpires")]
     [BsonIgnoreIfNull]
     public DateTime? ResetTokenExpires { get; set; }

@@ -12,11 +12,11 @@ type Sadrzaj = {
 };
 
 type Karta = {
-  id: string;
-  nazivKarte: string;
-  cena: string;
-  vremeVazenjaOd: string;
-  vremeVazenjaDo: string;
+  Id: string;
+  naziv: string;
+  cena: number;
+  vaziOd: string;
+  vaziDo: string;
   opis: string;
 };
 
@@ -38,3 +38,8 @@ type AdresaOption = {
   city: string;
   position: { lat: number; lng: number };
 };
+
+export enum SvgType {
+  lokacija = "lokacija",
+  datum = "datum",
+}

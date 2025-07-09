@@ -1,63 +1,75 @@
 .navbar {
-  background-color: #333333;
-  padding: 1rem 0;
+  background-color: #2b2b2b;
+  padding: 1rem 10%;
   color: white;
-  font-family: sans-serif;
-}
-.smallerWrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.smallerWrapper2 {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.smallerWrapper h1 {
-  color: white;
-  margin: 0;
-  font-weight: 200;
-  font-size: 22px;
+  font-family: "Segoe UI", sans-serif;
+  height: 100px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
 .navbar-container {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 20px;
+  height: 100%;
+}
+
+.smallerWrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-img {
+  width: 70px;
+}
+
+.brand-name {
+  color: white;
+  margin: 0;
+  font-weight: 500;
+  font-size: 24px;
+  letter-spacing: 1px;
+}
+
+.smallerWrapper2 {
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }
 
 .nav-links {
   display: flex;
-  gap: 1.5rem;
+  gap: 1.8rem;
 }
 
 .nav-links a {
-  color: white;
+  color: #f1f1f1;
   text-decoration: none;
   font-weight: 500;
+  transition: color 0.2s ease;
 }
 
 .nav-links a:hover {
-  text-decoration: underline;
+  color: #ffa500;
 }
 
 .profile-btn {
-  margin: 0;
-  width: 200px;
-  background-color: #c58a21;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  font-weight: bold;
-  border-radius: 4px;
+  width: 48px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: white;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  padding: 0;
+  border: 2px solid #555;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
   cursor: pointer;
+  transition: transform 0.2s ease;
 }
 
 .profile-btn:hover {
-  background-color: #a06e1a;
-  width: 200px;
+  transform: scale(1.05);
+  border-color: #ffa500;
 }

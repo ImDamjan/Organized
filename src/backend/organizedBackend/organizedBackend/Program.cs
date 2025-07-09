@@ -4,10 +4,14 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
 using organizedBackend.Interfaces;
+using organizedBackend.Models;
 using organizedBackend.Services;
 using System.Text;
+using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
+var cors = "_cors";
+Env.Load();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -23,8 +27,31 @@ builder.Services.AddSingleton<IMongoClient>(sp =>
 builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<IEventService, EventService>();
+    
+builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
 
 builder.Services.AddScoped<IEmailService, EmailService>();
+
+builder.Services.AddScoped<ITicketService, TicketService>();
+
+builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
+
+builder.Services.AddScoped<IMongoDatabase>(sp =>
+{
+    var client = sp.GetRequiredService<IMongoClient>();
+    return client.GetDatabase("YourDbName");
+});
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(name: cors,
+        policy =>
+        {
+            policy.WithOrigins("http://localhost:5173") 
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        });
+});
 
 //Autorizacija
 builder.Services.AddAuthorization(options =>
@@ -84,6 +111,15 @@ builder.Services.AddAuthentication("Bearer")
     });
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var ticketService = scope.ServiceProvider.GetRequiredService<ITicketService>();
+    await ticketService.CreateIndexAsync();
+}
+
+
+app.UseCors(cors);
 
 app.UseStaticFiles();
 

@@ -21,7 +21,7 @@ function ResetPasswordPage() {
 
   const handleSubmit = async () => {
     try {
-      const response = await fetch("http://192.168.0.157:5081/users/reset-password", {
+      const response = await fetch("http://192.168.1.9:5081/users/reset-password", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

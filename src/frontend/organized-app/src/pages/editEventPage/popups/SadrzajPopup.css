@@ -45,6 +45,7 @@ button {
   background: white;
   color: black;
 }
+
 .scrollableSadrzaj {
   height: 500px;
   overflow-y: auto;
@@ -53,7 +54,12 @@ button {
   align-items: center;
   gap: 10px;
 }
+
 .tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   padding: 10px;
   border: 1px solid #ccc;
   background: white;
