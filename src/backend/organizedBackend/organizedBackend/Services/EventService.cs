@@ -10,8 +10,8 @@ public class EventService : IEventService
 
     public EventService(IMongoClient mongoClient)
     {
-        var database = mongoClient.GetDatabase("testBaza");
-        _eventsCollection = database.GetCollection<Event>("events");
+        var database = mongoClient.GetDatabase(Environment.GetEnvironmentVariable("MONGO_DATABASE_NAME"));
+        _eventsCollection = database.GetCollection<Event>(Environment.GetEnvironmentVariable("MONGO_EVENTS_COLLECTION"));
     }
 
     public async Task<List<Event>> GetAllAsync()

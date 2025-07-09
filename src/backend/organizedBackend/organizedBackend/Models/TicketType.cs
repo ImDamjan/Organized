@@ -1,4 +1,4 @@
-using MongoDB.Bson;
+﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using System;
 
@@ -35,4 +35,5 @@ namespace organizedBackend.Models
         [BsonElement("trenutnoRezervisano")]
         public int TrenutnoRezervisano { get; set; } = 0;
     }
+
 }

@@ -1,4 +1,6 @@
-﻿namespace organizedBackend.DTOs
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace organizedBackend.DTOs
 {
     public class RegisterDto
     {
@@ -8,6 +10,8 @@
         public string Telefon { get; set; }
         public string Drzava { get; set; }
         public string Grad { get; set; }
+
+        [EmailAddress(ErrorMessage = "Email nije validan.")]
         public string Email { get; set; }
         public string Password { get; set; }
         public string Profilna { get; set; }
