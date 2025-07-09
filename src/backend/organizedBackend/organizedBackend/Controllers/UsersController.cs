@@ -16,6 +16,9 @@ public class UsersController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterDto dto)
     {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
         try
         {
             var token = await _userService.RegisterAsync(dto);
@@ -88,6 +91,22 @@ public class UsersController : ControllerBase
             return BadRequest(new { greska = ex.Message });
         }
     }
+
+    
+    [HttpGet]
+    public async Task<IActionResult> GetAllUsers()
+    {
+        try
+        {
+            var users = await _userService.GetAllUsersAsync();
+            return Ok(users);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { greska = ex.Message });
+        }
+    }
+
 
 
 

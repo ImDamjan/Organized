@@ -88,7 +88,7 @@ public class EventsController : ControllerBase
             }
         }
 
-        // Save tickets
+        //Save tickets
         if (ev.Karte != null && ev.Karte.Count > 0)
         {
             var ticketIds = new List<string>();
