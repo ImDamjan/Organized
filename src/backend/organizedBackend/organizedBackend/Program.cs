@@ -10,7 +10,7 @@ using System.Text;
 using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
-
+var cors = "_cors";
 Env.Load();
 
 builder.Services.AddControllers();
@@ -42,6 +42,16 @@ builder.Services.AddScoped<IMongoDatabase>(sp =>
     return client.GetDatabase("YourDbName");
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(name: cors,
+        policy =>
+        {
+            policy.WithOrigins("http://localhost:5173") 
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        });
+});
 
 //Autorizacija
 builder.Services.AddAuthorization(options =>
@@ -109,7 +119,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 
-
+app.UseCors(cors);
 
 app.UseStaticFiles();
 
