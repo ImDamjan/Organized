@@ -43,7 +43,28 @@ public class EventsController : ControllerBase
         {
             PropertyNameCaseInsensitive = true
         };
-        var ev = JsonSerializer.Deserialize<Event>(form.EventData, options);
+
+        // Parse the raw JSON to extract tickets before deserializing to Event
+        using var doc = JsonDocument.Parse(form.EventData);
+        var root = doc.RootElement;
+
+        // Extract ticket types from the JSON (adjust property name as needed)
+        List<TicketType>? ticketTypes = null;
+        if (root.TryGetProperty("karte", out var karteElement) && karteElement.ValueKind == JsonValueKind.Array)
+        {
+            ticketTypes = JsonSerializer.Deserialize<List<TicketType>>(karteElement.GetRawText(), options);
+        }
+
+        // Remove the "karte" property from the JSON before deserializing to Event
+        var eventJsonWithoutKarte = new Dictionary<string, JsonElement>();
+        foreach (var prop in root.EnumerateObject())
+        {
+            if (prop.Name != "karte")
+                eventJsonWithoutKarte[prop.Name] = prop.Value;
+        }
+        var cleanEventJson = JsonSerializer.Serialize(eventJsonWithoutKarte);
+
+        var ev = JsonSerializer.Deserialize<Event>(cleanEventJson, options);
         if (ev == null)
             return BadRequest("Invalid event data.");
 
@@ -88,18 +109,15 @@ public class EventsController : ControllerBase
             }
         }
 
-        // Save tickets
-        if (ev.Karte != null && ev.Karte.Count > 0)
+        // Save ticket types if present
+        if (ticketTypes != null)
         {
-            var ticketIds = new List<string>();
-            foreach (var ticket in ev.Karte)
+            foreach (var ticket in ticketTypes)
             {
                 ticket.Id = MongoDB.Bson.ObjectId.GenerateNewId().ToString();
                 ticket.EventId = ev.Id;
                 await _ticketTypeService.CreateAsync(ticket);
-                ticketIds.Add(ticket.Id);
             }
-            ev.Karte = ev.Karte;
         }
 
         await _eventService.CreateAsync(ev);

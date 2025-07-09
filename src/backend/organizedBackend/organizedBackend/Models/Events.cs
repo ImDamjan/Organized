@@ -46,8 +46,6 @@ public class Event
     [BsonElement("raspored")]
     public List<EventSchedule> Raspored { get; set; } = [];
 
-    [BsonElement("karte")]
-    public List<TicketType> Karte { get; set; } = [];
 
     [BsonElement("sadrzaj")]
     public List<Sadrzaj> Sadrzaj { get; set; } = [];

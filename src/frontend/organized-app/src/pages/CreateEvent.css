@@ -1,3 +1,107 @@
+.create-event-container {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  gap: 24px;
+  background-color: #fdf4e6;
+  box-sizing: border-box;
+  height: calc(100vh - 200px);
+
+  /* Step 1: Full desktop layout */
+  grid-template-areas:
+    "form form form form form upload upload upload schedule schedule schedule"
+    "form form form form form upload upload upload schedule schedule schedule"
+    "form form form form form upload upload upload schedule schedule schedule"
+    "form form form form form upload upload upload schedule schedule schedule"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards";
+}
+
+/* === Area assignments === */
+.event-form {
+  grid-area: form;
+}
+
+.uploadBoxWrapper {
+  grid-area: upload;
+}
+
+.schedule {
+  grid-area: schedule;
+}
+
+.spisak-sadrzaja {
+  grid-area: content;
+}
+
+.spisak-karata {
+  grid-area: cards;
+}
+
+/* === Shared flex layout === */
+.schedule,
+.spisak-sadrzaja,
+.spisak-karata,
+.uploadBoxWrapper,
+.upload-box {
+  display: flex;
+  justify-content: center;
+}
+
+.spisak-sadrzaja,
+.spisak-karata {
+  align-items: flex-start !important;
+}
+
+/* === Upload box === */
+.upload-box {
+  width: 100%;
+  max-width: 300px;
+  border: 2px dashed #a05a00;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #a05a00;
+  background-color: #fff;
+  font-family: sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  aspect-ratio: 3/2;
+  min-width: 222px;
+}
+
+.uploaded-preview {
+  width: 100%;
+  justify-content: center;
+  color: #a05a00;
+  background-color: #fff;
+  font-family: sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  aspect-ratio: 3/2;
+  min-width: 222px;
+}
+
+.upload-box:hover {
+  background-color: #fff7f0;
+}
+
+/* === Upload wrapper === */
+.uploadBoxWrapper {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* === Heading === */
 .headingWrapper {
   display: flex;
   justify-content: space-between;
@@ -16,69 +120,16 @@
   height: 30px;
 }
 
-.upload-box {
-  width: 100%;
-  max-width: 300px;
-  height: 200px;
-  border: 2px dashed #a05a00;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #a05a00;
-  font-family: sans-serif;
-  font-size: 16px;
-  cursor: pointer;
-  background-color: white;
-  border-radius: 8px;
-  transition: background-color 0.3s ease;
-}
-
+/* === Page wrapper === */
 .createPageWrapper {
   padding: 0 10%;
-}
-
-.upload-box:hover {
-  background-color: #fff7f0;
 }
 
 #eventPageHeading {
   text-align: left;
 }
 
-.create-event-container {
-  display: grid;
-  grid-template-columns: repeat(11, 1fr);
-  grid-template-rows: repeat(10, 1fr);
-  gap: 24px;
-  background-color: #fdf4e6;
-  box-sizing: border-box;
-  height: calc(100vh - 200px);
-}
-
-.upload-box {
-  border: 2px dashed #a05a00;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #a05a00;
-  padding: 16px;
-  background-color: #fff;
-  grid-row: 1 / 6;
-  grid-column: 6 / 9;
-}
-
-.uploadBoxWrapper {
-  grid-column: 4 / 8;
-  grid-row: 1 / 12;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
+/* === Gallery button === */
 .gallery-button {
   padding: 10px 16px;
   background-color: #c47220;
@@ -95,53 +146,43 @@
   background-color: #a85e1a;
 }
 
-.event-form {
-  grid-row: 1 / 11;
-  grid-column: 1 / 6;
-}
+/* === STEP 2: Intermediate layout (≤1100px) === */
 
-.spisak-sadrzaja {
-  grid-row: 5 / 11;
-  grid-column: 6 / 9;
+@media (max-width: 1100px) {
+  .create-event-container {
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "form form form form form upload upload upload"
+      "form form form form form upload upload upload"
+      "form form form form form upload upload upload"
+      "form form form form form upload upload upload"
+      "form form form form form cards cards cards"
+      "form form form form form cards cards cards"
+      "form form form form form cards cards cards"
+      "form form form form form cards cards cards"
+      "schedule schedule schedule schedule schedule content content content"
+      "schedule schedule schedule schedule schedule content content content"
+      "schedule schedule schedule schedule schedule content content content"
+      "schedule schedule schedule schedule schedule content content content";
+  }
 }
+/* === STEP 3: Mobile layout (≤768px) === */
+@media (max-width: 768px) {
+  .create-event-container {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas:
+      "form"
+      "upload"
+      "schedule"
+      "content"
+      "cards";
+    height: auto;
+  }
 
-.spisak-karata {
-  grid-row: 5 / 11;
-  grid-column: 9 / 12;
-}
-
-.schedule {
-  grid-row: 1 / 5;
-  grid-column: 9 / 12;
-}
-
-.uploadBoxWrapper {
-  grid-row: 1 / 5;
-  grid-column: 6 / 9;
-}
-
-.spisak-sadrzaja,
-.spisak-karata {
-  align-items: flex-start !important;
-}
-
-.schedule,
-.spisak-sadrzaja,
-.spisak-karata,
-.uploadBoxWrapper,
-.upload-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Responsive layout */
-@media (max-width: 1024px) {
-  .upload-box,
-  .event-form,
-  .schedule,
-  .spisak-sadrzaja,
-  .spisak-karata {
-    grid-column: span 12;
+  .upload-box {
+    max-width: 100%;
+    height: auto;
   }
 }

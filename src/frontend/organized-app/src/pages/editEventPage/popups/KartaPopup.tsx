@@ -122,16 +122,14 @@ const KartaPopup = ({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const selected = listaKarata.find((k) => k.Id === selectedId);
-    if (selected) {
-      setNazivKarte(selected.naziv);
-      setVremeOd(selected.vaziOd ? new Date(selected.vaziOd) : null);
-      setVremeDo(selected.vaziDo ? new Date(selected.vaziDo) : null);
-      setCena(selected.cena);
-      setOpis(selected.opis || "");
-    }
+    const selected = listaKarata.find((k) => k.Id === selectedId) || karta;
+    setNazivKarte(selected.naziv);
+    setVremeOd(selected.vaziOd ? new Date(selected.vaziOd) : null);
+    setVremeDo(selected.vaziDo ? new Date(selected.vaziDo) : null);
+    setCena(selected.cena);
+    setOpis(selected.opis || "");
     setEditMode(false);
-  }, [selectedId]);
+  }, [selectedId, karta]);
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -146,8 +144,8 @@ const KartaPopup = ({
       onSave({
         Id: selectedId,
         naziv,
-        vaziOd: vremeOd.toISOString(),
-        vaziDo: vremeDo.toISOString(),
+        vaziOd: vremeOd,
+        vaziDo: vremeDo,
         cena,
         opis,
       });

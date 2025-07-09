@@ -41,6 +41,14 @@
   margin-top: 20px;
 }
 
+.tabs > div {
+  flex: 1;
+}
+
+.tabs button {
+  flex: 1;
+}
+
 button {
   background: white;
   color: black;
@@ -143,4 +151,19 @@ button {
 
 .buttons > :last-child {
   background-color: #eb5858 !important;
+}
+
+.popup-content {
+  position: relative;
+  z-index: 1000; /* make sure popup-content is above the map */
+}
+
+.color-picker-wrapper {
+  position: absolute;
+  top: 40px; /* as you have it inline */
+  z-index: 1100 !important; /* ensure it sits above map */
+  background: #fff;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 8px;
 }

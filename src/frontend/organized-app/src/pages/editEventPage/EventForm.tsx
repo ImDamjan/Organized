@@ -1,10 +1,10 @@
 import { useState, useCallback } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import MarkdownEditor from "@uiw/react-markdown-editor";
 import "./EventForm.css";
 import Select from "react-select";
 import AsyncSelect from "react-select/async";
-import MarkdownEditor from "@uiw/react-markdown-editor";
 
 const categoriesOptions = [
   { label: "Obrazovanje", value: "obrazovanje" },
