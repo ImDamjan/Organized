@@ -54,6 +54,7 @@ const CreateEvent = () => {
     kategorije: [],
     opis: "",
   });
+
   const [selectedAddressPosition, setSelectedAddressPosition] = useState<{
     lat: number;
     lng: number;
@@ -70,10 +71,12 @@ const CreateEvent = () => {
     null,
   );
 
-  const [sadrzaj, setSadrzaj] = useState<Record<string, Sadrzaj[]>>({
-    Hrana: [],
-    Piće: [],
-    Smeštaj: [],
+  const [sadrzaj, setSadrzaj] = useState<
+    Record<string, { color: string; lista: Sadrzaj[] }>
+  >({
+    Hrana: { color: "#FFB74D", lista: [] },
+    Piće: { color: "#4FC3F7", lista: [] },
+    Smeštaj: { color: "#81C784", lista: [] },
   });
 
   const [listaKarata, setListaKarata] = useState<Karta[]>([]);
@@ -81,9 +84,9 @@ const CreateEvent = () => {
   const handlePublish = async () => {
     const formDataToSend = new FormData();
 
-    const sadrzajArray = Object.entries(sadrzaj).map(([tip, stands]) => ({
+    const sadrzajArray = Object.entries(sadrzaj).map(([tip, entry]) => ({
       tip,
-      stand: stands.map((s) => ({
+      stand: entry.lista.map((s) => ({
         dobavljac: s.dobavljac,
         lokacija: s.marker,
         stavke: s.stavke.map((stavka) => ({
@@ -119,15 +122,12 @@ const CreateEvent = () => {
       sadrzaj: sadrzajArray,
     };
 
-    // Dodaj JSON payload
     formDataToSend.append("EventData", JSON.stringify(finalPayload));
 
-    // Naslovna slika
     if (uploadedBlob) {
       formDataToSend.append("image", uploadedBlob, "naslovna.jpg");
     }
 
-    // Slike iz galerije kao image1, image2, image3...
     images.forEach((imgObj, index) => {
       formDataToSend.append(`image${index + 1}`, imgObj.file, imgObj.file.name);
     });
@@ -255,6 +255,8 @@ const CreateEvent = () => {
               isDateSet={
                 formData.startDate != undefined && formData.endDate != undefined
               }
+              datumPocetka={formData.startDate}
+              datumZavrsetka={formData.endDate}
             />
           </div>
 

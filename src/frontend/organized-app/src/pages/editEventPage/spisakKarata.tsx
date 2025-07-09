@@ -11,6 +11,8 @@ type Props = {
   setListaKarata: React.Dispatch<React.SetStateAction<Karta[]>>;
   onKartaClick: (k: Karta) => void;
   isDateSet: boolean;
+  datumPocetka: string;
+  datumZavrsetka: string;
 };
 
 const SpisakKarata = ({
@@ -18,6 +20,8 @@ const SpisakKarata = ({
   setListaKarata,
   onKartaClick,
   isDateSet,
+  datumPocetka,
+  datumZavrsetka,
 }: Props) => {
   const [inputValue, setInputValue] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -28,8 +32,8 @@ const SpisakKarata = ({
         Id: new ObjectId(),
         naziv: inputValue.trim(),
         cena: 0,
-        vaziOd: "",
-        vaziDo: "",
+        vaziOd: datumPocetka,
+        vaziDo: datumZavrsetka,
         opis: "",
       };
 

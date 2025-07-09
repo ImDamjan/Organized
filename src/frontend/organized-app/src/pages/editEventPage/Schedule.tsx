@@ -29,7 +29,7 @@ const Schedule = ({
   endDate,
   raspored,
   setRaspored,
-  isDateSet
+  isDateSet,
 }: ScheduleProps) => {
   const [days, setDays] = useState<Day[]>([]);
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
@@ -120,7 +120,7 @@ const Schedule = ({
 
   return (
     <div className="schedule-container">
-      <h2>Raspored</h2>
+      <h1>Raspored</h1>
 
       {!startDate || !endDate ? (
         <EmptyMessage svg="datum">
