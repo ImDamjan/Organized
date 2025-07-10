@@ -10,6 +10,7 @@ import "slick-carousel/slick/slick-theme.css";
 import ReactMarkdown from "react-markdown";
 import { useState } from "react";
 import { mockEvent } from "../data/mockEventDetails";
+import Navbar from "./editEventPage/Navbar";
 
 const EventDetails = () => {
   const { id } = useParams();
@@ -30,24 +31,34 @@ const EventDetails = () => {
 
   const getIconForTip = (tip: string) => {
     switch (tip.toLowerCase()) {
-      case "hrana": return "TipHrana.svg";
-      case "piće": return "TipPiće.svg";
-      case "smeštaj": return "TipSmeštaj.svg";
-      case "tuš": return "TipTuš.svg";
-      default: return "TipNew.svg";
+      case "hrana":
+        return "TipHrana.svg";
+      case "piće":
+        return "TipPiće.svg";
+      case "smeštaj":
+        return "TipSmeštaj.svg";
+      case "tuš":
+        return "TipTuš.svg";
+      default:
+        return "TipNew.svg";
     }
   };
 
   return (
     <>
-      <div className="navbar-placeholder"></div>
+      <Navbar />
       <div className="event-container">
         <div className="header-section">
           <div className="leva-strana">
             <div className="info">
               <p className="date-time">
-                <img src="/Kalendar.svg" alt="Kalendar" className="calendar-icon" />
-                {new Date(event.datumPocetka).getDate()}–{new Date(event.datumZavrsetka).getDate()}.{" "}
+                <img
+                  src="/Kalendar.svg"
+                  alt="Kalendar"
+                  className="calendar-icon"
+                />
+                {new Date(event.datumPocetka).getDate()}–
+                {new Date(event.datumZavrsetka).getDate()}.{" "}
                 {new Date(event.datumPocetka).toLocaleDateString("sr-RS", {
                   month: "long",
                   year: "numeric",
@@ -69,7 +80,9 @@ const EventDetails = () => {
                     <span className="highlight-red">0</span>
                   ) : (
                     <span className="highlight-brown">
-                      {(event.maxPosetilaca - event.brojPrijavljenih).toLocaleString("sr-RS")}
+                      {(
+                        event.maxPosetilaca - event.brojPrijavljenih
+                      ).toLocaleString("sr-RS")}
                     </span>
                   )}
                 </div>
@@ -87,13 +100,17 @@ const EventDetails = () => {
               ))}
             </div>
 
-                <div className="tags">
-                  <div className="organizer">
-                    <img src={event.profilnaSlika} alt="Organizator" className="organizer-image" />
-                    <h3>{event.organizator}</h3>
-                  </div>
-                </div>
-              <div className="sections">
+            <div className="tags">
+              <div className="organizer">
+                <img
+                  src={event.profilnaSlika}
+                  alt="Organizator"
+                  className="organizer-image"
+                />
+                <h3>{event.organizator}</h3>
+              </div>
+            </div>
+            <div className="sections">
               <div className="sadrzaj">
                 <h3>Sadržaj</h3>
                 <div className="grid">
@@ -157,7 +174,12 @@ const EventDetails = () => {
               </div>
 
               <MapContainer
-                center={event.sadrzaj[0]?.stand[0]?.lokacija || { lat: 45.25, lng: 19.85 }}
+                center={
+                  event.sadrzaj[0]?.stand[0]?.lokacija || {
+                    lat: 45.25,
+                    lng: 19.85,
+                  }
+                }
                 zoom={13}
                 scrollWheelZoom={false}
                 className="map"
@@ -167,7 +189,12 @@ const EventDetails = () => {
                   attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'
                 />
                 <Marker
-                  position={event.sadrzaj[0]?.stand[0]?.lokacija || { lat: 45.25, lng: 19.85 }}
+                  position={
+                    event.sadrzaj[0]?.stand[0]?.lokacija || {
+                      lat: 45.25,
+                      lng: 19.85,
+                    }
+                  }
                   icon={customIcon}
                 >
                   <Popup>{event.adresa[0]}</Popup>
@@ -177,7 +204,10 @@ const EventDetails = () => {
 
             <div className="raspored">
               <h3>Raspored dešavanja</h3>
-              <select value={izabraniDan} onChange={(e) => setIzabraniDan(parseInt(e.target.value))}>
+              <select
+                value={izabraniDan}
+                onChange={(e) => setIzabraniDan(parseInt(e.target.value))}
+              >
                 {event.raspored.map((_, index) => (
                   <option key={index} value={index}>
                     DAN {index + 1}
