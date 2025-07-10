@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { OrganizedLogoWhiteSvg, DefaultUserIcon } from "../../../public";
 import "./Navbar.css";
+import { Link } from "react-router-dom";
 import Login from "../Login";
 
 const Navbar = () => {
@@ -23,26 +24,29 @@ const Navbar = () => {
           </div>
           <div className="smallerWrapper2">
             <nav className="nav-links">
-              <a href="#">Moji događaji</a>
-              <a href="#">Početna</a>
-              <a href="#">O nama</a>
+              <a href="">Moji događaji</a>
+              <Link to="/">Početna</Link>
+              <a href="">O nama</a>
             </nav>
-            <img className="profile-btn" src={DefaultUserIcon} alt="userIcon"
+            <img
+              className="profile-btn"
+              src={DefaultUserIcon}
+              alt="userIcon"
               onClick={toggleLogin}
             />
           </div>
         </div>
       </header>
       {showLogin && (
-          <div className="login-modal-overlay" onClick={toggleLogin}>
-            <div className="login-modal-content" onClick={(e) => e.stopPropagation()}>
-              <button className="close-button" onClick={toggleLogin}>
-                &times;
-              </button>
-              <Login />
-            </div>
+        <div className="login-modal-overlay" onClick={toggleLogin}>
+          <div
+            className="login-modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Login setShowLogin={setShowLogin} />
           </div>
-        )}
+        </div>
+      )}
     </>
   );
 };

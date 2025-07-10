@@ -1,27 +1,35 @@
-import { useState } from 'react'
-import './Login.css'
-import { useNavigate } from 'react-router-dom'
+import { useState } from "react";
+import "./Login.css";
+import { useNavigate } from "react-router-dom";
 
+type Props = {
+  setShowLogin: React.Dispatch<React.SetStateAction<boolean>>;
+};
 
-const Login = () => {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+const Login = ({ setShowLogin }: Props) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    navigate('/home')
-    if (email === 'admin@admin.com' && password === '123') {
-      localStorage.setItem('token', 'dummy-token')
-      alert('Uspešna prijava!')
+    e.preventDefault();
+    navigate("/home");
+    if (email === "admin@admin.com" && password === "123") {
+      localStorage.setItem("token", "dummy-token");
+      alert("Uspešna prijava!");
     } else {
-      alert('Pogrešan email ili lozinka')
+      alert("Pogrešan email ili lozinka");
     }
-  }
+  };
 
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   return (
-    <div className="login-container">
+    <div
+      className="login-container"
+      onClick={(e) => {
+        if (e.target.classList.contains("login-container")) setShowLogin(false);
+      }}
+    >
       <div className="login-box">
         <img src="/OrganizedLogo.png" alt="Logo" className="login-logo" />
         <div className="login-title">ORGANIZED</div>
@@ -42,14 +50,16 @@ const Login = () => {
             required
           />
 
-          <button className='loginBtn' type="submit">Prijavi me</button>
+          <button className="loginBtn" type="submit">
+            Prijavi me
+          </button>
         </form>
         <p className="register-link">
           Nemaš nalog? <a href="/register">Registruj se</a>
         </p>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default Login
+export default Login;

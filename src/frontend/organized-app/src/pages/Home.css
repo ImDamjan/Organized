@@ -82,7 +82,7 @@ body {
 .search-bar-wrapper {
   display: flex;
   justify-content: center;
-  align-items: center; 
+  align-items: center;
   margin-bottom: 40px;
 }
 
@@ -100,11 +100,10 @@ body {
   overflow: hidden;
   gap: 8px;
   margin: 0 auto;
-
 }
 
 .search-input {
-  flex: 1 ;
+  flex: 1;
   min-width: 0;
   border: none !important;
   outline: none !important;
@@ -185,11 +184,9 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
   gap: 30px;
-  padding: 0px 40px 60px;
   padding-top: 20px;
   padding-bottom: 100px;
   margin: 40px 0;
-  
 }
 
 .event-card {
@@ -282,7 +279,6 @@ body {
 }
 
 .main-content {
-  max-width: 1300px;
   width: 100%;
 }
 
@@ -344,15 +340,19 @@ body {
     margin-top: 10px;
   }
 
-  .header-left, .nav-links {
-  width: 100%;
-  justify-content: center;
+  .header-left,
+  .nav-links {
+    width: 100%;
+    justify-content: center;
   }
 
   .nav-links a {
-  display: block;
-  margin-bottom: 6px;
-  text-align: center;
+    display: block;
+    margin-bottom: 6px;
+    text-align: center;
   }
+}
 
+.main-wrapper {
+  padding: 1rem 10%;
 }
