@@ -10,7 +10,6 @@ using System.Text;
 using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
-var cors = "_cors";
 Env.Load();
 
 builder.Services.AddControllers();
@@ -44,12 +43,13 @@ builder.Services.AddScoped<IMongoDatabase>(sp =>
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy(name: cors,
+    options.AddPolicy("AllowFrontend",
         policy =>
         {
-            policy.WithOrigins("http://localhost:5173") 
+            policy.WithOrigins("http://localhost:5173")
                   .AllowAnyHeader()
-                  .AllowAnyMethod();
+                  .AllowAnyMethod()
+                  .AllowCredentials();
         });
 });
 
@@ -91,11 +91,22 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 
-
 // Autentikacija
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer("Bearer", options =>
     {
+        options.Events = new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                // Read JWT from cookie if not present in Authorization header
+                if (string.IsNullOrEmpty(context.Token) && context.Request.Cookies.ContainsKey("jwt"))
+                {
+                    context.Token = context.Request.Cookies["jwt"];
+                }
+                return Task.CompletedTask;
+            }
+        };
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -118,8 +129,7 @@ using (var scope = app.Services.CreateScope())
     await ticketService.CreateIndexAsync();
 }
 
-
-app.UseCors(cors);
+app.UseCors("AllowFrontend");
 
 app.UseStaticFiles();
 

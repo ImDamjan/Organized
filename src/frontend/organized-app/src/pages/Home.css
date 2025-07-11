@@ -356,3 +356,14 @@ body {
 .main-wrapper {
   padding: 1rem 10%;
 }
+
+.filters-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.filters-wrapper > div {
+  max-width: 300px;
+}

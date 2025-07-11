@@ -36,7 +36,31 @@ public class UsersController : ControllerBase
         var token = await _userService.LoginAsync(dto);
         if (token == null) return Unauthorized("Invalid credentials");
 
-        return Ok(new { token });
+        // Set the JWT token as a cookie
+        Response.Cookies.Append("jwt", token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true, // Set to true if using HTTPS
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddDays(1)
+        });
+
+        return Ok(new { message = "Login successful" });
+    }
+
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        // Remove the JWT cookie by setting it to expire immediately
+        Response.Cookies.Append("jwt", "", new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true, // Set to true if using HTTPS
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddDays(-1) // Expire the cookie
+        });
+
+        return Ok(new { message = "Logout successful" });
     }
 
     [Authorize(Policy ="Organizatori")]
@@ -92,7 +116,6 @@ public class UsersController : ControllerBase
         }
     }
 
-    
     [HttpGet]
     public async Task<IActionResult> GetAllUsers()
     {
@@ -107,7 +130,12 @@ public class UsersController : ControllerBase
         }
     }
 
-
-
-
+    [Authorize]
+    [HttpGet("verify-login")]
+    public IActionResult VerifyLogin()
+    {
+        // If the user is authenticated, you can return their email or a success message
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        return Ok(new { isLoggedIn = true, email });
+    }
 }
