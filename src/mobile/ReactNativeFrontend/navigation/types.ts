@@ -8,4 +8,5 @@ export type RootStackParamList = {
   ResetPassword: {email: string};
   Account: undefined;
   MyEvents: undefined;
+  CreateEvent: undefined;
 };

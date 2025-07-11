@@ -2,17 +2,20 @@ import React from "react";
 import { View, Text, StyleSheet, Image } from "react-native";
 
 interface EventMapProps {
+  address: string;
   location: string;
   map?: any; 
 }
 
-const EventMap: React.FC<EventMapProps> = ({ location, map }) => {
+const EventMap: React.FC<EventMapProps> = ({ location, address, map }) => {
   return (
   <View style={styles.container}>
     {map && (
       <View style={styles.mapContainer}>
         <Image source={map} style={styles.map} />
-        <Text style={styles.location}>{location}</Text>
+        <Text style={styles.location}>
+  {address}, {location}
+</Text>
       </View>
     )}
   </View>

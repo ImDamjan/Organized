@@ -35,7 +35,7 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
         name={event.name}
         image={event.image}
       />
-      <EventMap location={event.location} map={event.map} />
+      <EventMap address={event.address} location={event.location} map={event.map} />
       <EventSchedule schedule={event.schedule} />
       <EventCategories categories={event.categories} />
       <ParticipateButton />

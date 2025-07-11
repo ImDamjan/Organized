@@ -17,6 +17,7 @@ type Event = {
   title: string;
   attendeesCount: number;
   capacity: number;
+  address: string;
   location: string;
   description: string;
   tags: string[];
@@ -38,7 +39,8 @@ const initialEvents: Event[] = [
     title: "PROTESTNA ŠETNJA OD ČAČKA DO KRAGUJEVCA",
     attendeesCount: 2560,
     capacity : 23000,
-    location: "Ulica malog mrava 15, Čačak, Srbija",
+    address: "Ulica velikog cara 14",
+    location: " Beograd, Srbija",
     description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
     tags: ["Obrazovanje", "Na otvorenom"],
     image: require("../assets/images/pexels-toulouse-3195786 9.png"),
@@ -63,7 +65,8 @@ const initialEvents: Event[] = [
     title: "MUZIČKI FESTIVAL U BEOGRADU",
     attendeesCount: 5000,
     capacity: 20000,
-    location: "Ulica velikog cara 14, Beograd, Srbija",
+    address: "Ulica velikog cara 14",
+    location: " Beograd, Srbija",
     description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
     tags: ["Muzika", "Festival"],
     image: require("../assets/images/pexels-toulouse-3195786 9.png"),
