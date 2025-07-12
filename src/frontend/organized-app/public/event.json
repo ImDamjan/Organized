@@ -1,0 +1,120 @@
+{
+  "name": "Naziv dogadjaja",
+  "image": "eventImages/68724db7530cf93c061d394f.jpg",
+  "galerija": ["/slika.jpg", "/protest2.jpeg"],
+  "maxPosetilaca": 1000,
+  "organizator":"Pera peric",
+  "profilnaSlika":"/slika.jpg",
+  "adresa": [
+    {
+      "label": "Srpskih vladara, Aleksinac, Nisava, Serbia",
+      "koordinateAdrese": {
+        "lat": 43.547901,
+        "lng": 21.704005
+      }
+    }
+  ],
+  "opis": "opis opis opis opis ",
+  "datumPocetka": {
+    "$date": "2025-07-12T11:30:00.411Z"
+  },
+  "datumZavrsetka": {
+    "$date": "2025-07-15T11:30:00.000Z"
+  },
+  "grad": "Aleksinac",
+  "drzava": "Srbija",
+  "kategorije": ["na_otvorenom", "sport"],
+  "raspored": [
+    {
+      "vreme": "13:00",
+      "aktivnost": "asd",
+      "datum": "2025-07-12"
+    },
+    {
+      "vreme": "13:58",
+      "aktivnost": "asd",
+      "datum": "2025-07-12"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    }
+  ],
+  "sadrzaj": [
+    {
+      "tip": "Hrana",
+      "color": "#FFB74D",
+      "stand": [
+        {
+          "dobavljac": "hrana",
+          "lokacija": {
+            "lat": 43.547901,
+            "lng": 21.704005
+          },
+          "stavke": [
+            {
+              "imeStavke": "a",
+              "kolicinaStavke": "2"
+            },
+            {
+              "imeStavke": "3",
+              "kolicinaStavke": "5"
+            },
+            {
+              "imeStavke": "a",
+              "kolicinaStavke": "dsad"
+            }
+          ]
+        },
+        {
+          "dobavljac": "hrana2",
+          "lokacija": {
+            "lat": 43.547901,
+            "lng": 21.704005
+          },
+          "stavke": [
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "as"
+            },
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "sd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tip": "Piće",
+      "color": "#4FC3F7",
+      "stand": []
+    },
+    {
+      "tip": "Smeštaj",
+      "color": "#81C784",
+      "stand": [
+        {
+          "dobavljac": "as",
+          "lokacija": {
+            "lat": 43.54825261602426,
+            "lng": 21.704789400100708
+          },
+          "stavke": [
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "as"
+            },
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "sa"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "karte": [],
+  "brojPrijavljenih": 0
+}

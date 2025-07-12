@@ -8,13 +8,35 @@ import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import ReactMarkdown from "react-markdown";
-import { useState } from "react";
-import { mockEvent } from "../data/mockEventDetails";
+import { useState, useEffect } from "react";
 import Navbar from "./editEventPage/Navbar";
 
 const EventDetails = () => {
   const { id } = useParams();
-  const event = mockEvent;
+  const [event, setEvent] = useState<any>(null);
+
+  useEffect(() => {
+    fetch("/event.json")
+      .then((res) => res.json())
+      .then((data) => {
+        // Transformiši datume jer iz MongoDB dolazi kao objekat sa $date
+        data.datumPocetka = new Date(data.datumPocetka.$date);
+        data.datumZavrsetka = new Date(data.datumZavrsetka.$date);
+
+        // Grupisanje rasporeda po danima (raspored: niz dana, svaki dan niz aktivnosti)
+        const groupedSchedule: { [key: string]: any[] } = {};
+        for (const entry of data.raspored) {
+          if (!groupedSchedule[entry.datum]) groupedSchedule[entry.datum] = [];
+          groupedSchedule[entry.datum].push({
+            vreme: entry.vreme,
+            aktivnost: entry.aktivnost,
+          });
+        }
+        data.raspored = Object.values(groupedSchedule);
+
+        setEvent(data);
+      });
+  }, []);
   const [izabraniDan, setIzabraniDan] = useState(0);
   const [hoverovaniTip, setHoverovaniTip] = useState<string | null>(null);
 
@@ -32,18 +54,18 @@ const EventDetails = () => {
   const getIconForTip = (tip: string) => {
     switch (tip.toLowerCase()) {
       case "hrana":
-        return "TipHrana.svg";
+        return "../TipHrana.svg";
       case "piće":
-        return "TipPiće.svg";
+        return "../TipPiće.svg";
       case "smeštaj":
-        return "TipSmeštaj.svg";
+        return "../TipSmeštaj.svg";
       case "tuš":
-        return "TipTuš.svg";
+        return "../TipTuš.svg";
       default:
-        return "TipNew.svg";
+        return "../TipNew.svg";
     }
   };
-
+  if (!event) return <div>Učitavanje...</div>;
   return (
     <>
       <Navbar />
@@ -64,7 +86,7 @@ const EventDetails = () => {
                   year: "numeric",
                 })}{" "}
               </p>
-              <h1 className="event-title">{event.Name}</h1>
+              <h1 className="event-title">{event.name}</h1>
               <div className="stats">
                 <div>
                   BROJ PRIJAVLJENIH:{" "}
@@ -123,7 +145,7 @@ const EventDetails = () => {
                       style={{ position: "relative" }}
                     >
                       <img
-                        src={`/${getIconForTip(item.tip)}`}
+                        src={getIconForTip(item.tip)}
                         alt={item.tip}
                         className="sadrzaj-icon"
                       />
@@ -138,7 +160,7 @@ const EventDetails = () => {
                           )}
                           {item.stand[0].stavke.map((stavka, idx) => (
                             <div key={idx}>
-                              • {stavka.stavkaName} ({stavka.kolicina})
+                              • {stavka.imeStavke} ({stavka.kolicinaStavke})
                             </div>
                           ))}
                         </div>
@@ -190,14 +212,11 @@ const EventDetails = () => {
                 />
                 <Marker
                   position={
-                    event.sadrzaj[0]?.stand[0]?.lokacija || {
-                      lat: 45.25,
-                      lng: 19.85,
-                    }
+                    event.sadrzaj[0]?.stand[0]?.lokacija
                   }
                   icon={customIcon}
                 >
-                  <Popup>{event.adresa[0]}</Popup>
+                  <Popup>{event.adresa[0].label}</Popup>
                 </Marker>
               </MapContainer>
             </div>
