@@ -27,7 +27,6 @@ function App() {
         <Route path="/add" element={<AddEvent addEvent={addEvent} />} />
         <Route path="/event/:id" element={<EventDetails events={events} />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
         <Route path="/createEvent" element={<CreateEvent />} />
       </Routes>
     </BrowserRouter>

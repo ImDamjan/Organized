@@ -28,19 +28,15 @@ const fetchAPI = async (
   return fetch(`${mainUrl}/${endpoint}`, options);
 };
 
-export function getMessages(username: string) {
-  return fetchAPI("getMessages", "POST", { currentUser: username });
-}
-
 export function getFilteredEvents({
-  city,
+  cities,
   searchValue,
   categories,
   date,
   pageNumber = 1,
   pageSize = 3,
 }: {
-  city?: string;
+  cities?: string[];
   searchValue?: string;
   categories?: string[];
   date?: Date;
@@ -49,9 +45,14 @@ export function getFilteredEvents({
 }) {
   const params = new URLSearchParams();
 
-  if (city) params.append("city", city);
+  if (cities?.length) {
+    for (const city of cities) {
+      params.append("cities", city);
+    }
+  }
+
   if (searchValue) params.append("searchValue", searchValue);
-  if (categories?.length) params.append("categories", categories.join(",")); // 🔧 promenjeno
+  if (categories?.length) params.append("categories", categories.join(","));
   if (date) params.append("date", date.toISOString());
   if (pageNumber !== undefined)
     params.append("pageNumber", pageNumber.toString());
@@ -59,7 +60,6 @@ export function getFilteredEvents({
 
   return fetchAPI(`events/filter?${params.toString()}`, "GET");
 }
-
 export async function login(email: string, lozinka: string) {
   return fetchAPI("Users/login", "POST", { email, lozinka }).then(
     (response) => {
@@ -85,4 +85,13 @@ export async function verifyLogin() {
     if (!response.ok) return null;
     return await response.json();
   });
+}
+
+export async function handleEventPublish(payload: any) {
+  return fetchAPI(
+    "events",
+    "POST",
+    payload,
+    payload instanceof FormData ? "formdata" : "json",
+  );
 }

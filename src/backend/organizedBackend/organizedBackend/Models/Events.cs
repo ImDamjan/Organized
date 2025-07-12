@@ -54,6 +54,7 @@ public class Event
 
     [BsonElement("brojPrijavljenih")]
     public int BrojPrijavljenih { get; set; } = 0;
+
 }
 
 public class EventAddress
@@ -90,6 +91,9 @@ public class Sadrzaj
 {
     [BsonElement("tip")]
     public string Tip { get; set; } = string.Empty;
+
+    [BsonElement("color")]
+    public string Color { get; set; } = string.Empty;
 
     [BsonElement("stand")]
     public List<Stand> Stand { get; set; } = [];

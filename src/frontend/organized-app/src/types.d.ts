@@ -39,7 +39,25 @@ type AdresaOption = {
   position: { lat: number; lng: number };
 };
 
-export enum SvgType {
-  lokacija = "lokacija",
-  datum = "datum",
-}
+type KategorijaOption = {
+  label: string;
+  value: string;
+};
+
+type EventFormData = {
+  naziv: string;
+  organizator: string;
+  brojPosetilaca: number | "";
+  startDate: Date | null;
+  endDate: Date | null;
+  adresa: AdresaOption | null;
+  grad: string;
+  kategorije: KategorijaOption[];
+  opis: string;
+};
+
+type StoredImage = {
+  file: File;
+  data_url: string;
+};
+

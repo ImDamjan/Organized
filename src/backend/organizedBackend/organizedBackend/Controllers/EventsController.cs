@@ -143,7 +143,7 @@ public class EventsController : ControllerBase
     [HttpGet("filter")]
     public async Task<ActionResult<List<FilteredEventDto>>> GetFiltered(
         [FromQuery(Name = "categories")] string? categories,
-        [FromQuery] string? city,
+        [FromQuery(Name = "cities")] string? cities,
         [FromQuery] DateTime? date,
         [FromQuery] string? searchValue,
         [FromQuery] int pageNumber = 1,
@@ -153,10 +153,14 @@ public class EventsController : ControllerBase
             ? new List<string>()
             : categories.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToList();
 
+        var citiesList = string.IsNullOrWhiteSpace(cities)
+            ? new List<string>()
+            : cities.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToList();
+
         var filter = new EventFiltersDto
         {
             Categories = categoriesList,
-            City = city ?? string.Empty,
+            Cities = citiesList,
             Date = date ?? default,
             SearchValue = searchValue ?? string.Empty,
             PageNumber = pageNumber,

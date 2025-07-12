@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import "./Home.css";
 import { FaSearch, FaRegCalendarAlt } from "react-icons/fa";
 import Navbar from "./editEventPage/Navbar";
@@ -7,6 +7,7 @@ import { categories, cities } from "../data/filterData";
 import Select from "react-select";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import { debounce } from "../services/utilities";
 
 const Home = () => {
   const [events, setEvents] = useState([]);
@@ -22,6 +23,7 @@ const Home = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   const observer = useRef<IntersectionObserver | null>(null);
+
   const lastEventRef = useCallback(
     (node: HTMLElement | null) => {
       if (isLoading) return;
@@ -45,18 +47,32 @@ const Home = () => {
 
   const cityOptions = cities.map((city) => ({
     label: city,
-    value: city.toLowerCase().replace(/\s+/g, "_"),
+    value: city.replace(/\s+/g, "_"),
   }));
 
-  const fetchEvents = (reset = false) => {
+  const fetchEvents = (
+    reset = false,
+    page = pageNumber,
+    filters = {
+      searchValue,
+      selectedCities,
+      category,
+      date,
+    },
+  ) => {
     setIsLoading(true);
     const params = {
-      searchValue,
+      searchValue: filters.searchValue,
       cities:
-        selectedCities.length > 0 ? selectedCities.map((c) => c.value) : [],
-      categories: category.length > 0 ? category.map((c) => c.value) : [],
-      date: date ? new Date(date) : undefined,
-      pageNumber,
+        filters.selectedCities.length > 0
+          ? filters.selectedCities.map((c: any) => c.value)
+          : [],
+      categories:
+        filters.category.length > 0
+          ? filters.category.map((c: any) => c.value)
+          : [],
+      date: filters.date ? new Date(filters.date) : undefined,
+      pageNumber: page,
       pageSize,
     };
 
@@ -74,27 +90,28 @@ const Home = () => {
       });
   };
 
-  // 🔁 Kad se promeni bilo koji filter → reset i fetch odmah
+  const debouncedFetch = useRef(
+    debounce((filters) => fetchEvents(true, 1, filters), 300),
+  ).current;
+
   useEffect(() => {
+    const filters = { searchValue, selectedCities, category, date };
     setEvents([]);
     setPageNumber(1);
     setHasMore(true);
-    fetchEvents(true);
+    debouncedFetch(filters);
   }, [searchValue, selectedCities, category, date]);
 
-  // 🔁 Kad se promeni pageNumber (ali nije prvi) → paginacija
   useEffect(() => {
     if (pageNumber !== 1) {
-      fetchEvents(false);
+      fetchEvents(false, pageNumber, {
+        searchValue,
+        selectedCities,
+        category,
+        date,
+      });
     }
   }, [pageNumber]);
-
-  const handleSearch = () => {
-    setPageNumber(1);
-    setEvents([]);
-    setHasMore(true);
-    fetchEvents(true);
-  };
 
   return (
     <div className="home-wrapper">
@@ -119,10 +136,7 @@ const Home = () => {
             <div className="filters-wrapper">
               <Select
                 styles={{
-                  control: (base) => ({
-                    ...base,
-                    height: "100%",
-                  }),
+                  control: (base) => ({ ...base, height: "100%" }),
                 }}
                 options={categoryOptions}
                 value={category}
@@ -136,10 +150,7 @@ const Home = () => {
 
               <Select
                 styles={{
-                  control: (base) => ({
-                    ...base,
-                    height: "100%",
-                  }),
+                  control: (base) => ({ ...base, height: "100%" }),
                 }}
                 options={cityOptions}
                 value={selectedCities}
@@ -168,7 +179,7 @@ const Home = () => {
                 return (
                   <div
                     className="event-card"
-                    key={event.id}
+                    key={event.id || `${event.name}-${index}`}
                     ref={isLast ? lastEventRef : null}
                   >
                     <img
@@ -200,7 +211,7 @@ const Home = () => {
                           : event.opis}
                       </p>
                       <div>
-                        {event.kategorije?.map((k, i) => (
+                        {event.kategorije?.map((k: string, i: number) => (
                           <span key={i} className="category-button">
                             {k}
                           </span>
@@ -210,7 +221,6 @@ const Home = () => {
                   </div>
                 );
               })}
-
               {!isLoading && events.length === 0 && <p>Nema rezultata.</p>}
               {isLoading && <p>Učitavanje...</p>}
             </div>

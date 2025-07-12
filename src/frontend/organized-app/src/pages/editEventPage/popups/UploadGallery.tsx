@@ -1,14 +1,7 @@
 import React from "react";
-import ImageUploading, {
-  ImageListType,
-  ImageType,
-} from "react-images-uploading";
+import ImageUploading from "react-images-uploading";
 import "./UploadGallery.css";
-
-export type StoredImage = {
-  file: File;
-  data_url: string;
-};
+import type { ImageListType } from "react-images-uploading";
 
 type Props = {
   setIsShown: React.Dispatch<React.SetStateAction<boolean>>;

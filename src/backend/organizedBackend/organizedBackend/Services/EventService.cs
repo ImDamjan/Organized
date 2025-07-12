@@ -43,38 +43,40 @@ public class EventService : IEventService
 
     public async Task<List<FilteredEventDto>> GetFilteredEventsAsync(EventFiltersDto filter)
     {
-        var builder = Builders<Event>.Filter;
-        var filters = new List<FilterDefinition<Event>>();
+        var filterBuilder = Builders<Event>.Filter;
+        var filterDefinition = filterBuilder.Empty;
 
         if (filter.Categories != null && filter.Categories.Count > 0)
-            filters.Add(builder.All(e => e.Kategorije, filter.Categories));
+        {
+            filterDefinition &= filterBuilder.All(e => e.Kategorije, filter.Categories);
+        }
 
-        if (!string.IsNullOrWhiteSpace(filter.City))
-            filters.Add(builder.Eq(e => e.Grad, filter.City));
+
+        if (filter.Cities != null && filter.Cities.Count > 0)
+        {
+            filterDefinition &= filterBuilder.In(e => e.Grad, filter.Cities);
+        }
 
         if (filter.Date != default)
         {
             var day = filter.Date.Date;
-            filters.Add(builder.Lte(e => e.DatumPocetka, day));
-            filters.Add(builder.Gte(e => e.DatumZavrsetka, day));
+            filterDefinition &= filterBuilder.Lte(e => e.DatumPocetka, day);
+            filterDefinition &= filterBuilder.Gte(e => e.DatumZavrsetka, day);
         }
 
         if (!string.IsNullOrWhiteSpace(filter.SearchValue))
         {
             var regex = new MongoDB.Bson.BsonRegularExpression(filter.SearchValue, "i");
-            filters.Add(builder.Or(
-                builder.Regex(e => e.Name, regex),
-                builder.Regex(e => e.Opis, regex),
-                builder.Regex(e => e.Grad, regex)
-            ));
+            filterDefinition &= filterBuilder.Or(
+                filterBuilder.Regex(e => e.Name, regex),
+                filterBuilder.Regex(e => e.Opis, regex),
+                filterBuilder.Regex(e => e.Grad, regex)
+            );
         }
-
-        var combinedFilter = filters.Count > 0 ? builder.And(filters) : builder.Empty;
-
 
         int skip = (filter.PageNumber - 1) * filter.PageSize;
         var events = await _eventsCollection
-            .Find(combinedFilter)
+            .Find(filterDefinition)
             .Skip(skip)
             .Limit(filter.PageSize)
             .ToListAsync();
