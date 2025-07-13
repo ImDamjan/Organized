@@ -1,6 +1,5 @@
 import { useParams } from "react-router-dom";
 import "./EventDetails.css";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import markerIconPng from "leaflet/dist/images/marker-icon.png";
@@ -10,6 +9,7 @@ import "slick-carousel/slick/slick-theme.css";
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import Navbar from "./editEventPage/Navbar";
+import { MapContainer, TileLayer, Marker, Popup, LayersControl } from "react-leaflet";
 
 const EventDetails = () => {
   const { id } = useParams();
@@ -39,6 +39,9 @@ const EventDetails = () => {
   }, []);
   const [izabraniDan, setIzabraniDan] = useState(0);
   const [hoverovaniTip, setHoverovaniTip] = useState<string | null>(null);
+  const [satelitskiPrikaz, setSatelitskiPrikaz] = useState(false);
+
+  const { BaseLayer } = LayersControl;
 
   const customIcon = L.icon({
     iconUrl: markerIconPng,
@@ -136,37 +139,52 @@ const EventDetails = () => {
               <div className="sadrzaj">
                 <h3>Sadržaj</h3>
                 <div className="grid">
-                  {event.sadrzaj.map((item, i) => (
-                    <div
-                      key={i}
-                      className="item"
-                      onMouseEnter={() => setHoverovaniTip(item.tip)}
-                      onMouseLeave={() => setHoverovaniTip(null)}
-                      style={{ position: "relative" }}
-                    >
-                      <img
-                        src={getIconForTip(item.tip)}
-                        alt={item.tip}
-                        className="sadrzaj-icon"
-                      />
-                      <span>{item.tip}</span>
+                  {event.sadrzaj.map((item, i) => {
+                    if (item.stand.length === 0) {
+                      // Ako nema standova, prikaži jedan "item" bez popupa
+                      return (
+                        <div key={`no-stand-${i}`} className="item">
+                          <img
+                            src={getIconForTip(item.tip)}
+                            alt={item.tip}
+                            className="sadrzaj-icon"
+                          />
+                          <span>{item.tip}</span>
+                        </div>
+                      );
+                    } else {
+                      // Ako ima standove, prikaži po jedan za svakog dobavljača
+                      return item.stand.map((dobavljac, j) => (
+                        <div
+                          key={`${i}-${j}`}
+                          className="item"
+                          onMouseEnter={() => setHoverovaniTip(`${item.tip}-${j}`)}
+                          onMouseLeave={() => setHoverovaniTip(null)}
+                          style={{ position: "relative" }}
+                        >
+                          <img
+                            src={getIconForTip(item.tip)}
+                            alt={item.tip}
+                            className="sadrzaj-icon"
+                          />
+                          <span>{item.tip}</span>
 
-                      {hoverovaniTip === item.tip && item.stand.length > 0 && (
-                        <div className="popup">
-                          {item.stand[0].dobavljac && (
-                            <div className="dobavljac-ime">
-                              Dobavljač: <b>{item.stand[0].dobavljac}</b>
+                          {hoverovaniTip === `${item.tip}-${j}` && (
+                            <div className="popup">
+                              <div className="dobavljac-ime">
+                                Dobavljač: <b>{dobavljac.dobavljac}</b>
+                              </div>
+                              {dobavljac.stavke.map((stavka, k) => (
+                                <div key={k}>
+                                  • {stavka.imeStavke} ({stavka.kolicinaStavke})
+                                </div>
+                              ))}
                             </div>
                           )}
-                          {item.stand[0].stavke.map((stavka, idx) => (
-                            <div key={idx}>
-                              • {stavka.imeStavke} ({stavka.kolicinaStavke})
-                            </div>
-                          ))}
                         </div>
-                      )}
-                    </div>
-                  ))}
+                      ));
+                    }
+                  })}
                 </div>
               </div>
             </div>
@@ -195,52 +213,73 @@ const EventDetails = () => {
                 </Slider>
               </div>
 
-              <MapContainer
-                center={
-                  event.sadrzaj[0]?.stand[0]?.lokacija || {
-                    lat: 45.25,
-                    lng: 19.85,
-                  }
-                }
-                zoom={13}
-                scrollWheelZoom={false}
-                className="map"
-              >
-                <TileLayer
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'
-                />
-                <Marker
-                  position={
-                    event.sadrzaj[0]?.stand[0]?.lokacija
-                  }
-                  icon={customIcon}
+              <div style={{ position: "relative" }}>
+                <button
+                  onClick={() => setSatelitskiPrikaz(prev => !prev)}
+                  style={{
+                    position: "absolute",
+                    top: "30px",
+                    right: "10px",
+                    zIndex: 1000,
+                    backgroundColor: "#ffffff73", 
+                    border: "none",
+                    padding: "8px 12px",
+                    cursor: "pointer"
+                  }}
                 >
-                  <Popup>{event.adresa[0].label}</Popup>
-                </Marker>
-              </MapContainer>
-            </div>
+                <img className="layerSlika" src="/tileIcon.svg" alt="Standardni prikaz" />
+                </button>
 
-            <div className="raspored">
-              <h3>Raspored dešavanja</h3>
-              <select
-                value={izabraniDan}
-                onChange={(e) => setIzabraniDan(parseInt(e.target.value))}
-              >
-                {event.raspored.map((_, index) => (
-                  <option key={index} value={index}>
-                    DAN {index + 1}
-                  </option>
-                ))}
-              </select>
-              <ul>
-                {event.raspored[izabraniDan].map((r, i) => (
-                  <li key={i}>
-                    <b>{r.vreme}</b> - {r.aktivnost}
-                  </li>
-                ))}
-              </ul>
+                <MapContainer
+                  center={event.sadrzaj[0]?.stand[0]?.lokacija || { lat: 45.25, lng: 19.85 }}
+                  zoom={13}
+                  scrollWheelZoom={false}
+                  className="map"
+                >
+                  <TileLayer
+                    url={
+                      satelitskiPrikaz
+                        ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                        : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+                    }
+                    attribution={
+                      satelitskiPrikaz
+                        ? "Tiles &copy; Esri"
+                        : "&copy; <a href='https://carto.com/'>CARTO</a> contributors"
+                    }
+                  />
+                  <Marker
+                    position={event.sadrzaj[0]?.stand[0]?.lokacija}
+                    icon={customIcon}
+                  >
+                    <Popup>{event.adresa[0].label}</Popup>
+                  </Marker>
+                </MapContainer>
+              </div>
+
             </div>
+            {event.raspored.length > 0 && (
+              <div className="raspored">
+                <h3>Raspored dešavanja</h3>
+                <select
+                  value={izabraniDan}
+                  onChange={(e) => setIzabraniDan(parseInt(e.target.value))}
+                >
+                  {event.raspored.map((_, index) => (
+                    <option key={index} value={index}>
+                      DAN {index + 1}
+                    </option>
+                  ))}
+                </select>
+                <ul>
+                  {event.raspored[izabraniDan].map((r, i) => (
+                    <li key={i}>
+                      <b>{r.vreme}</b> - {r.aktivnost}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 

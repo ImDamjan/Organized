@@ -311,26 +311,28 @@ h1 {
 
 .slick-dots {
   display: flex !important;
-  justify-content: center;
-  align-items: center;
+  justify-content: center !important;
+  align-items: center !important;
   padding: 0;
   margin-top: 15px;
   list-style: none;
 }
 
 .slick-dots li button {
-  width: 17px !important;
-  height: 17px !important;
-  margin-top: 2px;
+  width: 14px !important;
+  height: 14px !important;
   padding: 0;
   border: none;
+  margin-left: 3px;
+  margin-top: 2px;
+  background: #b7671b !important;
   border-radius: 50%;
   opacity: 0.6;
   transition: background-color 0.3s ease, transform 0.3s ease;
 }
 
 .slick-dots li.slick-active button {
-  background-color: #b7671b !important;
+  background: #b7671b;
   opacity: 1;
 }
 
@@ -338,6 +340,7 @@ h1 {
   opacity: 1;
   cursor: pointer;
 }
+
 
 
 .popup {
@@ -420,4 +423,9 @@ body, html {
   min-width: 350px;
   flex-direction: column;
   gap: 20px;
+}
+
+.layerSlika{
+  width: 25px;
+  height: 25px;
 }

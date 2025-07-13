@@ -1,7 +1,7 @@
 {
   "name": "Naziv dogadjaja",
   "image": "eventImages/68724db7530cf93c061d394f.jpg",
-  "galerija": ["/slika.jpg", "/protest2.jpeg"],
+  "galerija": ["/slika.jpg", "/protest2.jpeg","/slika.jpg", "/protest2.jpeg"],
   "maxPosetilaca": 1000,
   "organizator":"Pera peric",
   "profilnaSlika":"/slika.jpg",
