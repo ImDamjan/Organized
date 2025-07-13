@@ -9,13 +9,21 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
+  Alert
 } from "react-native";
 import { useState, useEffect } from "react";
-
+import DropDownPicker from "react-native-dropdown-picker";
 type Props = {
   visible: boolean;
   onClose: () => void;
-  onSave: (ticket: { name: string; price: string; description: string; start: string; end: string }) => void;
+  onSave: (ticket: {
+    name: string;
+    price: string;
+    currency: string;
+    description: string;
+    start: string;
+    end: string;
+  }) => void;
 };
 
 const TicketModal = ({ visible, onClose, onSave }: Props) => {
@@ -24,8 +32,16 @@ const TicketModal = ({ visible, onClose, onSave }: Props) => {
   const [start, setStart] = React.useState("");
   const [end, setEnd] = React.useState("");
   const [description, setDescription] = React.useState("");
-  
-  
+  const [currency, setCurrency] = React.useState("RSD");
+
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("RSD");
+  const [items, setItems] = useState([
+    { label: "RSD", value: "RSD" },
+    { label: "EUR", value: "EUR" },
+    { label: "USD", value: "USD" },
+  ]);
+
   useEffect(() => {
     if (visible) {
       setName("");
@@ -44,25 +60,37 @@ const TicketModal = ({ visible, onClose, onSave }: Props) => {
       }
       return false;
     };
-    const backHandler = BackHandler.addEventListener("hardwareBackPress", handleBack);
+    const backHandler = BackHandler.addEventListener(
+      "hardwareBackPress",
+      handleBack
+    );
 
     return () => backHandler.remove();
   }, [visible, onClose]);
 
-
-  const handleSave = () => {
-    if (name && price) {
-      onSave({ name, price, description, start, end });
+    const handleSave = () => {
+  if (!name || !price || !currency || !description || !start || !end) {
+    Alert.alert("Greška", "Popuni sva polja pre nego što sačuvaš kartu.");
+    return;
+  }
+    else {
+      onSave({ name, price, description, start, end, currency });
       setName("");
       setPrice("");
       setStart("");
       setEnd("");
       setDescription("");
+      setCurrency("");
     }
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
       <KeyboardAvoidingView
         style={styles.overlay}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -78,11 +106,19 @@ const TicketModal = ({ visible, onClose, onSave }: Props) => {
           <View style={styles.row}>
             <View style={styles.halfInputContainer}>
               <Text style={styles.label}>Početak važenja</Text>
-              <TextInput style={styles.input} value={start} onChangeText={setStart} />
+              <TextInput
+                style={styles.input}
+                value={start}
+                onChangeText={setStart}
+              />
             </View>
             <View style={styles.halfInputContainer}>
               <Text style={styles.label}>Završetak važenja</Text>
-              <TextInput style={styles.input} value={end} onChangeText={setEnd} />
+              <TextInput
+                style={styles.input}
+                value={end}
+                onChangeText={setEnd}
+              />
             </View>
           </View>
 
@@ -94,8 +130,8 @@ const TicketModal = ({ visible, onClose, onSave }: Props) => {
             onChangeText={setDescription}
           />
 
-          <View style={styles.row}>
-            <View style={styles.halfInputContainer}>
+          <View style={[styles.row, { alignItems: "center" }]}>
+            <View style={{ flex: 7, marginRight: 10 }}>
               <Text style={styles.label}>Cena karte</Text>
               <TextInput
                 style={styles.input}
@@ -104,9 +140,35 @@ const TicketModal = ({ visible, onClose, onSave }: Props) => {
                 keyboardType="number-pad"
               />
             </View>
+
+            <View style={{ flex: 3 }}>
+              <Text style={styles.val}>Valuta</Text>
+              <DropDownPicker
+                open={open}
+                value={value}
+                items={items}
+                setOpen={setOpen}
+                setValue={(val) => {
+                  setValue(val);
+                  setCurrency(val);
+                }}
+                setItems={setItems}
+                style={{
+                  borderColor: "#aaa",
+                  paddingHorizontal: 8,
+                }}
+                dropDownContainerStyle={{
+                  borderColor: "#aaa",
+                }}
+                listMode="MODAL"
+                zIndex={1000}
+              />
+            </View>
           </View>
 
-          <Text style={styles.postScript}>*Napisati "0" ukoliko je karta besplatna</Text>
+          <Text style={styles.postScript}>
+            *Napisati "0" ukoliko je karta besplatna
+          </Text>
 
           <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
             <Text style={styles.saveText}>Sačuvaj</Text>
@@ -118,11 +180,12 @@ const TicketModal = ({ visible, onClose, onSave }: Props) => {
 };
 
 const styles = StyleSheet.create({
-   overlay: {
+  overlay: {
     flex: 1,
-  backgroundColor: "#00000099",
-  justifyContent: "center",
-  alignItems: "center",
+    width: "100%",
+    backgroundColor: "#00000099",
+    justifyContent: "center",
+    alignItems: "center",
   },
   modal: {
     width: "90%",
@@ -184,6 +247,14 @@ const styles = StyleSheet.create({
     marginLeft: 5,
     fontFamily: "Rubik-Italic",
     fontSize: 13,
+  },
+  picker: {
+    borderWidth: 1,
+    borderColor: "#333333",
+  },
+  val: {
+    fontFamily: "Rubik-Medium",
+    fontSize: 14,
   },
 });
 

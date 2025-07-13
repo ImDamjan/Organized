@@ -5,15 +5,17 @@ import {
   View,
   TouchableOpacity,
   Text,
+  Alert,
 } from "react-native";
 import LabeledInput from "../components/register-page/LabeledInput";
 import DescriptionInput from "../components/account-page/DescriptionInput";
 import PhotoPicker from "../components/create-event-page/PhotoPicker";
 import TicketList from "../components/create-event-page/TicketList";
 import TicketModal from "../components/create-event-page/TicketModal";
-import ItemList from "../components/create-event-page/ItemList";
+import ContentItemList from "../components/create-event-page/ContentList";
 import * as ImagePicker from "expo-image-picker";
 import { SafeAreaView, SafeAreaProvider } from "react-native-safe-area-context";
+import ScheduleList from "../components/create-event-page/ScheduleList";
 
 const CreateEventPage = () => {
   const [imageUri, setImageUri] = useState("");
@@ -28,14 +30,22 @@ const CreateEventPage = () => {
     drzava: "",
     kategorije: "",
   });
-  const [sadrzaji, setSadrzaji] = useState<string[]>([]);
+  const [schedule, setSchedule] = useState<
+    { day: number; activities: { time: string; activity: string }[] }[]
+  >([]);
 
   const [kategorijeList, setKategorijeList] = useState<string[]>([]);
 
-  const [karte, setKarte] = useState<{ name: string; price: string }[]>([]);
+  const [karte, setKarte] = useState<
+    { name: string; price: string; currency: string }[]
+  >([]);
   const [isTicketModalVisible, setIsTicketModalVisible] = useState(false);
 
-  const handleAddTicket = (ticket: { name: string; price: string }) => {
+  const handleAddTicket = (ticket: {
+    name: string;
+    price: string;
+    currency: string;
+  }) => {
     setKarte([...karte, ticket]);
     setIsTicketModalVisible(false);
   };
@@ -141,14 +151,32 @@ const CreateEventPage = () => {
             <TouchableOpacity
               key={index}
               style={styles.tag}
-              onPress={() =>
-                setKategorijeList((prev) => prev.filter((_, i) => i !== index))
-              }
+              onPress={() => {
+                Alert.alert(
+                  "Brisanje kategorije",
+                  `Da li si siguran da želiš da obrišeš kategoriju "${kategorija}"?`,
+                  [
+                    { text: "Otkaži", style: "cancel" },
+                    {
+                      text: "Obriši",
+                      style: "destructive",
+                      onPress: () =>
+                        setKategorijeList((prev) =>
+                          prev.filter((_, i) => i !== index)
+                        ),
+                    },
+                  ]
+                );
+              }}
             >
               <Text style={styles.tagText}>{kategorija}</Text>
             </TouchableOpacity>
           ))}
         </View>
+
+        <ScheduleList schedule={schedule} setSchedule={setSchedule} />
+
+        <ContentItemList></ContentItemList>
 
         <TicketList
           tickets={karte}
@@ -160,7 +188,6 @@ const CreateEventPage = () => {
           <Text style={styles.submitText}>Završi i sačuvaj</Text>
         </TouchableOpacity>
       </ScrollView>
-
       <TicketModal
         visible={isTicketModalVisible}
         onClose={() => setIsTicketModalVisible(false)}
@@ -205,8 +232,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginTop: 8,
-    marginBottom: 36,
+    marginTop: 2,
+    marginBottom: 20,
   },
 
   tag: {

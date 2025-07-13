@@ -9,4 +9,5 @@ export type RootStackParamList = {
   Account: undefined;
   MyEvents: undefined;
   CreateEvent: undefined;
+  ContentItemDetails: {itemName: string};
 };
