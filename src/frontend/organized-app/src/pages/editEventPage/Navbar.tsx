@@ -24,7 +24,7 @@ const Navbar = () => {
           </div>
           <div className="smallerWrapper2">
             <nav className="nav-links">
-              <a href="">Moji događaji</a>
+              <Link to="/myEvents">Moji događaji</Link>
               <Link to="/">Početna</Link>
               <a href="">O nama</a>
             </nav>
