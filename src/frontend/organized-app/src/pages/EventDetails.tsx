@@ -249,11 +249,57 @@ const EventDetails = () => {
                     }
                   />
                   <Marker
-                    position={event.sadrzaj[0]?.stand[0]?.lokacija}
+                    position={event.adresa[0].koordinateAdrese}
                     icon={customIcon}
                   >
                     <Popup>{event.adresa[0].label}</Popup>
                   </Marker>
+
+                  {event.sadrzaj.map((sadrzajItem, index) =>
+                  sadrzajItem.stand.map((standItem, standIndex) => {
+                    const ikonica = getIconForTip(sadrzajItem.tip);
+                    const boja = sadrzajItem.color;
+
+                    const customDivIcon = L.divIcon({
+                      html: `
+                        <div style="
+                          background: ${boja};
+                          width: 32px;
+                          height: 32px;
+                          border-radius: 50%;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          box-shadow: 0 0 5px rgba(0,0,0,0.3);
+                        ">
+                          <img src="/${ikonica}" style="width: 16px; height: 16px;" />
+                        </div>`,
+                      className: "",
+                      iconSize: [32, 32],
+                      iconAnchor: [16, 16],
+                    });
+
+                    return (
+                      <Marker
+                        key={`${index}-${standIndex}`}
+                        position={standItem.lokacija}
+                        icon={customDivIcon}
+                      >
+                        <Popup>
+                          <b>{standItem.dobavljac}</b>
+                          <ul style={{ margin: 0, paddingLeft: 16 }}>
+                            {standItem.stavke.map((stavka, idx) => (
+                              <li key={idx}>
+                                {stavka.imeStavke} ({stavka.kolicinaStavke})
+                              </li>
+                            ))}
+                          </ul>
+                        </Popup>
+                      </Marker>
+                    );
+                  })
+                )}
+
                 </MapContainer>
               </div>
 
