@@ -10,6 +10,7 @@ import type { EventType } from "./data/events";
 import { dummyEvents } from "./data/events";
 import Register from "./pages/Register";
 import CreateEvent from "./pages/CreateEvent";
+import MyEvents from "./pages/MyEvents";
 
 function App() {
   const [events, setEvents] = useState<EventType[]>(dummyEvents);
@@ -29,6 +30,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/createEvent" element={<CreateEvent />} />
+        <Route path="/myEvents" element={<MyEvents />} />
       </Routes>
     </BrowserRouter>
   );
