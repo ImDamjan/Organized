@@ -9,10 +9,14 @@ import EventsPage from "./pages/events-page";
 import EventContentPage from "./pages/event-content-page";
 import ResetPasswordPage from "./pages/reset-password-page";
 import AccountPage from "./pages/account-page";
+import MyEventsPage from "./pages/my-events-page";
+import CreateEventPage from "./pages/create-event-page";
+import ContentItemDetailsPage from "./pages/content-item-details-page";
 import { RootStackParamList } from "./navigation/types";
 import { useFonts } from "expo-font";
 import { View, Text } from "react-native";
-import MyEventsPage from "./pages/my-events-page";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
 
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -39,9 +43,10 @@ function App() {
   }
 
   return (
-    <NavigationContainer>
+    <SafeAreaProvider>
+      <NavigationContainer>
       <Stack.Navigator
-        initialRouteName="Landing"
+        initialRouteName="CreateEvent"
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="Account" component={AccountPage} />
@@ -53,8 +58,12 @@ function App() {
         <Stack.Screen name="EventContent" component={EventContentPage} />
         <Stack.Screen name="ResetPassword" component={ResetPasswordPage}></Stack.Screen>
         <Stack.Screen name="MyEvents" component={MyEventsPage}></Stack.Screen>
+        <Stack.Screen name="CreateEvent" component={CreateEventPage}></Stack.Screen>
+        <Stack.Screen name="ContentItemDetails" component={ContentItemDetailsPage} />
       </Stack.Navigator>
     </NavigationContainer>
+    </SafeAreaProvider>
+    
   );
 }
 

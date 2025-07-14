@@ -143,6 +143,7 @@ const styles = StyleSheet.create({
   },
   container: {
     paddingHorizontal: 30,
+    marginTop: 30,
     backgroundColor: "#fff",
     flex: 1,
   },
