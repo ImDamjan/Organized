@@ -8,8 +8,25 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
+import { useRef } from "react";
 import Navbar from "./editEventPage/Navbar";
-import { MapContainer, TileLayer, Marker, Popup, LayersControl } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, LayersControl, useMap} from "react-leaflet";
+
+interface MapFlyToProps {
+  lat: number;
+  lng: number;
+}
+
+const MapFlyTo = ({ lat, lng }: MapFlyToProps) => {
+  const map = useMap();
+
+  useEffect(() => {
+    map.flyTo([lat, lng], 15, { duration: 1.5 });
+  }, [lat, lng, map]);
+
+  return null;
+};
+
 
 const EventDetails = () => {
   const { id } = useParams();
@@ -37,10 +54,12 @@ const EventDetails = () => {
         setEvent(data);
       });
   }, []);
+
+  
   const [izabraniDan, setIzabraniDan] = useState(0);
   const [hoverovaniTip, setHoverovaniTip] = useState<string | null>(null);
   const [satelitskiPrikaz, setSatelitskiPrikaz] = useState(false);
-
+  const [flyToLocation, setFlyToLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { BaseLayer } = LayersControl;
 
   const customIcon = L.icon({
@@ -141,7 +160,6 @@ const EventDetails = () => {
                 <div className="grid">
                   {event.sadrzaj.map((item, i) => {
                     if (item.stand.length === 0) {
-                      // Ako nema standova, prikaži jedan "item" bez popupa
                       return (
                         <div key={`no-stand-${i}`} className="item">
                           <img
@@ -153,14 +171,19 @@ const EventDetails = () => {
                         </div>
                       );
                     } else {
-                      // Ako ima standove, prikaži po jedan za svakog dobavljača
                       return item.stand.map((dobavljac, j) => (
                         <div
                           key={`${i}-${j}`}
                           className="item"
                           onMouseEnter={() => setHoverovaniTip(`${item.tip}-${j}`)}
                           onMouseLeave={() => setHoverovaniTip(null)}
-                          style={{ position: "relative" }}
+                          onClick={() => {
+                            setFlyToLocation({
+                              lat: dobavljac.lokacija.lat,
+                              lng: dobavljac.lokacija.lng
+                            });
+                          }}
+                          style={{ position: "relative", cursor: "pointer" }}
                         >
                           <img
                             src={getIconForTip(item.tip)}
@@ -231,7 +254,7 @@ const EventDetails = () => {
                 </button>
 
                 <MapContainer
-                  center={event.sadrzaj[0]?.stand[0]?.lokacija || { lat: 45.25, lng: 19.85 }}
+                  center={event.adresa[0]?.koordinateAdrese || { lat: 45.25, lng: 19.85 }}
                   zoom={13}
                   scrollWheelZoom={false}
                   className="map"
@@ -248,6 +271,9 @@ const EventDetails = () => {
                         : "&copy; <a href='https://carto.com/'>CARTO</a> contributors"
                     }
                   />
+                  {flyToLocation && (
+                    <MapFlyTo lat={flyToLocation.lat} lng={flyToLocation.lng} />
+                  )}
                   <Marker
                     position={event.adresa[0].koordinateAdrese}
                     icon={customIcon}
@@ -264,8 +290,8 @@ const EventDetails = () => {
                       html: `
                         <div style="
                           background: ${boja};
-                          width: 32px;
-                          height: 32px;
+                          width: 30px;
+                          height: 30px;
                           border-radius: 50%;
                           display: flex;
                           align-items: center;
