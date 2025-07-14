@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 const mockUserEvents = [
   {
     id: 1,
-    naziv: "Sabor Vrela Homoljis",
+    naziv: "Sabor Vrela Homolja",
     datum: "6. 7. 2025. u 12:00",
     status: "Aktivan",
     brojPriglaljenih: 1495,
@@ -38,8 +38,7 @@ const MyEvents = () => {
       setFilteredEvents(mockUserEvents);
       return;
     }
-    
-    const filtered = mockUserEvents.filter(event =>
+    const filtered = mockUserEvents.filter((event) =>
       event.naziv.toLowerCase().includes(searchTerm.toLowerCase())
     );
     setFilteredEvents(filtered);
@@ -48,74 +47,59 @@ const MyEvents = () => {
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setSearchTerm(value);
-    
     if (value === "") {
       setFilteredEvents(mockUserEvents);
     }
   };
 
   return (
-    <div className="moji-dogadjaji-wrapper">
+    <div className="moji-dogadjaji-wrapper-myevents">
       <Navbar />
-      
-      <div className="moji-dogadjaji-container">
-        <div className="header-section">
-          <h1 className="page-title">Moji događaji</h1>
-          <Link to="/create-event" className="kreiraj-dogadjaj-btn">
+      <div className="moji-dogadjaji-container-myevents">
+        <div className="header-section-myevents">
+          <h1 className="page-title-myevents">Moji događaji</h1>
+          <Link to="/createEvent" className="kreiraj-dogadjaj-btn-myevents">
             Kreiraj događaj
           </Link>
         </div>
-
-        {/* Search bar */}
-        <div className="search-section">
-          <div className="search-bar-container">
+        <div className="search-section-myevents">
+          <div className="search-bar-container-myevents">
             <input
               type="text"
               placeholder="Pretraži događaje..."
-              className="search-input"
+              className="search-input-myevents"
               value={searchTerm}
               onChange={handleSearchChange}
-              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              onKeyPress={(e) => e.key === "Enter" && handleSearch()}
             />
-            <button className="search-btn" onClick={handleSearch}>
+            <div className="search-icon-myevents">
               <FaSearch />
-            </button>
+            </div>
           </div>
         </div>
-
-        {/* Events table */}
-        <div className="events-table-container">
-          <table className="events-table">
-            <thead>
-              <tr>
-                <th>Naziv događaja</th>
-                <th>Datum i vreme</th>
-                <th>Status</th>
-                <th>Broj prijavljenih</th>
-                <th>Akcije</th>
-              </tr>
-            </thead>
+        <div className="events-table-container-myevents">
+          <table className="events-table-myevents">
             <tbody>
               {filteredEvents.map((event) => (
                 <tr key={event.id}>
-                  <td className="event-name">{event.naziv}</td>
-                  <td className="event-date">{event.datum}</td>
+                  <td className="event-name-myevents">{event.naziv}</td>
+                  <td className="event-date-myevents">{event.datum}</td>
                   <td>
-                    <span 
-                      className={`status-badge ${
+                    <span
+                      className={`status-badge-myevents ${
                         event.status === "Aktivan" ? "active" : "expired"
                       }`}
                     >
                       {event.status}
                     </span>
                   </td>
-                  <td className="attendees-count">
+                  <td className="attendees-count-myevents">
                     {event.brojPriglaljenih} prijavljenih
                   </td>
                   <td>
-                    <Link 
-                      to={`/event/${event.id}`} 
-                      className="view-btn"
+                    <Link
+                      to={`/createEvent`}
+                      className="view-btn-myevents"
                     >
                       Uredi
                     </Link>
@@ -124,9 +108,8 @@ const MyEvents = () => {
               ))}
             </tbody>
           </table>
-
           {filteredEvents.length === 0 && (
-            <div className="empty-state">
+            <div className="empty-state-myevents">
               <p>Nema pronađenih događaja.</p>
             </div>
           )}
