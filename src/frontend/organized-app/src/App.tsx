@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { UserProvider } from "./UserContext";
 import Login from "./pages/Login";
 
 import Home from "./pages/Home";
@@ -22,16 +23,18 @@ function App() {
   };
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home events={events} />} />
-        <Route path="/add" element={<AddEvent addEvent={addEvent} />} />
-        <Route path="/event/:id" element={<EventDetails events={events} />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/createEvent" element={<CreateEvent />} />
-        <Route path="/myEvents" element={<MyEvents />} />
-      </Routes>
-    </BrowserRouter>
+    <UserProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Home events={events} />} />
+          <Route path="/add" element={<AddEvent addEvent={addEvent} />} />
+          <Route path="/event/:id" element={<EventDetails events={events} />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/createEvent" element={<CreateEvent />} />
+          <Route path="/myEvents" element={<MyEvents />} />
+        </Routes>
+      </BrowserRouter>
+    </UserProvider>
   );
 }
 

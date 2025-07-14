@@ -33,19 +33,26 @@ public class UsersController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginDto dto)
     {
-        var token = await _userService.LoginAsync(dto);
-        if (token == null) return Unauthorized("Invalid credentials");
-
-        // Set the JWT token as a cookie
-        Response.Cookies.Append("jwt", token, new CookieOptions
+        try
         {
-            HttpOnly = true,
-            Secure = true, // Set to true if using HTTPS
-            SameSite = SameSiteMode.Strict,
-            Expires = DateTimeOffset.UtcNow.AddDays(1)
-        });
+            var result = await _userService.LoginAsync(dto);
+            if (result.token == null) return Unauthorized("Invalid credentials");
 
-        return Ok(new { message = "Login successful" });
+            // Set the JWT token as a cookie
+            Response.Cookies.Append("jwt", result.token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true, // Set to true if using HTTPS
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTimeOffset.UtcNow.AddDays(1)
+            });
+
+            return Ok(new { message = "Login successful", isPosetilac = result.isPosetilac });
+        }
+        catch (Exception ex)
+        {
+            return Unauthorized(ex.Message);
+        }
     }
 
     [HttpPost("logout")]
@@ -134,8 +141,13 @@ public class UsersController : ControllerBase
     [HttpGet("verify-login")]
     public IActionResult VerifyLogin()
     {
-        // If the user is authenticated, you can return their email or a success message
         var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
-        return Ok(new { isLoggedIn = true, email });
+        var isPosetilacClaim = User.FindFirst("IsPosetilac")?.Value;
+        bool isPosetilac = false;
+        if (!string.IsNullOrEmpty(isPosetilacClaim))
+        {
+            bool.TryParse(isPosetilacClaim, out isPosetilac);
+        }
+        return Ok(new { isLoggedIn = true, email, isPosetilac });
     }
 }

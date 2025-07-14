@@ -60,13 +60,14 @@ public class UserService : IUserService
         return GenerateJwt(user);
     }
 
-    public async Task<string> LoginAsync(LoginDto dto)
+    public async Task<(string token, bool isPosetilac)> LoginAsync(LoginDto dto)
     {
         var user = await _users.Find(u => u.Email == dto.Email).FirstOrDefaultAsync();
         if (user == null || !PasswordHelper.VerifyPasswordHash(dto.Lozinka, user.LozinkaHash, user.LozinkaSalt))
             throw new Exception("Pogrešan email ili lozinka.");
 
-        return GenerateJwt(user);
+        var token = GenerateJwt(user);
+        return (token, user.IsPosetilac);
     }
 
     private string GenerateJwt(User user)

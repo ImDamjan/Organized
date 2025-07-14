@@ -5,16 +5,23 @@ import { Link } from "react-router-dom";
 import Login from "../Login";
 import { verifyLogin, logout } from "../../services/api";
 
+import { useUserContext } from "../../UserContext";
+
 const Navbar = () => {
   const [showLogin, setShowLogin] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const { setRole } = useUserContext();
+
   useEffect(() => {
     const checkLoginStatus = async () => {
       const data = await verifyLogin();
       setIsLoggedIn(!!data?.isLoggedIn);
+      if (typeof data?.isPosetilac === "boolean") {
+        setRole(data.isPosetilac ? "posetilac" : "organizator");
+      }
     };
     checkLoginStatus();
   }, []);

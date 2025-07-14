@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useUserContext } from "../UserContext";
 import "./Login.css";
 import { login } from "../services/api";
 
@@ -10,12 +11,15 @@ type Props = {
 const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const { setRole } = useUserContext();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     try {
-      await login(email, password);
+      const result = await login(email, password);
+      // result.isPosetilac is expected from server
+      setRole(result.isPosetilac ? "posetilac" : "organizator");
       onLoginSuccess?.();
     } catch (err) {
       console.error("Greška pri prijavi:", err);

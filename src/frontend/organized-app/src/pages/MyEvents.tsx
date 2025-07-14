@@ -4,6 +4,8 @@ import { FaSearch } from "react-icons/fa";
 import Navbar from "./editEventPage/Navbar";
 import { Link } from "react-router-dom";
 
+import { useUserContext } from "../UserContext";
+
 // Mock data for user events - replace with actual data fetching
 const mockUserEvents = [
   {
@@ -33,13 +35,15 @@ const MyEvents = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredEvents, setFilteredEvents] = useState(mockUserEvents);
 
+  const { role } = useUserContext();
+
   const handleSearch = () => {
     if (!searchTerm.trim()) {
       setFilteredEvents(mockUserEvents);
       return;
     }
     const filtered = mockUserEvents.filter((event) =>
-      event.naziv.toLowerCase().includes(searchTerm.toLowerCase())
+      event.naziv.toLowerCase().includes(searchTerm.toLowerCase()),
     );
     setFilteredEvents(filtered);
   };
@@ -58,9 +62,11 @@ const MyEvents = () => {
       <div className="moji-dogadjaji-container-myevents">
         <div className="header-section-myevents">
           <h1 className="page-title-myevents">Moji događaji</h1>
-          <Link to="/createEvent" className="kreiraj-dogadjaj-btn-myevents">
-            Kreiraj događaj
-          </Link>
+          {role !== "posetilac" && (
+            <Link to="/createEvent" className="kreiraj-dogadjaj-btn-myevents">
+              Kreiraj događaj
+            </Link>
+          )}
         </div>
         <div className="search-section-myevents">
           <div className="search-bar-container-myevents">
@@ -97,12 +103,11 @@ const MyEvents = () => {
                     {event.brojPriglaljenih} prijavljenih
                   </td>
                   <td>
-                    <Link
-                      to={`/createEvent`}
-                      className="view-btn-myevents"
-                    >
-                      Uredi
-                    </Link>
+                    {role !== "posetilac" && (
+                      <Link to={`/createEvent`} className="view-btn-myevents">
+                        Uredi
+                      </Link>
+                    )}
                   </td>
                 </tr>
               ))}
