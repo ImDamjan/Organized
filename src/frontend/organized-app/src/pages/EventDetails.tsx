@@ -21,7 +21,7 @@ const MapFlyTo = ({ lat, lng }: MapFlyToProps) => {
   const map = useMap();
 
   useEffect(() => {
-    map.flyTo([lat, lng], 15, { duration: 1.5 });
+    map.flyTo([lat, lng], 17, { duration: 1.5 });
   }, [lat, lng, map]);
 
   return null;
@@ -197,11 +197,13 @@ const EventDetails = () => {
                               <div className="dobavljac-ime">
                                 Dobavljač: <b>{dobavljac.dobavljac}</b>
                               </div>
-                              {dobavljac.stavke.map((stavka, k) => (
-                                <div key={k}>
-                                  • {stavka.imeStavke} ({stavka.kolicinaStavke})
-                                </div>
-                              ))}
+                              <div className="stavke-lista">
+                                {dobavljac.stavke.map((stavka, k) => (
+                                  <div key={k}>
+                                    • {stavka.imeStavke} ({stavka.kolicinaStavke})
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           )}
                         </div>
@@ -255,7 +257,7 @@ const EventDetails = () => {
 
                 <MapContainer
                   center={event.adresa[0]?.koordinateAdrese || { lat: 45.25, lng: 19.85 }}
-                  zoom={13}
+                  zoom={12}
                   scrollWheelZoom={false}
                   className="map"
                 >
@@ -313,13 +315,6 @@ const EventDetails = () => {
                       >
                         <Popup>
                           <b>{standItem.dobavljac}</b>
-                          <ul style={{ margin: 0, paddingLeft: 16 }}>
-                            {standItem.stavke.map((stavka, idx) => (
-                              <li key={idx}>
-                                {stavka.imeStavke} ({stavka.kolicinaStavke})
-                              </li>
-                            ))}
-                          </ul>
                         </Popup>
                       </Marker>
                     );
@@ -343,13 +338,15 @@ const EventDetails = () => {
                     </option>
                   ))}
                 </select>
-                <ul>
-                  {event.raspored[izabraniDan].map((r, i) => (
-                    <li key={i}>
-                      <b>{r.vreme}</b> - {r.aktivnost}
-                    </li>
-                  ))}
-                </ul>
+                <div className="raspored-lista">
+                  <ul>
+                    {event.raspored[izabraniDan].map((r, i) => (
+                      <li key={i}>
+                        <b>{r.vreme}</b> - {r.aktivnost}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             )}
           </div>

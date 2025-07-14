@@ -39,6 +39,61 @@
       "vreme": "15:57",
       "aktivnost": "dsa",
       "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:22",
+      "aktivnost": "dsa",
+      "datum": "2025-07-14"
     }
   ],
   "sadrzaj": [
@@ -54,16 +109,48 @@
           },
           "stavke": [
             {
-              "imeStavke": "a",
-              "kolicinaStavke": "2"
+              "imeStavke": "Sendvici",
+              "kolicinaStavke": "200"
             },
             {
-              "imeStavke": "3",
-              "kolicinaStavke": "5"
+              "imeStavke": "Kifle",
+              "kolicinaStavke": "50"
             },
             {
-              "imeStavke": "a",
-              "kolicinaStavke": "dsad"
+              "imeStavke": "Krofne",
+              "kolicinaStavke": "90"
+            },
+            {
+              "imeStavke": "Sunce",
+              "kolicinaStavke": "50"
+            },
+            {
+              "imeStavke": "Kroasani",
+              "kolicinaStavke": "100"
+            },
+            {
+              "imeStavke": "Mafini",
+              "kolicinaStavke": "140"
+            },
+            {
+              "imeStavke": "Zuzu",
+              "kolicinaStavke": "10kg"
+            },
+            {
+              "imeStavke": "Rol virsle",
+              "kolicinaStavke": "110"
+            },
+            {
+              "imeStavke": "Kragujevcanke",
+              "kolicinaStavke": "40"
+            },
+            {
+              "imeStavke": "Djevreci",
+              "kolicinaStavke": "220"
+            },
+            {
+              "imeStavke": "Pite",
+              "kolicinaStavke": "160"
             }
           ]
         },
