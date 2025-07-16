@@ -11,6 +11,8 @@ import { useState, useEffect } from "react";
 import { useRef } from "react";
 import Navbar from "./editEventPage/Navbar";
 import { MapContainer, TileLayer, Marker, Popup, LayersControl, useMap} from "react-leaflet";
+import TicketPurchaseModal from "./editEventPage/popups/TicketPurchaseModal";
+
 
 interface MapFlyToProps {
   lat: number;
@@ -55,7 +57,7 @@ const EventDetails = () => {
       });
   }, []);
 
-  
+  const [showModal, setShowModal] = useState(false);
   const [izabraniDan, setIzabraniDan] = useState(0);
   const [hoverovaniTip, setHoverovaniTip] = useState<string | null>(null);
   const [satelitskiPrikaz, setSatelitskiPrikaz] = useState(false);
@@ -355,11 +357,18 @@ const EventDetails = () => {
         <div className="content">
           <div className="cta">
             <p>Zainteresovan si?</p>
-            <button>Učestvuj</button>
+            <button onClick={() => setShowModal(true)}>Učestvuj</button>
+              {showModal && (
+                <TicketPurchaseModal
+                  onClose={() => setShowModal(false)}
+                  event={event}
+                />
+              )}
           </div>
         </div>
       </div>
     </>
+    
   );
 };
 

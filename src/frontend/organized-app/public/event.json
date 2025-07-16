@@ -1,6 +1,6 @@
 {
-  "name": "Naziv dogadjaja",
-  "image": "eventImages/68724db7530cf93c061d394f.jpg",
+  "name": "Protestna šetnja od Čačka do Kragujevca",
+  "image": "/slika.jpg",
   "galerija": ["/slika.jpg", "/protest2.jpeg","/slika.jpg", "/protest2.jpeg"],
   "maxPosetilaca": 1000,
   "organizator":"Pera peric",
@@ -202,6 +202,51 @@
       ]
     }
   ],
-  "karte": [],
+  "karte": [{
+    "_id": "64b8a73d9a1b2c3d4e5f6",
+    "naziv": "Vip",
+    "cena": 1500.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a7c2f3d9a1c3d4e5f6",
+    "naziv": "Standard",
+    "cena": 1500.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a7c2f3d9a1b2c3d4e5f6",
+    "naziv": "Karta",
+    "cena": 1500.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a7c2f3d9a1c3d4e5f6",
+    "naziv": "Standard",
+    "cena": 1500.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  }
+  
+],
   "brojPrijavljenih": 0
 }
