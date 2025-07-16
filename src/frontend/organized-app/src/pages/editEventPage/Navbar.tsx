@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { OrganizedLogoWhiteSvg, DefaultUserIcon } from "../../../public";
 import "./Navbar.css";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "../Login";
 import { verifyLogin, logout } from "../../services/api";
 
@@ -14,6 +14,8 @@ const Navbar = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { setRole } = useUserContext();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const checkLoginStatus = async () => {
@@ -36,6 +38,11 @@ const Navbar = () => {
       await logout();
       setIsLoggedIn(false);
       setShowDropdown(false);
+      if (location.pathname === "/myEvents") {
+        setTimeout(() => {
+          navigate("/");
+        }, 300);
+      }
     } catch (err) {
       console.error("Greška pri odjavi:", err);
     }
@@ -73,9 +80,9 @@ const Navbar = () => {
           </div>
           <div className="smallerWrapper2">
             <nav className="nav-links">
-              <Link to="/myEvents">Moji događaji</Link>
+              {isLoggedIn && <Link to="/myEvents">Moji događaji</Link>}
               <Link to="/">Početna</Link>
-              <a href="">O nama</a>
+              <a href="#">O nama</a>
             </nav>
 
             {isLoggedIn ? (

@@ -54,6 +54,10 @@
   color: #ffa500;
 }
 
+.profile-wrapper {
+  position: relative;
+}
+
 .profile-btn {
   width: 48px;
   aspect-ratio: 1;
@@ -72,4 +76,32 @@
 .profile-btn:hover {
   transform: scale(1.05);
   border-color: #ffa500;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100%);
+  right: 0;
+  background-color: #fff;
+  color: #333;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  padding: 0.5rem 1rem;
+  z-index: 1000;
+}
+
+.dropdown-menu button {
+  white-space: nowrap;
+  background: none;
+  border: none;
+  color: #333;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0.5rem 0rem;
+  width: 100%;
+  text-align: left;
+}
+
+.dropdown-menu button:hover {
+  color: #ffa500;
 }
