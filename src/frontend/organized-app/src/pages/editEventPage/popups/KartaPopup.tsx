@@ -153,6 +153,7 @@ const KartaPopup = ({
                         <input
                           type="number"
                           value={cena}
+                          onFocus={(e)=>e.target.select()}
                           onChange={(e) => setCena(Number(e.target.value))}
                         />
                         <span>RSD</span>

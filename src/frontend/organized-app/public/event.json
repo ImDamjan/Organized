@@ -1,0 +1,285 @@
+{
+  "name": "Protestna šetnja od Čačka do Kragujevca",
+  "image": "/slika.jpg",
+  "galerija": ["/slika.jpg", "/protest2.jpeg","/slika.jpg", "/protest2.jpeg"],
+  "maxPosetilaca": 1000,
+  "organizator":"Pera peric",
+  "profilnaSlika":"/slika.jpg",
+  "adresa": [
+    {
+      "label": "Srpskih vladara, Aleksinac, Nisava, Serbia",
+      "koordinateAdrese": {
+        "lat": 43.547901,
+        "lng": 21.704005
+      }
+    }
+  ],
+  "opis": "opis opis opis opis ",
+  "datumPocetka": {
+    "$date": "2025-07-12T11:30:00.411Z"
+  },
+  "datumZavrsetka": {
+    "$date": "2025-07-15T11:30:00.000Z"
+  },
+  "grad": "Aleksinac",
+  "drzava": "Srbija",
+  "kategorije": ["na_otvorenom", "sport"],
+  "raspored": [
+    {
+      "vreme": "13:00",
+      "aktivnost": "asd",
+      "datum": "2025-07-12"
+    },
+    {
+      "vreme": "13:58",
+      "aktivnost": "asd",
+      "datum": "2025-07-12"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:22",
+      "aktivnost": "dsa",
+      "datum": "2025-07-14"
+    }
+  ],
+  "sadrzaj": [
+    {
+      "tip": "Hrana",
+      "color": "#FFB74D",
+      "stand": [
+        {
+          "dobavljac": "hrana",
+          "lokacija": {
+            "lat": 43.5379011,
+            "lng": 21.7040051
+          },
+          "stavke": [
+            {
+              "imeStavke": "Sendvici",
+              "kolicinaStavke": "200"
+            },
+            {
+              "imeStavke": "Kifle",
+              "kolicinaStavke": "50"
+            },
+            {
+              "imeStavke": "Krofne",
+              "kolicinaStavke": "90"
+            },
+            {
+              "imeStavke": "Sunce",
+              "kolicinaStavke": "50"
+            },
+            {
+              "imeStavke": "Kroasani",
+              "kolicinaStavke": "100"
+            },
+            {
+              "imeStavke": "Mafini",
+              "kolicinaStavke": "140"
+            },
+            {
+              "imeStavke": "Zuzu",
+              "kolicinaStavke": "10kg"
+            },
+            {
+              "imeStavke": "Rol virsle",
+              "kolicinaStavke": "110"
+            },
+            {
+              "imeStavke": "Kragujevcanke",
+              "kolicinaStavke": "40"
+            },
+            {
+              "imeStavke": "Djevreci",
+              "kolicinaStavke": "220"
+            },
+            {
+              "imeStavke": "Pite",
+              "kolicinaStavke": "160"
+            }
+          ]
+        },
+        {
+          "dobavljac": "hrana2",
+          "lokacija": {
+            "lat": 47.547901,
+            "lng": 32.704005
+          },
+          "stavke": [
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "as"
+            },
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "sd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tip": "Piće",
+      "color": "#4FC3F7",
+      "stand": []
+    },
+    {
+      "tip": "Smeštaj",
+      "color": "#81C784",
+      "stand": [
+        {
+          "dobavljac": "as",
+          "lokacija": {
+            "lat": 45.54825261602426,
+            "lng": 21.704789400100708
+          },
+          "stavke": [
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "as"
+            },
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "sa"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "karte": [{
+    "_id": "64b8a73d9a1b2c3d4e5f6",
+    "naziv": "Vip",
+    "cena": 2000.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a7c2f3d9a1c3d4e5f6",
+    "naziv": "Standard",
+    "cena": 500.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a7c2f3d9a1b2c3d4e5f6",
+    "naziv": "Karta",
+    "cena": 1500.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64bc2e5f6",
+    "naziv": "Klasik",
+    "cena": 1000.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a7c2ef6",
+    "naziv": "Klasik",
+    "cena": 1000.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a72e5f6",
+    "naziv": "Klasik",
+    "cena": 1000.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "648a7c2e5f6",
+    "naziv": "Klasik",
+    "cena": 1000.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  }
+  
+],
+  "brojPrijavljenih": 0
+}

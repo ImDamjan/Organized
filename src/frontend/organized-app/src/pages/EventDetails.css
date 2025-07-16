@@ -113,18 +113,6 @@
   flex: 1;
 }
 
-.raspored {
-  max-height: 100%;
-  overflow-y: auto;
-  padding-right: 5px; 
-  padding-left: 1px;
-}
-
-.sadrzaj .grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
 
 .sadrzaj .item {
   padding: 6px 14px;
@@ -133,24 +121,12 @@
   border-radius: 6px;
   font-size: 0.9rem;
 }
-
-.raspored select {
-  margin-bottom: 10px;
-  padding: 6px 10px;
-  border-radius: 5px;
-  border: 1px solid #ccc;
+.sadrzaj .grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.raspored ul {
-  list-style: none;
-  padding: 0;
-  margin-top: 10px;
-}
-
-.raspored li {
-  margin-bottom: 6px;
-  font-size: 0.95rem;
-}
 
 .cta {
   margin-top: 40px;
@@ -212,6 +188,27 @@
   background-size: 16px;
   cursor: pointer;
   transition: all 0.3s ease;
+}
+
+.raspored-lista {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 10px;
+  padding-right: 5px;
+  min-height: 200px;
+}
+
+.raspored-lista ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  padding-left: 0;
+}
+
+.raspored-lista li {
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+  padding-left: 0;
 }
 
 .raspored select:hover {
@@ -311,26 +308,29 @@ h1 {
 
 .slick-dots {
   display: flex !important;
-  justify-content: center;
-  align-items: center;
+  justify-content: center !important;
+  align-items: center !important;
   padding: 0;
   margin-top: 15px;
   list-style: none;
+  
 }
 
 .slick-dots li button {
-  width: 17px !important;
-  height: 17px !important;
-  margin-top: 2px;
+  width: 14px !important;
+  height: 14px !important;
   padding: 0;
   border: none;
+  margin-left: 3px;
+  margin-top: 3px;
+  background: #b7671b !important;
   border-radius: 50%;
   opacity: 0.6;
   transition: background-color 0.3s ease, transform 0.3s ease;
 }
 
 .slick-dots li.slick-active button {
-  background-color: #b7671b !important;
+  background: #b7671b;
   opacity: 1;
 }
 
@@ -338,6 +338,7 @@ h1 {
   opacity: 1;
   cursor: pointer;
 }
+
 
 
 .popup {
@@ -348,14 +349,18 @@ h1 {
   border: 1px solid #d08d44;
   border-radius: 5px;
   padding: 8px 10px;
-  margin-top: 5px;
+  margin-top: 2px;
   font-size: 14px;
   color: #333;
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   z-index: 10;
 }
-
+.stavke-lista {
+  max-height: 123px;
+  overflow-y: auto;
+  padding-right: 10px;
+}
 .dobavljac-ime {
   margin-bottom: 5px;
   font-weight: 500;
@@ -420,4 +425,13 @@ body, html {
   min-width: 350px;
   flex-direction: column;
   gap: 20px;
+}
+
+.layerSlika{
+  width: 25px;
+  height: 25px;
+}
+
+.leaflet-control-attribution {
+  display: none !important;
 }
