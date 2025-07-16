@@ -172,3 +172,23 @@
 .karta-opis-wrapper {
   flex-grow: 10;
 }
+
+
+.ticket-row input {
+  width: 50px !important;
+  height: 33px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid #B97B52; 
+  background: #fff5ef;  
+  color: #5b3c2a;       
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  transition: 0.2s;
+}
+
+.ticket-row input:focus {
+  border-color: #E06B2F;
+  background: #fff0e6;   
+}

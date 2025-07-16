@@ -12,7 +12,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
 }) => {
   const [selectedTickets, setSelectedTickets] = useState<{ [key: string]: number }>({});
 
-  const { karte, name, image, brojPrijavljenih, datumPocetka } = event;
+  const { karte, name, image, brojPrijavljenih, datumPocetka, kolicine } = event;
 
   const handleChange = (ticketId: string, value: number) => {
     setSelectedTickets(prev => ({
@@ -20,11 +20,6 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
       [ticketId]: value
     }));
   };
-
-  const ukupno = karte.reduce((acc: number, ticket: any) => {
-    const kolicina = selectedTickets[ticket._id] || 0;
-    return acc + ticket.cena * kolicina;
-  }, 0);
 
   const formatirajDatum = (dateObj: Date | string) => {
     const date = new Date(dateObj);
@@ -37,6 +32,13 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
       minute: "2-digit"
     });
   };
+  const [posaljiNaMail, setPosaljiNaMail] = useState(false);
+
+  const ukupanRacun = karte.reduce((sum, karta) => {
+    if (!karta) return sum;
+    return sum + (selectedTickets[karta._id] || 0) * karta.cena;
+  }, 0);
+  
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -76,13 +78,37 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                                     <img src="/kartaSvg.svg" alt="Ikonica karte" className="ticket-icon" />
                                     <span className="ticket-name">{ticket.naziv}</span>
                                 </div>
-                                <div className="ticket-price">{ticket.cena}din</div>
-                                <input
-                                type="number"
-                                min="0"
-                                value={selectedTickets[ticket._id] || 0}
-                                onChange={e => handleChange(ticket._id, Number(e.target.value))}
-                                />
+                                <div className="ticket-price">{ticket.cena} RSD</div>
+                                <div className="kolicina-container">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={selectedTickets[ticket._id] === undefined ? "0" : selectedTickets[ticket._id]}
+                                    onFocus={(e) => {
+                                      if (selectedTickets[ticket._id] === undefined || selectedTickets[ticket._id] === 0) {
+                                        e.target.select(); // Označi nulu da odmah nestane kad korisnik krene da kuca
+                                      }
+                                    }}
+                                    onChange={(e) => {
+                                      const value = e.target.value;
+                                      if (value === "") {
+                                        handleChange(ticket._id, undefined);
+                                      } else {
+                                        handleChange(ticket._id, parseInt(value));
+                                      }
+                                    }}
+                                    onBlur={() => {
+                                      if (selectedTickets[ticket._id] === undefined) {
+                                        handleChange(ticket._id, 0);
+                                      }
+                                    }}
+                                    className="kolicina-input"
+                                  />
+                                  <div className="plus-minus">
+                                    <button onClick={() => handleChange(ticket._id, (selectedTickets[ticket._id] || 0) + 1)}>+</button>
+                                    <button onClick={() => handleChange(ticket._id, Math.max((selectedTickets[ticket._id] || 0) - 1, 0))}>-</button>
+                                  </div>
+                                </div>
                             </div>
                             ))}
                         </div>   
@@ -90,12 +116,46 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                 </div>
         </div>
         <div className="modal-summary">
-          <p>Ukupan račun: {ukupno}din</p>
-          <button className="modal-pay">Plati {ukupno}din</button>
+          <div className="racun-wrapper">                    
+            <div className="racun-container">
+              <h2 className="racun-naslov">Korpa</h2>
+              <hr className="racun-linija" />
+
+              <div className="racun-stavke">
+                <div className="racun-red ukupno">
+                  <span>Ukupan račun</span>
+                  <span>{ukupanRacun} RSD</span>
+                </div>
+
+                {karte.map((karta, index) => (
+                  (selectedTickets[karta._id] || 0) > 0 && (
+                    <div key={index} className="racun-red">
+                      <span>{karta.naziv}  x{selectedTickets[karta._id]}</span>
+                      <span>{karta.cena * selectedTickets[karta._id]}  RSD</span>
+                    </div>
+                  )
+                ))}
+              
+              </div>
+              <hr className="racun-linija" />
+              <div className="checkbox-mail">
+                <input
+                  type="checkbox"
+                  id="emailCheck"
+                  checked={posaljiNaMail}
+                  onChange={() => setPosaljiNaMail(!posaljiNaMail)}
+                />
+                <label htmlFor="emailCheck">Čekirajte ako želite da vam karta stigne na email</label>
+              </div>
+
+              <button className="plati-dugme">Plati {ukupanRacun} RSD</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 };
+
 
 export default TicketPurchaseModal;
