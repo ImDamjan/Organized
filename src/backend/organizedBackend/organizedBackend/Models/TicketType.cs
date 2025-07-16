@@ -8,7 +8,7 @@ namespace organizedBackend.Models
     {
         [BsonId]
         [BsonRepresentation(BsonType.ObjectId)]
-        public string Id { get; set; } = string.Empty;
+        public string Id { get; set; } = ObjectId.GenerateNewId().ToString();
 
         [BsonElement("naziv")]
         public string Naziv { get; set; } = "Standard";
@@ -21,7 +21,7 @@ namespace organizedBackend.Models
 
         [BsonElement("eventId")]
         [BsonRepresentation(BsonType.ObjectId)]
-        public string EventId { get; set; } = string.Empty;
+        public string EventId { get; set; } 
 
         [BsonElement("maxKolicina")]
         public int MaxKolicina { get; set; }

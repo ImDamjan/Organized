@@ -10,4 +10,6 @@ public interface IEventService
     Task<bool> UpdateAsync(string id, Event updated);
     Task<bool> DeleteAsync(string id);
     Task<List<FilteredEventDto>> GetFilteredEventsAsync(EventFiltersDto filter);
+    Task<List<MyEventDto>> GetEventsForUserByEmailAsync(string email);
+    Task<List<MyEventDto>> GetEventsByOwnerIdAsync(string ownerId);
 }

@@ -1,5 +1,6 @@
 ﻿using MongoDB.Driver;
 using organizedBackend.DTOs;
+using organizedBackend.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
@@ -91,6 +92,48 @@ public class EventService : IEventService
             Opis = e.Opis,
             DatumPocetka = e.DatumPocetka,
             Kategorije = e.Kategorije ?? new List<string>()
+        }).ToList();
+    }
+
+    public async Task<List<MyEventDto>> GetEventsForUserByEmailAsync(string email)
+    {
+        // Get userId from email
+        var db = _eventsCollection.Database;
+        var usersCollection = db.GetCollection<User>(Environment.GetEnvironmentVariable("MONGO_USERS_COLLECTION"));
+        var user = await usersCollection.Find(u => u.Email == email).FirstOrDefaultAsync();
+        if (user == null)
+            return new List<MyEventDto>();
+
+        var userId = user.Id;
+
+        // Get tickets for userId
+        var ticketsCollection = db.GetCollection<Ticket>(Environment.GetEnvironmentVariable("MONGO_TICKETS_COLLECTION"));
+        var tickets = await ticketsCollection.Find(t => t.UserId == userId).ToListAsync();
+
+        var eventIds = tickets.Select(t => t.EventId).Distinct().ToList();
+        var events = await _eventsCollection.Find(e => eventIds.Contains(e.Id)).ToListAsync();
+        var today = DateTime.UtcNow;
+
+        return events.Select(e => new MyEventDto
+        {
+            EventId = e.Id,
+            EventName = e.Name,
+            EndDate = e.DatumZavrsetka,
+            IsActive = e.DatumZavrsetka > today,
+            RegisteredCount = e.BrojPrijavljenih
+        }).ToList();
+    }
+
+    public async Task<List<MyEventDto>> GetEventsByOwnerIdAsync(string ownerId)
+    {
+        var events = await _eventsCollection.Find(e => e.OwnerId == ownerId).ToListAsync();
+        return events.Select(e => new MyEventDto
+        {
+            EventId = e.Id,
+            EventName = e.Name,
+            EndDate = e.DatumZavrsetka,
+            IsActive = e.DatumZavrsetka > DateTime.UtcNow,
+            RegisteredCount = e.BrojPrijavljenih
         }).ToList();
     }
 }

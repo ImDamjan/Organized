@@ -95,7 +95,6 @@ public class DatabaseSeeder
                 }
             },
                 Sadrzaj = [],
-                Karte = [],
                 BrojPrijavljenih = 0
             };
 

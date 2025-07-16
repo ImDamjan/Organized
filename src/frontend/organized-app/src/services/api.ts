@@ -60,6 +60,7 @@ export function getFilteredEvents({
 
   return fetchAPI(`events/filter?${params.toString()}`, "GET");
 }
+
 export async function login(email: string, lozinka: string) {
   return fetchAPI("Users/login", "POST", { email, lozinka }).then(
     (response) => {
@@ -87,11 +88,17 @@ export async function verifyLogin() {
   });
 }
 
-export async function handleEventPublish(payload: any) {
+export async function handleEventPublish(payload: FormData | object) {
   return fetchAPI(
     "events",
     "POST",
     payload,
     payload instanceof FormData ? "formdata" : "json",
   );
+}
+
+export async function getMyEvents() {
+  const response = await fetchAPI("events/my-events", "GET");
+  const data = await response.json();
+  return Array.isArray(data) ? data : [];
 }

@@ -20,6 +20,14 @@ type Karta = {
   opis: string;
 };
 
+type MyEvent = {
+  eventId: string;
+  eventName: string;
+  endDate: string;
+  isActive: boolean;
+  registeredCount: number;
+};
+
 type EventFormData = {
   naziv: string;
   organizator: string;
@@ -60,4 +68,3 @@ type StoredImage = {
   file: File;
   data_url: string;
 };
-

@@ -19,27 +19,26 @@ builder.Services.AddSwaggerGen();
 // MongoDB
 builder.Services.AddSingleton<IMongoClient>(sp =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("MongoDb") ?? "mongodb://localhost:27017";
+    // Use environment variable or fallback to .env value
+    var connectionString = Environment.GetEnvironmentVariable("MONGO_CONNECTION_STRING") 
+        ?? builder.Configuration.GetConnectionString("MongoDb") 
+        ?? "mongodb://localhost:27017";
     return new MongoClient(connectionString);
 });
 
-builder.Services.AddScoped<IUserService, UserService>();
-
-builder.Services.AddScoped<IEventService, EventService>();
-    
-builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
-
-builder.Services.AddScoped<IEmailService, EmailService>();
-
-builder.Services.AddScoped<ITicketService, TicketService>();
-
-builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
-
+// Register IMongoDatabase using the correct database name from .env
 builder.Services.AddScoped<IMongoDatabase>(sp =>
 {
     var client = sp.GetRequiredService<IMongoClient>();
-    return client.GetDatabase("YourDbName");
+    var dbName = Environment.GetEnvironmentVariable("MONGO_DATABASE_NAME") ?? "testBaza";
+    return client.GetDatabase(dbName);
 });
+
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<ITicketService, TicketService>();
 
 builder.Services.AddCors(options =>
 {
@@ -89,7 +88,6 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 });
-
 
 // Autentikacija
 builder.Services.AddAuthentication("Bearer")

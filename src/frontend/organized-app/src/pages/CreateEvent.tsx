@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import "./CreateEvent.css";
 import EventForm from "./editEventPage/EventForm";
-import SpisakSadrzaja from "./editEventPage/SpisakSadrzaja";
+import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
 import Navbar from "./editEventPage/Navbar";
 import SpisakKarata from "./editEventPage/spisakKarata";
 import { AddImageIcon } from "../../public";
@@ -12,13 +12,30 @@ import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
 import { handleEventPublish } from "../services/api";
 
+type KategorijaOption = {
+  label: string;
+  value: string;
+};
+
+type EventFormData = {
+  naziv: string;
+  organizator: string;
+  brojPosetilaca: number | "";
+  startDate: Date | null;
+  endDate: Date | null;
+  adresa: AdresaOption | null;
+  grad: string;
+  kategorije: KategorijaOption[];
+  opis: string;
+};
+
 const CreateEvent = () => {
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [isGalleryShown, setIsGalleryShown] = useState(false);
-  const [images, setImages] = useState<StoredImage[]>([]);
+  const [images, setImages] = useState<File[]>([]);
   const [raspored, setRaspored] = useState<
     { vreme: string; aktivnost: string; datum: string }[]
   >([]);
@@ -64,70 +81,70 @@ const CreateEvent = () => {
 
   const [listaKarata, setListaKarata] = useState<Karta[]>([]);
 
-  const submitEvent = async () => {
-    const formDataObj = new FormData();
+  const handlePublish = async () => {
+    const formDataToSend = new FormData();
 
-    const contentArray = Object.entries(sadrzaj).map(([category, entry]) => ({
-      category,
+    const sadrzajArray = Object.entries(sadrzaj).map(([tip, entry]) => ({
+      tip,
       color: entry.color,
-      stands: entry.lista.map((stand) => ({
-        supplier: stand.dobavljac,
-        location: stand.marker,
-        items: stand.stavke.map((item) => ({
-          itemName: item.naziv,
-          itemQuantity: item.kolicina,
+      stand: entry.lista.map((s) => ({
+        dobavljac: s.dobavljac,
+        lokacija: s.marker,
+        stavke: s.stavke.map((stavka) => ({
+          imeStavke: stavka.naziv,
+          kolicinaStavke: stavka.kolicina,
         })),
       })),
     }));
 
-    const categoryValues = formData.kategorije.map((cat) => cat.value);
+    const kategorije = formData.kategorije.map((k) => k.value);
 
-    const addressArr = formData.adresa
+    const adresa = formData.adresa
       ? [
           {
             label: formData.adresa.label,
-            coordinates: formData.adresa.position,
+            koordinateAdrese: formData.adresa.position,
           },
         ]
       : [];
 
-    const payload = {
+    const finalPayload = {
       Name: formData.naziv,
-      maxAttendees: formData.brojPosetilaca || 0,
-      address: addressArr,
-      description: formData.opis,
-      startDate: formData.startDate?.toISOString() || "",
-      endDate: formData.endDate?.toISOString() || "",
-      city: formData.grad,
-      country: "Srbija",
-      categories: categoryValues,
-      schedule: raspored,
-      tickets: listaKarata,
-      content: contentArray,
+      maxPosetilaca: formData.brojPosetilaca || 0,
+      adresa,
+      opis: formData.opis,
+      datumPocetka: formData.startDate?.toISOString() || "",
+      datumZavrsetka: formData.endDate?.toISOString() || "",
+      grad: formData.grad,
+      drzava: "Srbija",
+      kategorije,
+      raspored,
+      karte: listaKarata,
+      sadrzaj: sadrzajArray,
     };
 
-    formDataObj.append("EventData", JSON.stringify(payload));
+    formDataToSend.append("EventData", JSON.stringify(finalPayload));
 
     if (uploadedBlob) {
-      formDataObj.append("mainImage", uploadedBlob, "naslovna.jpg");
+      formDataToSend.append("image", uploadedBlob, "naslovna.jpg");
     }
 
-    images.forEach((imgFileObj, idx) => {
-      formDataObj.append(
-        `galleryImage${idx + 1}`,
-        imgFileObj.file,
-        imgFileObj.file.name,
-      );
+    images.forEach((imgObj, index) => {
+      formDataToSend.append(`image${index + 1}`, imgObj.file, imgObj.file.name);
     });
 
     try {
-      const response = await handleEventPublish(formDataObj);
-      if (!response.ok) throw new Error("Slanje neuspešno");
+      const response = await handleEventPublish(formDataToSend);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Slanje neuspešno: ${errorText}`);
+      }
 
       const result = await response.json();
-      console.log("Uspeh:", result);
-    } catch (err) {
-      console.error("Greška:", err);
+      console.log("Uspešno kreiran događaj:", result);
+    } catch (error) {
+      console.error("Greška prilikom slanja događaja:", error);
     }
   };
 
@@ -185,7 +202,7 @@ const CreateEvent = () => {
       <div className="createPageWrapper">
         <div className="headingWrapper">
           <h1 id="eventPageHeading">Kreiraj događaj</h1>
-          <button onClick={submitEvent}>Publish</button>
+          <button onClick={handlePublish}>Publish</button>
         </div>
         <div className="create-event-container">
           <div className="event-form">
