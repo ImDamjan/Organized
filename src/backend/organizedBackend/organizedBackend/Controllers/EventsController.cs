@@ -3,6 +3,7 @@ using organizedBackend.DTOs;
 using organizedBackend.Models;
 using organizedBackend.Interfaces;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 
 [ApiController]
 [Route("/[controller]")]
@@ -10,11 +11,13 @@ public class EventsController : ControllerBase
 {
     private readonly IEventService _eventService;
     private readonly ITicketTypeService _ticketTypeService;
+    private readonly IUserService _userService;
 
-    public EventsController(IEventService eventService, ITicketTypeService ticketTypeService)
+    public EventsController(IEventService eventService, ITicketTypeService ticketTypeService, IUserService userService)
     {
         _eventService = eventService;
         _ticketTypeService = ticketTypeService;
+        _userService = userService;
     }
 
     [HttpGet]
@@ -32,10 +35,12 @@ public class EventsController : ControllerBase
         return Ok(ev);
     }
 
+    [Authorize]
     [HttpPost]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Create([FromForm] EventFormDataDto form)
     {
+
         if (form.Image == null || string.IsNullOrEmpty(form.EventData))
             return BadRequest("Image and event data are required.");
 
@@ -86,6 +91,19 @@ public class EventsController : ControllerBase
         }
 
         ev.Image = Path.Combine("eventImages", uniqueFileName).Replace("\\", "/");
+
+        // Extract email from JWT
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized("Email not found in token.");
+
+        // Find user by email and set OwnerId
+        var users = await _userService.GetAllUsersAsync();
+        var owner = users.FirstOrDefault(u => u.Email == email);
+        if (owner == null || string.IsNullOrEmpty(owner.Id))
+            return Unauthorized("User not found or invalid user ID.");
+
+        ev.OwnerId = owner.Id;
 
         // Save up to 4 gallery images
         var galleryImages = new List<IFormFile?> { form.Image1, form.Image2, form.Image3, form.Image4 };
@@ -143,7 +161,7 @@ public class EventsController : ControllerBase
     [HttpGet("filter")]
     public async Task<ActionResult<List<FilteredEventDto>>> GetFiltered(
         [FromQuery(Name = "categories")] string? categories,
-        [FromQuery] string? city,
+        [FromQuery(Name = "cities")] string? cities,
         [FromQuery] DateTime? date,
         [FromQuery] string? searchValue,
         [FromQuery] int pageNumber = 1,
@@ -153,10 +171,14 @@ public class EventsController : ControllerBase
             ? new List<string>()
             : categories.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToList();
 
+        var citiesList = string.IsNullOrWhiteSpace(cities)
+            ? new List<string>()
+            : cities.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToList();
+
         var filter = new EventFiltersDto
         {
             Categories = categoriesList,
-            City = city ?? string.Empty,
+            Cities = citiesList,
             Date = date ?? default,
             SearchValue = searchValue ?? string.Empty,
             PageNumber = pageNumber,
@@ -165,5 +187,31 @@ public class EventsController : ControllerBase
 
         var filteredEvents = await _eventService.GetFilteredEventsAsync(filter);
         return Ok(filteredEvents);
+    }
+
+    [Authorize]
+    [HttpGet("my-events")]
+    public async Task<IActionResult> GetMyEvents()
+    {
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized();
+
+        // Use GetAllUsersAsync to find the user by email
+        var users = await _userService.GetAllUsersAsync();
+        var user = users.FirstOrDefault(u => u.Email == email);
+        if (user == null)
+            return Unauthorized();
+
+        // Organizer: return events they created
+        if (!user.IsPosetilac)
+        {
+            var organizerEvents = await _eventService.GetEventsByOwnerIdAsync(user.Id!);
+            return Ok(organizerEvents);
+        }
+
+        // Visitor: return events they registered for
+        var registeredEvents = await _eventService.GetEventsForUserByEmailAsync(email);
+        return Ok(registeredEvents);
     }
 }

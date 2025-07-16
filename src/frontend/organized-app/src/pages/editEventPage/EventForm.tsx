@@ -5,6 +5,11 @@ import MarkdownEditor from "@uiw/react-markdown-editor";
 import "./EventForm.css";
 import Select from "react-select";
 import AsyncSelect from "react-select/async";
+import {
+  debounce,
+  getEndMinTime,
+  getStartMaxTime,
+} from "../../services/utilities";
 
 const categoriesOptions = [
   { label: "Obrazovanje", value: "obrazovanje" },
@@ -18,74 +23,13 @@ const categoriesOptions = [
   { label: "Ostalo", value: "ostalo" },
 ];
 
-type EventFormProps = {
+type Props = {
   formData: EventFormData;
   updateFormField: (field: keyof EventFormData, value: any) => void;
   onAddressSelect: (selectedOption: AdresaOption | null) => void;
 };
 
-const getEndMinTime = (endDate: Date | null, startDate: Date | null) => {
-  if (!endDate || !startDate) return new Date(new Date().setHours(0, 0, 0, 0));
-  const isSameDay =
-    endDate.getFullYear() === startDate.getFullYear() &&
-    endDate.getMonth() === startDate.getMonth() &&
-    endDate.getDate() === startDate.getDate();
-
-  if (!isSameDay) {
-    return new Date(new Date().setHours(0, 0, 0, 0));
-  }
-
-  return new Date(
-    endDate.getFullYear(),
-    endDate.getMonth(),
-    endDate.getDate(),
-    startDate.getHours(),
-    startDate.getMinutes(),
-    0,
-    0,
-  );
-};
-
-const getStartMaxTime = (startDate: Date | null, endDate: Date | null) => {
-  if (!startDate || !endDate)
-    return new Date(new Date().setHours(23, 45, 0, 0));
-
-  const isSameDay =
-    startDate.getFullYear() === endDate.getFullYear() &&
-    startDate.getMonth() === endDate.getMonth() &&
-    startDate.getDate() === endDate.getDate();
-
-  if (!isSameDay) {
-    return new Date(new Date().setHours(23, 45, 0, 0));
-  }
-
-  return new Date(
-    startDate.getFullYear(),
-    startDate.getMonth(),
-    startDate.getDate(),
-    endDate.getHours(),
-    endDate.getMinutes(),
-    0,
-    0,
-  );
-};
-
-function debounce<Func extends (...args: any[]) => void>(
-  func: Func,
-  wait: number,
-): (...args: Parameters<Func>) => void {
-  let timeout: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<Func>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), wait);
-  };
-}
-
-const EventForm = ({
-  formData,
-  updateFormField,
-  onAddressSelect,
-}: EventFormProps) => {
+const EventForm = ({ formData, updateFormField, onAddressSelect }: Props) => {
   const [addressOptionsCache, setAddressOptionsCache] = useState<
     Record<string, AdresaOption[]>
   >({});

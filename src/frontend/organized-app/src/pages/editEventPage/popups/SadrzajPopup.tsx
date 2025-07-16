@@ -15,7 +15,7 @@ type Props = {
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
   sadrzaj: Record<string, any>;
   setSadrzaj: React.Dispatch<React.SetStateAction<Record<string, any>>>;
-  selectedAddressPosition: { lat: number; lng: number };
+  selectedAddressPosition: { lat: number; lng: number } | null;
   selectedSadrzajTab?: string | null;
   setSelectedSadrzajTab: React.Dispatch<React.SetStateAction<string | null>>;
 };

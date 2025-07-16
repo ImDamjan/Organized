@@ -1,33 +1,39 @@
 import { useState } from "react";
+import { useUserContext } from "../UserContext";
 import "./Login.css";
-import { useNavigate } from "react-router-dom";
+import { login } from "../services/api";
 
 type Props = {
   setShowLogin: React.Dispatch<React.SetStateAction<boolean>>;
+  onLoginSuccess?: () => void;
 };
 
-const Login = ({ setShowLogin }: Props) => {
+const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const { setRole } = useUserContext();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigate("/home");
-    if (email === "admin@admin.com" && password === "123") {
-      localStorage.setItem("token", "dummy-token");
-      alert("Uspešna prijava!");
-    } else {
+
+    try {
+      const result = await login(email, password);
+      // result.isPosetilac is expected from server
+      setRole(result.isPosetilac ? "posetilac" : "organizator");
+      onLoginSuccess?.();
+    } catch (err) {
+      console.error("Greška pri prijavi:", err);
       alert("Pogrešan email ili lozinka");
     }
   };
-
-  const navigate = useNavigate();
 
   return (
     <div
       className="login-container"
       onClick={(e) => {
-        if (e.target.classList.contains("login-container")) setShowLogin(false);
+        if ((e.target as HTMLElement).classList.contains("login-container")) {
+          setShowLogin(false);
+        }
       }}
     >
       <div className="login-box">

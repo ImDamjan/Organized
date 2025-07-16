@@ -10,6 +10,10 @@ public class Event
     [BsonRepresentation(BsonType.ObjectId)]
     public string Id { get; set; } = ObjectId.GenerateNewId().ToString();
 
+    [BsonElement("ownerId")]
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string OwnerId { get; set; } = string.Empty;
+
     [BsonElement("name")]
     public string Name { get; set; } = string.Empty;
 
@@ -49,9 +53,6 @@ public class Event
     [BsonElement("sadrzaj")]
     public List<Sadrzaj> Sadrzaj { get; set; } = [];
 
-    [BsonElement("karte")]
-    public List<TicketType> Karte { get; set; } = [];
-
     [BsonElement("brojPrijavljenih")]
     public int BrojPrijavljenih { get; set; } = 0;
 }
@@ -90,6 +91,9 @@ public class Sadrzaj
 {
     [BsonElement("tip")]
     public string Tip { get; set; } = string.Empty;
+
+    [BsonElement("color")]
+    public string Color { get; set; } = string.Empty;
 
     [BsonElement("stand")]
     public List<Stand> Stand { get; set; } = [];

@@ -33,10 +33,41 @@ public class UsersController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginDto dto)
     {
-        var token = await _userService.LoginAsync(dto);
-        if (token == null) return Unauthorized("Invalid credentials");
+        try
+        {
+            var result = await _userService.LoginAsync(dto);
+            if (result.token == null) return Unauthorized("Invalid credentials");
 
-        return Ok(new { token });
+            // Set the JWT token as a cookie
+            Response.Cookies.Append("jwt", result.token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true, // Set to true if using HTTPS
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTimeOffset.UtcNow.AddDays(1)
+            });
+
+            return Ok(new { message = "Login successful", isPosetilac = result.isPosetilac });
+        }
+        catch (Exception ex)
+        {
+            return Unauthorized(ex.Message);
+        }
+    }
+
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        // Remove the JWT cookie by setting it to expire immediately
+        Response.Cookies.Append("jwt", "", new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true, // Set to true if using HTTPS
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddDays(-1) // Expire the cookie
+        });
+
+        return Ok(new { message = "Logout successful" });
     }
 
     [Authorize(Policy ="Organizatori")]
@@ -92,7 +123,6 @@ public class UsersController : ControllerBase
         }
     }
 
-    
     [HttpGet]
     public async Task<IActionResult> GetAllUsers()
     {
@@ -107,7 +137,17 @@ public class UsersController : ControllerBase
         }
     }
 
-
-
-
+    [Authorize]
+    [HttpGet("verify-login")]
+    public IActionResult VerifyLogin()
+    {
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        var isPosetilacClaim = User.FindFirst("IsPosetilac")?.Value;
+        bool isPosetilac = false;
+        if (!string.IsNullOrEmpty(isPosetilacClaim))
+        {
+            bool.TryParse(isPosetilacClaim, out isPosetilac);
+        }
+        return Ok(new { isLoggedIn = true, email, isPosetilac });
+    }
 }

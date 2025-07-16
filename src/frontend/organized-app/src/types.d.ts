@@ -20,6 +20,14 @@ type Karta = {
   opis: string;
 };
 
+type MyEvent = {
+  eventId: string;
+  eventName: string;
+  endDate: string;
+  isActive: boolean;
+  registeredCount: number;
+};
+
 type EventFormData = {
   naziv: string;
   organizator: string;
@@ -39,7 +47,24 @@ type AdresaOption = {
   position: { lat: number; lng: number };
 };
 
-export enum SvgType {
-  lokacija = "lokacija",
-  datum = "datum",
-}
+type KategorijaOption = {
+  label: string;
+  value: string;
+};
+
+type EventFormData = {
+  naziv: string;
+  organizator: string;
+  brojPosetilaca: number | "";
+  startDate: Date | null;
+  endDate: Date | null;
+  adresa: AdresaOption | null;
+  grad: string;
+  kategorije: KategorijaOption[];
+  opis: string;
+};
+
+type StoredImage = {
+  file: File;
+  data_url: string;
+};

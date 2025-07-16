@@ -10,7 +10,7 @@ import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
-import { ObjectId } from "bson";
+import { handleEventPublish } from "../services/api";
 
 type KategorijaOption = {
   label: string;
@@ -86,6 +86,7 @@ const CreateEvent = () => {
 
     const sadrzajArray = Object.entries(sadrzaj).map(([tip, entry]) => ({
       tip,
+      color: entry.color,
       stand: entry.lista.map((s) => ({
         dobavljac: s.dobavljac,
         lokacija: s.marker,
@@ -133,19 +134,17 @@ const CreateEvent = () => {
     });
 
     try {
-      const response = await fetch("http://localhost:5081/events", {
-        method: "POST",
-        body: formDataToSend,
-      });
+      const response = await handleEventPublish(formDataToSend);
 
       if (!response.ok) {
-        throw new Error("Slanje neuspešno");
+        const errorText = await response.text();
+        throw new Error(`Slanje neuspešno: ${errorText}`);
       }
 
       const result = await response.json();
-      console.log("Uspeh:", result);
+      console.log("Uspešno kreiran događaj:", result);
     } catch (error) {
-      console.error("Greška:", error);
+      console.error("Greška prilikom slanja događaja:", error);
     }
   };
 

@@ -10,7 +10,6 @@ using System.Text;
 using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
-var cors = "_cors";
 Env.Load();
 
 builder.Services.AddControllers();
@@ -20,36 +19,36 @@ builder.Services.AddSwaggerGen();
 // MongoDB
 builder.Services.AddSingleton<IMongoClient>(sp =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("MongoDb") ?? "mongodb://localhost:27017";
+    // Use environment variable or fallback to .env value
+    var connectionString = Environment.GetEnvironmentVariable("MONGO_CONNECTION_STRING") 
+        ?? builder.Configuration.GetConnectionString("MongoDb") 
+        ?? "mongodb://localhost:27017";
     return new MongoClient(connectionString);
 });
 
-builder.Services.AddScoped<IUserService, UserService>();
-
-builder.Services.AddScoped<IEventService, EventService>();
-    
-builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
-
-builder.Services.AddScoped<IEmailService, EmailService>();
-
-builder.Services.AddScoped<ITicketService, TicketService>();
-
-builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
-
+// Register IMongoDatabase using the correct database name from .env
 builder.Services.AddScoped<IMongoDatabase>(sp =>
 {
     var client = sp.GetRequiredService<IMongoClient>();
-    return client.GetDatabase("YourDbName");
+    var dbName = Environment.GetEnvironmentVariable("MONGO_DATABASE_NAME") ?? "testBaza";
+    return client.GetDatabase(dbName);
 });
+
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<ITicketService, TicketService>();
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy(name: cors,
+    options.AddPolicy("AllowFrontend",
         policy =>
         {
-            policy.WithOrigins("http://localhost:5173") 
+            policy.WithOrigins("http://localhost:5173")
                   .AllowAnyHeader()
-                  .AllowAnyMethod();
+                  .AllowAnyMethod()
+                  .AllowCredentials();
         });
 });
 
@@ -90,12 +89,22 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-
-
 // Autentikacija
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer("Bearer", options =>
     {
+        options.Events = new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                // Read JWT from cookie if not present in Authorization header
+                if (string.IsNullOrEmpty(context.Token) && context.Request.Cookies.ContainsKey("jwt"))
+                {
+                    context.Token = context.Request.Cookies["jwt"];
+                }
+                return Task.CompletedTask;
+            }
+        };
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -118,8 +127,7 @@ using (var scope = app.Services.CreateScope())
     await ticketService.CreateIndexAsync();
 }
 
-
-app.UseCors(cors);
+app.UseCors("AllowFrontend");
 
 app.UseStaticFiles();
 

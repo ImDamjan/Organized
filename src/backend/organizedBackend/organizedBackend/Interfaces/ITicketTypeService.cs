@@ -11,7 +11,6 @@ namespace organizedBackend.Interfaces
         Task<TicketType?> GetByIdAsync(string id);
         Task<List<TicketType>> GetAllTicketTypesAsync();
 
-
     }
 }
 
