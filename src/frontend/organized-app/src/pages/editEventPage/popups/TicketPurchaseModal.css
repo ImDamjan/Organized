@@ -15,6 +15,7 @@
   padding: 24px;
   box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.3);
   font-family: Arial, sans-serif;
+  z-index: 10000;
 }
 
 .modal-title {
@@ -358,6 +359,33 @@
   border-radius: 6px;
   font-weight: bold;
   cursor: pointer;
+}
+
+.reset-cart-button {
+  background-color: transparent;
+  width: 46px !important;
+  height: 46px !important;
+  border: 2px solid #d3d3d3;
+  padding: 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-left: 10px;
+  transition: background-color 0.2s;
+  outline: none !important;
+  box-shadow: none !important;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.reset-cart-button img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.reset-cart-button:hover {
+  background-color: #f0f0f0;
 }
 
 /* Sakrij default strelice */

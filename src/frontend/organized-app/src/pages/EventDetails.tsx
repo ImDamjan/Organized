@@ -247,7 +247,7 @@ const EventDetails = () => {
                     position: "absolute",
                     top: "30px",
                     right: "10px",
-                    zIndex: 1000,
+                    zIndex: 999,
                     backgroundColor: "#ffffff73", 
                     border: "none",
                     padding: "8px 12px",

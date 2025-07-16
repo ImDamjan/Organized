@@ -38,7 +38,14 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
     if (!karta) return sum;
     return sum + (selectedTickets[karta._id] || 0) * karta.cena;
   }, 0);
-  
+
+  const handleResetCart = () => {
+    const resetValues: { [key: string]: number } = {};
+    karte.forEach((karta: any) => {
+      resetValues[karta._id] = 0;
+    });
+    setSelectedTickets(resetValues);
+  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -148,7 +155,12 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                 <label htmlFor="emailCheck">Čekirajte ako želite da vam karta stigne na email</label>
               </div>
 
-              <button className="plati-dugme">Plati {ukupanRacun} RSD</button>
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <button className="pay-button">Plati {ukupanRacun} RSD</button>
+                <button onClick={handleResetCart} className="reset-cart-button">
+                  <img src="/korpa.svg" alt="Isprazni korpu" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
