@@ -28,11 +28,50 @@ public class EventsController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<Event>> GetById(string id)
+    public async Task<ActionResult<object>> GetById(string id)
     {
         var ev = await _eventService.GetByIdAsync(id);
         if (ev == null) return NotFound();
-        return Ok(ev);
+
+        // Get owner info
+        var users = await _userService.GetAllUsersAsync();
+        var owner = users.FirstOrDefault(u => u.Id == ev.OwnerId);
+
+        var ownerObj = owner == null
+            ? null
+            : new
+            {
+                name = $"{owner.Ime} {owner.Prezime}",
+                profilePicture = owner.Profilna
+            };
+
+        // Get ticket types (karte) for this event
+        var allTicketTypes = await _ticketTypeService.GetAllTicketTypesAsync();
+        var karte = allTicketTypes.Where(tt => tt.EventId == ev.Id).ToList();
+
+        // Build response with eventImage, owner, and karte
+        var response = new
+        {
+            id = ev.Id,
+            owner = ownerObj,
+            name = ev.Name,
+            eventImage = ev.Image, // renamed from image
+            galerija = ev.Galerija,
+            maxPosetilaca = ev.MaxPosetilaca,
+            adresa = ev.Adresa,
+            opis = ev.Opis,
+            datumPocetka = ev.DatumPocetka,
+            datumZavrsetka = ev.DatumZavrsetka,
+            grad = ev.Grad,
+            drzava = ev.Drzava,
+            kategorije = ev.Kategorije,
+            raspored = ev.Raspored,
+            sadrzaj = ev.Sadrzaj,
+            brojPrijavljenih = ev.BrojPrijavljenih,
+            karte = karte
+        };
+
+        return Ok(response);
     }
 
     [Authorize]

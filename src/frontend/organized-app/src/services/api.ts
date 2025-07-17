@@ -1,4 +1,5 @@
-const mainUrl = "http://localhost:5081";
+const mainUrl = import.meta.env.VITE_API_URL;
+
 type methodType = "GET" | "POST";
 
 const fetchAPI = async (

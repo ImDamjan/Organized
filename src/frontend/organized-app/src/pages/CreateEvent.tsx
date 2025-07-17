@@ -84,18 +84,20 @@ const CreateEvent = () => {
   const handlePublish = async () => {
     const formDataToSend = new FormData();
 
-    const sadrzajArray = Object.entries(sadrzaj).map(([tip, entry]) => ({
-      tip,
-      color: entry.color,
-      stand: entry.lista.map((s) => ({
-        dobavljac: s.dobavljac,
-        lokacija: s.marker,
-        stavke: s.stavke.map((stavka) => ({
-          imeStavke: stavka.naziv,
-          kolicinaStavke: stavka.kolicina,
+    const sadrzajArray: Sadrzaj[] = Object.entries(sadrzaj).map(
+      ([tip, entry]) => ({
+        tip,
+        color: entry.color,
+        stand: entry.lista.map((s) => ({
+          dobavljac: s.dobavljac,
+          lokacija: s.marker,
+          stavke: s.stavke.map((stavka) => ({
+            imeStavke: stavka.naziv,
+            kolicinaStavke: stavka.kolicina,
+          })),
         })),
-      })),
-    }));
+      }),
+    );
 
     const kategorije = formData.kategorije.map((k) => k.value);
 
@@ -108,7 +110,7 @@ const CreateEvent = () => {
         ]
       : [];
 
-    const finalPayload = {
+    const finalPayload: Dogadjaj = {
       Name: formData.naziv,
       maxPosetilaca: formData.brojPosetilaca || 0,
       adresa,

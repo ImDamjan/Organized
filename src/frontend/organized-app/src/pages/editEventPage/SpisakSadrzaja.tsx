@@ -42,7 +42,7 @@ const SpisakSadrzaja = ({
     name: key,
   }));
 
-  const handleEnter = (e) => {
+  const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim()) {
       const newName = inputValue.trim();
       setSadrzaj((prev) => ({

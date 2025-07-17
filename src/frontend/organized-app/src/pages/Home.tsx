@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import "./Home.css";
 import { FaSearch, FaRegCalendarAlt } from "react-icons/fa";
 import Navbar from "./editEventPage/Navbar";
@@ -9,7 +10,10 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { debounce } from "../services/utilities";
 
+const url = import.meta.env.VITE_API_URL;
+
 const Home = () => {
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [searchValue, setSearchValue] = useState("");
   const [selectedCities, setSelectedCities] = useState([]);
@@ -181,11 +185,10 @@ const Home = () => {
                     className="event-card"
                     key={event.id || `${event.name}-${index}`}
                     ref={isLast ? lastEventRef : null}
+                    onClick={() => navigate(`/event/${event.id}`)}
+                    style={{ cursor: "pointer" }}
                   >
-                    <img
-                      src={`http://localhost:5081/${event.image}`}
-                      alt="Event"
-                    />
+                    <img src={`${url}/${event.image}`} alt="Event" />
                     <div className="event-info">
                       <p className="event-date">
                         <FaRegCalendarAlt className="icon" />
