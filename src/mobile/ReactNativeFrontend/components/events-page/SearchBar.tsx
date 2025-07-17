@@ -16,9 +16,7 @@ const SearchBar = ({ searchText, setSearchText, onSearch }: SearchBarProps) => {
         value={searchText}
         onChangeText={setSearchText}
       />
-      <TouchableOpacity style={styles.button} onPress={onSearch}>
-        <Text style={styles.buttonText}>Pretraži</Text>
-      </TouchableOpacity>
+      
     </View>
   );
 };

@@ -64,7 +64,7 @@ function RegisterPage() {
       IsPosetilac: form.uloga === "posetilac",
     };
 
-    const response = await fetch("http://192.168.1.9:5081/users/register", {
+    const response = await fetch("http://192.168.1.5:5081/users/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(registerDto),

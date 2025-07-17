@@ -13,11 +13,13 @@ import PasswordInput from "../components/register-page/PasswordInput";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Login">;
 
 function LoginPage() {
   const navigation = useNavigation<NavigationProp>();
+
 
   const [form, setForm] = useState({
     email: "",
@@ -35,7 +37,9 @@ function LoginPage() {
       lozinka: form.lozinka,
     };
 
-    const response = await fetch("http://192.168.1.9:5081/users/login", {
+    
+
+    const response = await fetch("http://192.168.1.5:5081/users/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(loginDto),
@@ -48,6 +52,7 @@ function LoginPage() {
     }
 
     const data = await response.json();
+await AsyncStorage.setItem("token", data.token);
     
 
     navigation.reset({
