@@ -22,7 +22,6 @@ import EventCard from "../components/events-page/EventCard";
 import FilterButton from "../components/events-page/FilterButton";
 import { Event } from "../types/EventType";
 import axios from "axios";
-import MapTest from "../components/create-event-page/MapTest";
 
 const BASE_URL = "http://192.168.1.5:5081/"; 
 
