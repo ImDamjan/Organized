@@ -12,4 +12,5 @@ public interface IEventService
     Task<List<FilteredEventDto>> GetFilteredEventsAsync(EventFiltersDto filter);
     Task<List<MyEventDto>> GetEventsForUserByEmailAsync(string email);
     Task<List<MyEventDto>> GetEventsByOwnerIdAsync(string ownerId);
+    Task<IEnumerable<string>> GetAllCitiesAsync();
 }

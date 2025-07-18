@@ -40,6 +40,8 @@ builder.Services.AddScoped<ITicketTypeService, TicketTypeService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
 
+builder.Services.AddSingleton<CityCacheService>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend",
@@ -125,6 +127,11 @@ using (var scope = app.Services.CreateScope())
 {
     var ticketService = scope.ServiceProvider.GetRequiredService<ITicketService>();
     await ticketService.CreateIndexAsync();
+
+    var eventService = scope.ServiceProvider.GetRequiredService<IEventService>();
+    var cityCache = scope.ServiceProvider.GetRequiredService<CityCacheService>();
+    var allCities = await eventService.GetAllCitiesAsync(); 
+    cityCache.LoadCities(allCities);
 }
 
 app.UseCors("AllowFrontend");

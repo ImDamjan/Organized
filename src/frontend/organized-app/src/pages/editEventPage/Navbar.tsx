@@ -4,15 +4,18 @@ import "./Navbar.css";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "../Login";
 import { verifyLogin, logout } from "../../services/api";
-
 import { useUserContext } from "../../UserContext";
 
 const Navbar = () => {
   const [showLogin, setShowLogin] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [prevScrollPos, setPrevScrollPos] = useState(0);
+  const [navbarVisible, setNavbarVisible] = useState(true);
 
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const { setRole } = useUserContext();
   const location = useLocation();
   const navigate = useNavigate();
@@ -66,11 +69,32 @@ const Navbar = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // SCROLL LOGIC using #root
+  useEffect(() => {
+    const rootEl = document.getElementById("root");
+    if (!rootEl) return;
+
+    const handleScroll = () => {
+      const currentScrollPos = rootEl.scrollTop;
+
+      if (currentScrollPos < 50 || currentScrollPos < prevScrollPos) {
+        setNavbarVisible(true); // scrolling up or at top
+      } else {
+        setNavbarVisible(false); // scrolling down
+      }
+
+      setPrevScrollPos(currentScrollPos);
+    };
+
+    rootEl.addEventListener("scroll", handleScroll);
+    return () => rootEl.removeEventListener("scroll", handleScroll);
+  }, [prevScrollPos]);
+
   return (
     <>
-      <header className="navbar">
+      <header className={`navbar ${navbarVisible ? "visible" : "hidden"}`}>
         <div className="navbar-container">
-          <div className="smallerWrapper">
+          <div className="smallerWrapper" onClick={() => navigate("/")}>
             <img
               src={OrganizedLogoWhiteSvg}
               alt="OrganizedLogo"
@@ -126,6 +150,18 @@ const Navbar = () => {
             />
           </div>
         </div>
+      )}
+
+      {showScrollToTop && (
+        <button
+          className="scroll-to-top"
+          onClick={() => {
+            const rootEl = document.getElementById("root");
+            rootEl?.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        >
+          ↑
+        </button>
       )}
     </>
   );

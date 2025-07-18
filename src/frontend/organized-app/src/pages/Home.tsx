@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import "./Home.css";
 import { FaSearch, FaRegCalendarAlt } from "react-icons/fa";
 import Navbar from "./editEventPage/Navbar";
-import { getFilteredEvents } from "../services/api";
-import { categories, cities } from "../data/filterData";
+import { getFilteredEvents, getCitiesFilter } from "../services/api";
+import { categories } from "../data/filterData";
 import Select from "react-select";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -16,106 +16,165 @@ const Home = () => {
   const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [searchValue, setSearchValue] = useState("");
+  const [availableCities, setAvailableCities] = useState([]);
   const [selectedCities, setSelectedCities] = useState([]);
-  const [category, setCategory] = useState<{ label: string; value: string }[]>(
-    [],
-  );
-  const [date, setDate] = useState<string>("");
+  const [category, setCategory] = useState([]);
+  const [datumOd, setDatumOd] = useState(null);
+  const [datumDo, setDatumDo] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize] = useState(3);
   const [hasMore, setHasMore] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
-  const observer = useRef<IntersectionObserver | null>(null);
+  const latestRequestId = useRef(0);
+  const observer = useRef(null);
+
+  const fetchEvents = useCallback(
+    (page, filters, reset = false) => {
+      setIsLoading(true);
+      latestRequestId.current += 1;
+      const currentRequestId = latestRequestId.current;
+
+      const adjustedDatumDo = filters.datumDo
+        ? new Date(
+            filters.datumDo.getFullYear(),
+            filters.datumDo.getMonth(),
+            filters.datumDo.getDate() + 1,
+          )
+        : undefined;
+
+      const params = {
+        searchValue: filters.searchValue,
+        cities:
+          filters.selectedCities.length > 0
+            ? filters.selectedCities.map((c) => c.value)
+            : [],
+        categories:
+          filters.category.length > 0
+            ? filters.category.map((c) => c.value)
+            : [],
+        datumOd: filters.datumOd ? new Date(filters.datumOd) : undefined,
+        datumDo: adjustedDatumDo,
+        pageNumber: page,
+        pageSize,
+      };
+
+      getFilteredEvents(params)
+        .then((res) => res.json())
+        .then((data) => {
+          if (currentRequestId !== latestRequestId.current) return;
+
+          const newEvents = Array.isArray(data) ? data : data.events || [];
+          if (reset) {
+            setEvents(newEvents);
+          } else {
+            setEvents((prev) => {
+              const existingIds = new Set(prev.map((e) => e.id));
+              const uniqueNewEvents = newEvents.filter(
+                (e) => !existingIds.has(e.id),
+              );
+              return [...prev, ...uniqueNewEvents];
+            });
+          }
+          setHasMore(newEvents.length === pageSize);
+          setIsLoading(false);
+        })
+        .catch((err) => {
+          if (currentRequestId !== latestRequestId.current) return;
+          console.error("Failed to fetch events:", err);
+          setIsLoading(false);
+        });
+    },
+    [pageSize],
+  );
+
+  const debouncedFetch = useRef(
+    debounce((filters) => {
+      setPageNumber(1);
+      setHasMore(true);
+      fetchEvents(1, filters, true);
+    }, 300),
+  ).current;
+
+  useEffect(() => {
+    const filters = {
+      searchValue,
+      selectedCities,
+      category,
+      datumOd,
+      datumDo,
+    };
+    debouncedFetch(filters);
+  }, [searchValue, selectedCities, category, datumOd, datumDo, debouncedFetch]);
 
   const lastEventRef = useCallback(
-    (node: HTMLElement | null) => {
+    (node) => {
       if (isLoading) return;
       if (observer.current) observer.current.disconnect();
 
       observer.current = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting && hasMore) {
-          setPageNumber((prev) => prev + 1);
+          const filters = {
+            searchValue,
+            selectedCities,
+            category,
+            datumOd,
+            datumDo,
+          };
+          const nextPage = pageNumber + 1;
+          setPageNumber(nextPage);
+          fetchEvents(nextPage, filters, false);
         }
       });
 
       if (node) observer.current.observe(node);
     },
-    [isLoading, hasMore],
+    [
+      isLoading,
+      hasMore,
+      pageNumber,
+      searchValue,
+      selectedCities,
+      category,
+      datumOd,
+      datumDo,
+      fetchEvents,
+    ],
   );
+
+  useEffect(() => {
+    getCitiesFilter()
+      .then((data) => data.json())
+      .then((cities) => setAvailableCities(cities));
+
+    const root = document.getElementById("root");
+    if (!root) return;
+
+    const handleScroll = () => {
+      setShowScrollTop(root.scrollTop > 300);
+    };
+
+    root.addEventListener("scroll", handleScroll);
+    return () => root.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const root = document.getElementById("root");
+    if (root) {
+      root.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const categoryOptions = categories.map((cat) => ({
     label: cat,
     value: cat.toLowerCase().replace(/\s+/g, "_"),
   }));
 
-  const cityOptions = cities.map((city) => ({
+  const cityOptions = availableCities.map((city) => ({
     label: city,
     value: city.replace(/\s+/g, "_"),
   }));
-
-  const fetchEvents = (
-    reset = false,
-    page = pageNumber,
-    filters = {
-      searchValue,
-      selectedCities,
-      category,
-      date,
-    },
-  ) => {
-    setIsLoading(true);
-    const params = {
-      searchValue: filters.searchValue,
-      cities:
-        filters.selectedCities.length > 0
-          ? filters.selectedCities.map((c: any) => c.value)
-          : [],
-      categories:
-        filters.category.length > 0
-          ? filters.category.map((c: any) => c.value)
-          : [],
-      date: filters.date ? new Date(filters.date) : undefined,
-      pageNumber: page,
-      pageSize,
-    };
-
-    getFilteredEvents(params)
-      .then((res) => res.json())
-      .then((data) => {
-        const newEvents = Array.isArray(data) ? data : data.events || [];
-        setEvents((prev) => (reset ? newEvents : [...prev, ...newEvents]));
-        setHasMore(newEvents.length === pageSize);
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to fetch events:", err);
-        setIsLoading(false);
-      });
-  };
-
-  const debouncedFetch = useRef(
-    debounce((filters) => fetchEvents(true, 1, filters), 300),
-  ).current;
-
-  useEffect(() => {
-    const filters = { searchValue, selectedCities, category, date };
-    setEvents([]);
-    setPageNumber(1);
-    setHasMore(true);
-    debouncedFetch(filters);
-  }, [searchValue, selectedCities, category, date]);
-
-  useEffect(() => {
-    if (pageNumber !== 1) {
-      fetchEvents(false, pageNumber, {
-        searchValue,
-        selectedCities,
-        category,
-        date,
-      });
-    }
-  }, [pageNumber]);
 
   return (
     <div className="home-wrapper">
@@ -139,9 +198,7 @@ const Home = () => {
 
             <div className="filters-wrapper">
               <Select
-                styles={{
-                  control: (base) => ({ ...base, height: "100%" }),
-                }}
+                styles={{ control: (base) => ({ ...base, height: "100%" }) }}
                 options={categoryOptions}
                 value={category}
                 isSearchable={false}
@@ -153,9 +210,7 @@ const Home = () => {
               />
 
               <Select
-                styles={{
-                  control: (base) => ({ ...base, height: "100%" }),
-                }}
+                styles={{ control: (base) => ({ ...base, height: "100%" }) }}
                 options={cityOptions}
                 value={selectedCities}
                 isSearchable={false}
@@ -167,13 +222,21 @@ const Home = () => {
               />
 
               <DatePicker
-                selected={date ? new Date(date) : null}
-                onChange={(d: Date | null) =>
-                  setDate(d ? d.toISOString().split("T")[0] : "")
-                }
+                selected={datumOd}
+                onChange={(date) => setDatumOd(date)}
                 dateFormat="yyyy-MM-dd"
-                placeholderText="Izaberite datum"
+                placeholderText="Datum od"
                 className="filter-date"
+                isClearable
+              />
+
+              <DatePicker
+                selected={datumDo}
+                onChange={(date) => setDatumDo(date)}
+                dateFormat="yyyy-MM-dd"
+                placeholderText="Datum do"
+                className="filter-date"
+                isClearable
               />
             </div>
 
@@ -210,11 +273,11 @@ const Home = () => {
                       </p>
                       <p className="event-description">
                         {event.opis.length > 100
-                          ? event.opis.slice(0, 100) + "..."
+                          ? `${event.opis.slice(0, 100)}...`
                           : event.opis}
                       </p>
                       <div>
-                        {event.kategorije?.map((k: string, i: number) => (
+                        {event.kategorije?.map((k, i) => (
                           <span key={i} className="category-button">
                             {k}
                           </span>
@@ -230,6 +293,12 @@ const Home = () => {
           </div>
         </div>
       </div>
+
+      {showScrollTop && (
+        <button className="scroll-to-top" onClick={scrollToTop}>
+          ↑
+        </button>
+      )}
     </div>
   );
 };

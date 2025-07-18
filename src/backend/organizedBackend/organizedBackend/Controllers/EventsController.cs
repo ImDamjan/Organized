@@ -2,6 +2,7 @@
 using organizedBackend.DTOs;
 using organizedBackend.Models;
 using organizedBackend.Interfaces;
+using organizedBackend.Services;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 
@@ -12,12 +13,14 @@ public class EventsController : ControllerBase
     private readonly IEventService _eventService;
     private readonly ITicketTypeService _ticketTypeService;
     private readonly IUserService _userService;
+    private readonly CityCacheService _cityCacheService;
 
-    public EventsController(IEventService eventService, ITicketTypeService ticketTypeService, IUserService userService)
+    public EventsController(IEventService eventService, ITicketTypeService ticketTypeService, IUserService userService, CityCacheService cityCacheService)
     {
         _eventService = eventService;
         _ticketTypeService = ticketTypeService;
         _userService = userService;
+        _cityCacheService = cityCacheService;
     }
 
     [HttpGet]
@@ -201,7 +204,8 @@ public class EventsController : ControllerBase
     public async Task<ActionResult<List<FilteredEventDto>>> GetFiltered(
         [FromQuery(Name = "categories")] string? categories,
         [FromQuery(Name = "cities")] string? cities,
-        [FromQuery] DateTime? date,
+        [FromQuery(Name = "datumOd")] DateTime? datumOd,
+        [FromQuery(Name = "datumDo")] DateTime? datumDo,
         [FromQuery] string? searchValue,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10)
@@ -218,7 +222,8 @@ public class EventsController : ControllerBase
         {
             Categories = categoriesList,
             Cities = citiesList,
-            Date = date ?? default,
+            DatumOd = datumOd,
+            DatumDo = datumDo,
             SearchValue = searchValue ?? string.Empty,
             PageNumber = pageNumber,
             PageSize = pageSize
@@ -252,5 +257,12 @@ public class EventsController : ControllerBase
         // Visitor: return events they registered for
         var registeredEvents = await _eventService.GetEventsForUserByEmailAsync(email);
         return Ok(registeredEvents);
+    }
+
+    [HttpGet("cities")]
+    public IActionResult GetAllCities()
+    {
+        var cities = _cityCacheService.Cities;
+        return Ok(cities);
     }
 }
