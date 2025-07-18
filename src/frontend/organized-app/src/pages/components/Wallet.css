@@ -7,7 +7,7 @@
   flex-direction: column;
   gap: 13px; /* 16px - 20% = 13px */
   margin: 0 auto; /* Centriranje */
-  margin-top: -8px; /* Podigni gore za nijansu */
+  margin-top: 20px;
 }
 
 .wallet-header {
@@ -19,9 +19,9 @@
 }
 
 .wallet-title {
-  font-size: 15px; /* 19px - 20% = 15px */
-  font-weight: 600;
-  color: #333;
+  font-size: 18px; /* 19px - 20% = 15px */
+  font-family: Arial, sans-serif;
+  font-weight: bold;
 }
 
 .wallet-icon {
