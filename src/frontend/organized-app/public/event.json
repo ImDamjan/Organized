@@ -103,6 +103,7 @@
       "color": "#FFB74D",
       "stand": [
         {
+          "standName": "Pekara Jevtic",
           "dobavljac": "hrana",
           "lokacija": {
             "lat": 43.5379011,
@@ -156,6 +157,7 @@
           ]
         },
         {
+          "standName": "Mljacko",
           "dobavljac": "hrana2",
           "lokacija": {
             "lat": 47.547901,
@@ -177,13 +179,24 @@
     {
       "tip": "Piće",
       "color": "#4FC3F7",
-      "stand": []
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5279011,
+            "lng": 21.7540051
+        },
+        "stavke":[]
+      }
+      ]
     },
     {
       "tip": "Smeštaj",
       "color": "#81C784",
       "stand": [
         {
+          "standName": "Lux apartmani",
           "dobavljac": "as",
           "lokacija": {
             "lat": 45.54825261602426,
@@ -200,6 +213,232 @@
             }
           ]
         }
+      ]
+    },
+    {
+      "tip": "Piaće",
+      "color": "#4FC3A7",
+      "stand": [
+      {
+        "standName": "dgfhptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.1279011,
+            "lng": 21.8540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pisće",
+      "color": "#aFa3F7",
+      "stand": [
+      {
+        "standName": "Triptihhgdffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5979011,
+            "lng": 21.9540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćwe",
+      "color": "#4Fa3F7",
+      "stand": [
+      {
+        "standName": "Trdghftih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.9279011,
+            "lng": 21.7940051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćed",
+      "color": "#4FA3F7",
+      "stand": [
+      {
+        "standName": "Triptigdfhaffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5479011,
+            "lng": 21.4540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćef",
+      "color": "#4FC3Fa",
+      "stand": [
+      {
+        "standName": "Triptfgdih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.8279011,
+            "lng": 21.7540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćge",
+      "color": "#4FC3FD",
+      "stand": [
+      {
+        "standName": "Trife",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5879011,
+            "lng": 21.8540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćhe",
+      "color": "#4FF7F7",
+      "stand": [
+      {
+        "standName": "h caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5879011,
+            "lng": 21.7740051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćje",
+      "color": "#4FF1D7",
+      "stand": [
+      {
+        "standName": "ptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5779011,
+            "lng": 21.7540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćke",
+      "color": "#46C3F7",
+      "stand": [
+      {
+        "standName": "Triptiffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5779011,
+            "lng": 21.7740051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+
+    {
+      "tip": "Pćle",
+      "color": "#4F63F7",
+      "stand": [
+      {
+        "standName": "Triptih cfe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5679011,
+            "lng": 21.7640051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćqe",
+      "color": "#4F13C7",
+      "stand": [
+      {
+        "standName": "Trh caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.1579011,
+            "lng": 21.4540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćee",
+      "color": "#4Fa3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5279011,
+            "lng": 21.7540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pirće",
+      "color": "#4FC3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5779011,
+            "lng": 21.7740051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pitće",
+      "color": "#4FC3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5279011,
+            "lng": 21.7240051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pićye",
+      "color": "#4FC3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.1279011,
+            "lng": 21.7640051
+        },
+        "stavke":[]
+      }
       ]
     }
   ],

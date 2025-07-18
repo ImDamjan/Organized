@@ -33,6 +33,7 @@ const MapFlyTo = ({ lat, lng }: MapFlyToProps) => {
 const EventDetails = () => {
   const { id } = useParams();
   const [event, setEvent] = useState<any>(null);
+  const [showLegenda, setShowLegenda] = useState(false);
 
   useEffect(() => {
     fetch("/event.json")
@@ -64,6 +65,7 @@ const EventDetails = () => {
   const [flyToLocation, setFlyToLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { BaseLayer } = LayersControl;
 
+
   const customIcon = L.icon({
     iconUrl: markerIconPng,
     iconSize: [25, 41],
@@ -90,6 +92,19 @@ const EventDetails = () => {
     }
   };
   if (!event) return <div>Učitavanje...</div>;
+
+  function getUniqueTypes(sadrzaj: any[]) {
+    const unique: any[] = [];
+    const seen = new Set();
+    for (const item of sadrzaj) {
+      if (!seen.has(item.tip)) {
+        unique.push(item);
+        seen.add(item.tip);
+      }
+    }
+    return unique;
+  }
+
   return (
     <>
       <Navbar />
@@ -159,22 +174,58 @@ const EventDetails = () => {
               </div>        
             <div className="sections">
               <div className="sadrzaj">
-                <h3>Sadržaj</h3>
+                
+                 <div className="sadrzaj-header">
+                  <span className="sadrzaj-title">Sadržaj</span>
+                    <span
+                      className="legend-question"
+                      onMouseEnter={() => setShowLegenda(true)}
+                      onMouseLeave={() => setShowLegenda(false)}
+                    >
+                      <img src="/upitnik.svg" alt="Legenda" className="legend-info-svg" />
+                      {showLegenda && (
+                        <div className="legend-popup">
+                          <div className="legenda-title">Legenda</div>
+                          <div className="legend-list">
+                            {getUniqueTypes(event.sadrzaj).map((item, i) => (
+                              <div key={i} className="legend-item">
+                                <span
+                                  className="icon-bg"
+                                  style={{ backgroundColor: item.color || "#fffaf5" }}
+                                >
+                                  <img
+                                    src={getIconForTip(item.tip)}
+                                    alt={item.tip}
+                                    className="sadrzaj-icon"
+                                  />
+                                </span>
+                                <span style={{ margin: "0 8px", color: "#b7671b" }}>–</span>
+                                <span className="legend-tip">{item.tip}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                  </span>
+                </div>
                 <div className="grid">
-                  {event.sadrzaj.map((item, i) => {
-                    if (item.stand.length === 0) {
-                      return (
-                        <div key={`no-stand-${i}`} className="item">
+                  {event.sadrzaj.map((item, i) =>
+                    item.stand.length === 0 ? (
+                      <div key={`no-stand-${i}`} className="item">
+                        <span
+                          className="icon-bg"
+                          style={{ backgroundColor: item.color || "#fffaf5" }}
+                        >
                           <img
                             src={getIconForTip(item.tip)}
                             alt={item.tip}
                             className="sadrzaj-icon"
                           />
-                          <span>{item.tip}</span>
-                        </div>
-                      );
-                    } else {
-                      return item.stand.map((dobavljac, j) => (
+                        </span>
+                        <span>{item.tip}</span>
+                      </div>
+                    ) : (
+                      item.stand.map((stand, j) => (
                         <div
                           key={`${i}-${j}`}
                           className="item"
@@ -182,40 +233,49 @@ const EventDetails = () => {
                           onMouseLeave={() => setHoverovaniTip(null)}
                           onClick={() => {
                             setFlyToLocation({
-                              lat: dobavljac.lokacija.lat,
-                              lng: dobavljac.lokacija.lng
+                              lat: stand.lokacija.lat,
+                              lng: stand.lokacija.lng
                             });
                           }}
                           style={{ position: "relative", cursor: "pointer" }}
                         >
-                          <img
-                            src={getIconForTip(item.tip)}
-                            alt={item.tip}
-                            className="sadrzaj-icon"
-                          />
-                          <span>{item.tip}</span>
-
+                          <span
+                            className="icon-bg"
+                            style={{ backgroundColor: item.color || "#fffaf5" }}
+                          >
+                            <img
+                              src={getIconForTip(item.tip)}
+                              alt={item.tip}
+                              className="sadrzaj-icon"
+                            />
+                          </span>
+                          <span>{stand.standName}</span>
                           {hoverovaniTip === `${item.tip}-${j}` && (
                             <div className="popup">
                               <div className="dobavljac-ime">
-                                Dobavljač: <b>{dobavljac.dobavljac}</b>
+                                Dobavljač: <b>{stand.dobavljac}</b>
                               </div>
                               <div className="stavke-lista">
-                                {dobavljac.stavke.map((stavka, k) => (
-                                  <div key={k}>
-                                    • {stavka.imeStavke} ({stavka.kolicinaStavke})
-                                  </div>
-                                ))}
+                                {stand.stavke && stand.stavke.length > 0 ? (
+                                  stand.stavke.map((stavka, k) => (
+                                    <div key={k}>
+                                      • {stavka.imeStavke} ({stavka.kolicinaStavke})
+                                    </div>
+                                  ))
+                                ) : (
+                                  <div>Nema stavki na ovom štandu.</div>
+                                )}
                               </div>
                             </div>
                           )}
                         </div>
-                      ));
-                    }
-                  })}
+                      ))
+                    )
+                  )}
                 </div>
               </div>
             </div>
+
           </div>
 
           <div className="desna-strana">
@@ -368,6 +428,7 @@ const EventDetails = () => {
           </div>
         </div>
       </div>
+      
     </>
     
   );

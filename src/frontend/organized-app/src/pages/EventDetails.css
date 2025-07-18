@@ -111,6 +111,8 @@
 
 .sadrzaj {
   flex: 1;
+  max-width: 670px;
+
 }
 
 
@@ -125,6 +127,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  overflow-y: hidden;
+  max-height: 270px;
+  min-height: 180px;
+}
+
+.grid:hover {
+  overflow-y: auto;
 }
 
 
@@ -191,11 +200,11 @@
 }
 
 .raspored-lista {
-  max-height: 204px;
+  max-height: 245px;
   overflow-y: auto;
   margin-top: 10px;
   padding-right: 5px;
-  min-height: 204px;
+  min-height: 245px;
 }
 
 .raspored-lista ul {
@@ -228,13 +237,18 @@
 }
 
 .grid .item {
+  display: flex;
+  align-items: center;
   background-color: #fffaf5;
   color: #b7671b;
   border: 1px solid #b7671b;
   border-radius: 8px;
-  padding: 6px 16px;
+  padding: 4px 10px;    /* Malo manji box */
   font-weight: 500;
+  font-size: 15px;
+  min-width: 90px;
   transition: background-color 0.3s;
+  gap: 6px;
 }
 
 .grid .item:hover {
@@ -356,6 +370,7 @@ h1 {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   z-index: 10;
 }
+
 .stavke-lista {
   max-height: 123px;
   overflow-y: auto;
@@ -393,8 +408,8 @@ h1 {
 }
 
 .sadrzaj-icon {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   margin-right: 6px;
   vertical-align: middle;
 }
@@ -458,4 +473,94 @@ body, html {
 
 .description-wraper::-webkit-scrollbar-track {
   background: transparent;
+}
+
+.icon-bg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 100%;
+  margin-right: 3px;
+  padding-left: 5px;
+}
+
+.grid .item span:last-child {
+  display: flex;
+  align-items: center;
+  height: 16px;     /* Isto kao ikonica */
+}
+
+
+
+.sadrzaj-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+}
+
+.legend-icon-wrap {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.legend-info-svg {
+  width: 32px;
+  height: 32px;
+  margin-top: 2px;
+
+}
+
+.legend-popup {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  background: #fffaf5;
+  border: 1px solid #e4be9e;
+  box-shadow: 0 2px 8px #b7671b22;
+  border-radius: 8px;
+  padding: 10px 14px;
+  z-index: 50;
+  max-height: unset;
+  overflow-y: visible;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+}
+
+
+.legend-tip {
+  color: #b7671b;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.legend-list {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px 15px; /* razmak između redova i kolona */
+}
+
+.sadrzaj-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.legenda-title {
+  text-align: center;
+  font-weight: bold;
+  font-size: 1.1rem;
+  margin-bottom: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  /* Po želji još stilova */
 }
