@@ -171,6 +171,10 @@
   gap: 16px;
   margin-bottom: 4px;
   justify-content: center;
+  margin-left: 30px;
+  flex-wrap: nowrap;
+  white-space: nowrap; 
+  
 }
 
 .modal-date {
@@ -181,6 +185,7 @@
   align-items: center;
   gap: 8px;
   justify-content: center;
+  margin-left: 30px !important;
 }
 
 .calendar-icn {
@@ -352,7 +357,7 @@
 
 .plati-dugme {
   width: 100%;
-  background-color: #D47531;
+  background-color: #b7671b;
   color: white;
   padding: 10px;
   border: none;
@@ -387,6 +392,85 @@
 .reset-cart-button:hover {
   background-color: #f0f0f0;
 }
+
+.ticket-row-content {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ticket-name-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ticket-tooltip {
+  position: absolute;
+  margin-top: 5px;
+  top: 100%;
+  left: 0;
+  background-color: #bd8b5c;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-shadow: 0px 4px 12px rgba(0,0,0,0.1);
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 999;
+}
+
+.ticket-name-container:hover .ticket-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.cart-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: bold;
+  margin-bottom: 10px;
+  gap: 8px; /* razmak između teksta i slike */
+}
+
+.basket-icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+}
+
+.clickable-row {
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.clickable-row:hover {
+  background-color: #ecd5c1; /* Malo tamnija nijansa */
+}
+
+.expanded-row {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ticket-description {
+  margin-top: 8px;
+  background-color: #fff5ef;
+  color: #5a3b2e;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  width: 100%;
+}
+
+
+
 
 /* Sakrij default strelice */
 input[type=number]::-webkit-inner-spin-button, 

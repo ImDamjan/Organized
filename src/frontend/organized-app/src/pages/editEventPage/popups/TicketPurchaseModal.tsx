@@ -33,6 +33,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
     });
   };
   const [posaljiNaMail, setPosaljiNaMail] = useState(false);
+  const [openedDescriptions, setOpenedDescriptions] = useState<{ [key: string]: boolean }>({});
 
   const ukupanRacun = karte.reduce((sum, karta) => {
     if (!karta) return sum;
@@ -46,6 +47,14 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
     });
     setSelectedTickets(resetValues);
   };
+
+  const toggleDescription = (ticketId: string) => {
+    setOpenedDescriptions(prev => ({
+      ...prev,
+      [ticketId]: !prev[ticketId]
+    }));
+  };
+
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -79,45 +88,68 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                 <h3>Izaberi kartu</h3>
                     <div className="ticket-list-wrapper">
                         <div className='ticket-list'>
-                            {karte.map((ticket: any) => (
-                            <div key={ticket._id} className="ticket-row">
-                                <div className="ticket-name-group">
-                                    <img src="/kartaSvg.svg" alt="Ikonica karte" className="ticket-icon" />
-                                    <span className="ticket-name">{ticket.naziv}</span>
-                                </div>
-                                <div className="ticket-price">{ticket.cena} RSD</div>
-                                <div className="kolicina-container">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={selectedTickets[ticket._id] === undefined ? "0" : selectedTickets[ticket._id]}
-                                    onFocus={(e) => {
-                                      if (selectedTickets[ticket._id] === undefined || selectedTickets[ticket._id] === 0) {
-                                        e.target.select(); // Označi nulu da odmah nestane kad korisnik krene da kuca
-                                      }
-                                    }}
-                                    onChange={(e) => {
-                                      const value = e.target.value;
-                                      if (value === "") {
-                                        handleChange(ticket._id, undefined);
-                                      } else {
-                                        handleChange(ticket._id, parseInt(value));
-                                      }
-                                    }}
-                                    onBlur={() => {
-                                      if (selectedTickets[ticket._id] === undefined) {
-                                        handleChange(ticket._id, 0);
-                                      }
-                                    }}
-                                    className="kolicina-input"
-                                  />
-                                  <div className="plus-minus">
-                                    <button onClick={() => handleChange(ticket._id, (selectedTickets[ticket._id] || 0) + 1)}>+</button>
-                                    <button onClick={() => handleChange(ticket._id, Math.max((selectedTickets[ticket._id] || 0) - 1, 0))}>-</button>
+                            {karte.map((ticket: any) => {
+                              const isOpened = openedDescriptions[ticket._id] || false;
+                              const hasOpis = ticket.opis && ticket.opis.trim() !== "";
+
+                              return (
+                                <div 
+                                  key={ticket._id} 
+                                  className={`ticket-row ${hasOpis ? "clickable-row" : ""} ${isOpened ? "expanded-row" : ""}`}
+                                  onClick={() => {
+                                    if (hasOpis) toggleDescription(ticket._id);
+                                  }}
+                                >
+                                  <div className="ticket-row-content">
+                                    <div className="ticket-name-group">
+                                      <div className="ticket-name-container">
+                                        <img src="/kartaSvg.svg" alt="Ikonica" className="ticket-icon" />
+                                        <span>{ticket.naziv}</span>
+                                      </div>
+                                    </div>
+
+                                    <div className="ticket-price">{ticket.cena} RSD</div>
+
+                                    <div className="kolicina-container" onClick={e => e.stopPropagation()}>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={selectedTickets[ticket._id] === undefined ? "0" : selectedTickets[ticket._id]}
+                                        onFocus={(e) => {
+                                          if (selectedTickets[ticket._id] === undefined || selectedTickets[ticket._id] === 0) {
+                                            e.target.select();
+                                          }
+                                        }}
+                                        onChange={(e) => {
+                                          const value = e.target.value;
+                                          if (value === "") {
+                                            handleChange(ticket._id, undefined);
+                                          } else {
+                                            handleChange(ticket._id, parseInt(value));
+                                          }
+                                        }}
+                                        onBlur={() => {
+                                          if (selectedTickets[ticket._id] === undefined) {
+                                            handleChange(ticket._id, 0);
+                                          }
+                                        }}
+                                        className="kolicina-input"
+                                      />
+                                      <div className="plus-minus">
+                                        <button onClick={() => handleChange(ticket._id, (selectedTickets[ticket._id] || 0) + 1)}>+</button>
+                                        <button onClick={() => handleChange(ticket._id, Math.max((selectedTickets[ticket._id] || 0) - 1, 0))}>-</button>
+                                      </div>
+                                    </div>
                                   </div>
+                                  {isOpened && (
+                                    <div className="ticket-description">
+                                      {ticket.opis}
+                                    </div>
+                                  )}
                                 </div>
-                            </div>
-                            ))}
+                              );
+                            })}
+
                         </div>   
                     </div>
                 </div>
@@ -125,7 +157,10 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
         <div className="modal-summary">
           <div className="racun-wrapper">                    
             <div className="racun-container">
-              <h2 className="racun-naslov">Korpa</h2>
+              <div className="cart-title">
+                Korpa
+                <img src="/basket.svg" alt="Korpa" className="basket-icon" />
+              </div>
               <hr className="racun-linija" />
 
               <div className="racun-stavke">

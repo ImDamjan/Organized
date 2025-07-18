@@ -133,29 +133,30 @@ const EventDetails = () => {
                   )}
                 </div>
               </div>
-              <div className="description">
-                <ReactMarkdown>{event.opis}</ReactMarkdown>
-              </div>
             </div>
+                <div className="description-wraper">
+                  <div className="kategorije">
+                    {event.kategorije.map((kategorija, index) => (
+                      <span key={index} className="kategorija-tag">
+                        {formatirajKategoriju(kategorija)}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="description">
+                    <ReactMarkdown>{event.opis}</ReactMarkdown>
+                  </div>
 
-            <div className="kategorije">
-              {event.kategorije.map((kategorija, index) => (
-                <span key={index} className="kategorija-tag">
-                  {formatirajKategoriju(kategorija)}
-                </span>
-              ))}
-            </div>
-
-            <div className="tags">
-              <div className="organizer">
-                <img
-                  src={event.profilnaSlika}
-                  alt="Organizator"
-                  className="organizer-image"
-                />
-                <h3>{event.organizator}</h3>
-              </div>
-            </div>
+                <div className="tags">
+                  <div className="organizer">
+                    <img
+                      src={event.profilnaSlika}
+                      alt="Organizator"
+                      className="organizer-image"
+                    />
+                    <h3>{event.organizator}</h3>
+                  </div>
+                </div>
+              </div>        
             <div className="sections">
               <div className="sadrzaj">
                 <h3>Sadržaj</h3>

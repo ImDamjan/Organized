@@ -191,11 +191,11 @@
 }
 
 .raspored-lista {
-  max-height: 200px;
+  max-height: 204px;
   overflow-y: auto;
   margin-top: 10px;
   padding-right: 5px;
-  min-height: 200px;
+  min-height: 204px;
 }
 
 .raspored-lista ul {
@@ -252,7 +252,7 @@
 .stats {
   display: flex;
   gap: 80px;
-  margin-bottom: 40px; 
+  margin-bottom: 20px; 
   font-size: 0.95rem;
   font-size: 18px;
   text-transform: uppercase;
@@ -368,11 +368,11 @@ h1 {
 }
 
 .kategorije {
-  margin: 10px 0 5px;
+  margin-bottom: 20px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  max-width: 440px;
+  max-width: 660px;
 }
 
 .kategorija-tag {
@@ -434,4 +434,28 @@ body, html {
 
 .leaflet-control-attribution {
   display: none !important;
+}
+
+.description-wraper {
+  max-height: 415px;
+  overflow-y: hidden;
+  transition: all 0.3s ease;
+  max-width: 660px;
+}
+
+.description-wraper:hover {
+  overflow-y: auto;
+}
+
+.description-wraper::-webkit-scrollbar {
+  width: 6px;
+}
+
+.description-wraper::-webkit-scrollbar-thumb {
+  background-color: rgba(0,0,0,0.3);
+  border-radius: 3px;
+}
+
+.description-wraper::-webkit-scrollbar-track {
+  background: transparent;
 }
