@@ -5,6 +5,7 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
+  Alert,
 } from "react-native";
 import { Image } from "react-native";
 type Stavka = {
@@ -30,20 +31,24 @@ type ContentSectionProps = {
   onDeleteSadrzaj: (index: number) => void;
 };
 
-const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, onDeleteSadrzaj }) => {
-  // Dodaj novi sadržaj (tip)
+const ContentSection: React.FC<ContentSectionProps> = ({
+  sadrzaj,
+  setSadrzaj,
+  onDeleteSadrzaj,
+}) => {
+  
   const addSadrzaj = () => {
     setSadrzaj([...sadrzaj, { tip: "", color: "#B8651B", stand: [] }]);
   };
 
-  // Izmeni tip sadržaja
+  
   const updateSadrzajTip = (index: number, tip: string) => {
     const copy = [...sadrzaj];
     copy[index].tip = tip;
     setSadrzaj(copy);
   };
 
-  // Dodaj štand u sadrzaju
+  
   const addStand = (index: number) => {
     const copy = [...sadrzaj];
     copy[index].stand.push({
@@ -54,7 +59,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, on
     setSadrzaj(copy);
   };
 
-  // Izmeni dobavljača štanda
+  
   const updateStandDobavljac = (
     sIndex: number,
     standIndex: number,
@@ -65,7 +70,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, on
     setSadrzaj(copy);
   };
 
-  // Izmeni lokaciju štanda
+  
   const updateStandLokacija = (
     sIndex: number,
     standIndex: number,
@@ -77,7 +82,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, on
     setSadrzaj(copy);
   };
 
-  // Dodaj stavku u štand
+  
   const addStavka = (sIndex: number, standIndex: number) => {
     const copy = [...sadrzaj];
     copy[sIndex].stand[standIndex].stavke.push({
@@ -87,7 +92,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, on
     setSadrzaj(copy);
   };
 
-  // Izmeni stavku štanda
+  
   const updateStavka = (
     sIndex: number,
     standIndex: number,
@@ -106,27 +111,49 @@ const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, on
 
       {sadrzaj.map((s, i) => (
         <View key={i} style={styles.sadrzajBox}>
-          
-          <View style={{flex:1, flexDirection:"row"}}>
+          <View style={{ flex: 1, flexDirection: "row" }}>
             <TextInput
-            placeholder="Tip sadržaja (npr. Hrana)"
-            value={s.tip}
-            onChangeText={(v) => updateSadrzajTip(i, v)}
-            style={styles.input}
-          />
-            <TouchableOpacity
-            onPress={() => onDeleteSadrzaj(i)}
-            style={{ marginLeft: 12, marginTop: 4 }}
-          >
-            <Image
-              source={require("../../assets/images/delete-icon.png")}
-              style={styles.deleteIcon}
+              placeholder="Tip sadržaja (npr. Hrana)"
+              value={s.tip}
+              onChangeText={(v) => updateSadrzajTip(i, v)}
+              style={styles.input}
             />
-          </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                Alert.alert(
+                  "Brisanje",
+                  "Da li želite da zaista obrišete ovaj sadržaj?",
+                  [
+                    { text: "Otkaži", style: "cancel" },
+                    {
+                      text: "Obriši",
+                      style: "destructive",
+                      onPress: () => onDeleteSadrzaj(i),
+                    },
+                  ]
+                );
+              }}
+              style={{ marginLeft: 12, marginTop: 4 }}
+            >
+              <Image
+                source={require("../../assets/images/delete-icon.png")}
+                style={styles.deleteIcon}
+              />
+            </TouchableOpacity>
           </View>
-          
-          <TouchableOpacity onPress={() => addStand(i)} style={{ marginVertical: 6 }}>
-            <Text style={{ color: "#B8651B", marginLeft: 12, marginTop: -8, fontFamily: "Rubik" }}>
+
+          <TouchableOpacity
+            onPress={() => addStand(i)}
+            style={{ marginVertical: 6 }}
+          >
+            <Text
+              style={{
+                color: "#B8651B",
+                marginLeft: 12,
+                marginTop: -8,
+                fontFamily: "Rubik",
+              }}
+            >
               + Dodaj štand
             </Text>
           </TouchableOpacity>
@@ -141,14 +168,18 @@ const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, on
               />
               <TextInput
                 placeholder="Latituda"
-                value={stand.lokacija.lat === 0 ? "" : stand.lokacija.lat.toString()}
+                value={
+                  stand.lokacija.lat === 0 ? "" : stand.lokacija.lat.toString()
+                }
                 onChangeText={(v) => updateStandLokacija(i, si, "lat", v)}
                 style={styles.input}
                 keyboardType="numeric"
               />
               <TextInput
                 placeholder="Longituda"
-                value={stand.lokacija.lng === 0 ? "" : stand.lokacija.lng.toString()}
+                value={
+                  stand.lokacija.lng === 0 ? "" : stand.lokacija.lng.toString()
+                }
                 onChangeText={(v) => updateStandLokacija(i, si, "lng", v)}
                 style={styles.input}
                 keyboardType="numeric"
@@ -159,19 +190,27 @@ const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, on
                   <TextInput
                     placeholder="Ime stavke"
                     value={stavka.imeStavke}
-                    onChangeText={(v) => updateStavka(i, si, svi, "imeStavke", v)}
+                    onChangeText={(v) =>
+                      updateStavka(i, si, svi, "imeStavke", v)
+                    }
                     style={[styles.input, { flex: 1 }]}
                   />
                   <TextInput
                     placeholder="Količina"
                     value={stavka.kolicinaStavke}
-                    onChangeText={(v) => updateStavka(i, si, svi, "kolicinaStavke", v)}
+                    onChangeText={(v) =>
+                      updateStavka(i, si, svi, "kolicinaStavke", v)
+                    }
                     style={[styles.input, { width: 80 }]}
                   />
                 </View>
               ))}
               <TouchableOpacity onPress={() => addStavka(i, si)}>
-                <Text style={{ color: "#B8651B", marginTop: 5,marginLeft: 10 }}>+ Dodaj stavku</Text>
+                <Text
+                  style={{ color: "#B8651B", marginTop: 5, marginLeft: 10 }}
+                >
+                  + Dodaj stavku
+                </Text>
               </TouchableOpacity>
             </View>
           ))}
@@ -188,6 +227,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({ sadrzaj, setSadrzaj, on
 
 const styles = StyleSheet.create({
   title: {
+    color: "#333333",
     fontSize: 20,
     fontFamily: "Rubik-Semibold",
     marginBottom: 10,
@@ -220,7 +260,7 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 12,
     fontFamily: "Rubik",
-    flex: 1
+    flex: 1,
   },
   addButton: {
     borderWidth: 1,
@@ -241,7 +281,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     marginTop: 2,
-    marginRight: 2
+    marginRight: 2,
   },
 });
 

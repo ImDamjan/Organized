@@ -1,113 +1,131 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
+  FlatList,
   StyleSheet,
   TouchableOpacity,
   Image,
   Alert,
 } from "react-native";
+import TicketModal from "./TicketModal";
 
-type Props = {
-  tickets: { name: string; price: string; currency: string }[];
-  onDelete: (index: number) => void;
-  onAdd: () => void;
-};
+interface TicketType {
+  naziv: string;
+  cena: number;
+  opis: string;
+  vaziOd: string;
+  vaziDo: string;
+  maxKolicina: number;
+}
 
-const TicketList = ({ tickets, onDelete, onAdd }: Props) => {
+interface TicketListProps {
+  karte: TicketType[];
+  setKarte: React.Dispatch<React.SetStateAction<TicketType[]>>;
+}
+
+const TicketList = ({ karte, setKarte }: TicketListProps) => {
+  const [modalVisible, setModalVisible] = useState(false);
+
+  const handleAddTicket = (newTicket: TicketType) => {
+    setKarte((prev) => [...prev, newTicket]);
+  };
+
+  const handleDeleteTicket = (index: number) => {
+    setKarte((prev) => prev.filter((_, i) => i !== index));
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Cenovnik karata</Text>
+      <Text style={styles.title}>Spisak karata</Text>
+      <FlatList
+        data={karte}
+        keyExtractor={(_, index) => index.toString()}
+        renderItem={({ item, index }) => (
+          <View style={styles.ticketItem}>
+            <View style={styles.row}>
+              <Text style={styles.name}>{item.naziv}</Text>
 
-      {tickets.map((ticket, index) => (
-        <View key={index} style={styles.ticketBox}>
-          <Image
-            source={require("../../assets/images/ticket-icon.png")}
-            style={styles.icon}
-            resizeMode="contain"
-          />
-          <Text style={styles.ticketName}>{ticket.name}</Text>
-          <Text style={styles.ticketPrice}>{ticket.price}</Text>
-          <Text style={styles.ticketPrice}>{ticket.currency}</Text>
-          <TouchableOpacity
-            onPress={() => {
-              Alert.alert(
-                "Brisanje karte",
-                `Da li si siguran da želiš da obrišeš kartu "${ticket.name}"?`,
-                [
-                  { text: "Otkaži", style: "cancel" },
-                  {
-                    text: "Obriši",
-                    style: "destructive",
-                    onPress: () => onDelete(index),
-                  },
-                ]
-              );
-            }}
-          >
-            <Image
-              source={require("../../assets/images/delete-icon.png")}
-              style={styles.deleteIcon}
-            />
-          </TouchableOpacity>
-        </View>
-      ))}
+              <Text style={styles.price}>{item.cena} RSD</Text>
+            </View>
 
-      <TouchableOpacity style={styles.addButton} onPress={onAdd}>
-        <Text style={styles.addButtonText}>＋</Text>
-      </TouchableOpacity>
+            <Text style={styles.description}>{item.opis}</Text>
+
+            <View style={styles.row}>
+              <Text style={styles.dateStart}>
+                Važi od: {item.vaziOd.split("T")[0]}
+              </Text>
+              <Text style={styles.dateEnd}>
+                Važi do: {item.vaziDo.split("T")[0]}
+              </Text>
+            </View>
+
+            <Text style={styles.quantity}>
+              Maksimalna količina: {item.maxKolicina}
+            </Text>
+
+            <TouchableOpacity
+              style={styles.deleteButton}
+              onPress={() =>
+                Alert.alert(
+                  "Brisanje karte",
+                  "Da li želite da zaista obrišete ovu kartu?",
+                  [
+                    { text: "Otkaži", style: "cancel" },
+                    {
+                      text: "Obriši",
+                      style: "destructive",
+                      onPress: () => handleDeleteTicket(index),
+                    },
+                  ]
+                )
+              }
+            >
+              <Image
+                source={require("../../assets/images/delete-icon.png")}
+                style={styles.image}
+              />
+            </TouchableOpacity>
+          </View>
+        )}
+        scrollEnabled={false}
+      />
+      <View style={styles.cnt}>
+        <TouchableOpacity
+          onPress={() => setModalVisible(true)}
+          style={styles.addButton}
+        >
+          <Text style={styles.addButtonText}>+</Text>
+        </TouchableOpacity>
+      </View>
+
+      <TicketModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onSave={handleAddTicket}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: -10,
-    alignItems: "center",
-    marginBottom: 50,
-  },
+  container: {},
   title: {
+    color: "#333333",
     fontSize: 20,
     fontFamily: "Rubik-Semibold",
-    marginBottom: 20,
-    color: "#333333",
+    marginBottom: 13,
+    textAlign: "center",
   },
-  ticketBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
+  ticketItem: {
     borderWidth: 1,
-    borderColor: "#aaa",
-    borderRadius: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginBottom: 19,
-    width: "100%",
-    justifyContent: "space-between",
-  },
-  icon: {
-    width: 24,
-    height: 24,
-    marginRight: 10,
-  },
-  ticketName: {
-    flex: 1,
-    fontFamily: "Rubik",
-    fontSize: 14,
-    color: "#333333",
-    marginTop: 2,
-  },
-  ticketPrice: {
-    fontFamily: "Rubik-Light",
-    fontSize: 14,
-    marginRight: 8,
-    marginTop: 2,
-  },
-  deleteIcon: {
-    width: 24,
-    height: 24,
+    borderColor: "#ccc",
+    borderRadius: 10,
+    padding: 20,
+    marginBottom: 10,
   },
   addButton: {
+    marginBottom: 30,
     borderWidth: 1,
     borderColor: "#B8651B",
     backgroundColor: "#fff",
@@ -121,6 +139,61 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: "#B8651B",
     fontWeight: "bold",
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+  name: {
+    color: "#333333",
+    fontFamily: "Rubik-Medium",
+    fontSize: 16,
+    flex: 1,
+  },
+  price: {
+    fontFamily: "Rubik-Medium",
+    color: "#B8651B",
+    fontSize: 16,
+  },
+  description: {
+    fontFamily: "Rubik-Italic",
+    marginBottom: 10,
+    color: "#555",
+  },
+  dateStart: {
+    flex: 1,
+    fontSize: 14,
+    color: "#333333",
+    textAlign: "left",
+    marginBottom: 10,
+  },
+  dateEnd: {
+    flex: 1,
+    fontSize: 14,
+    color: "#333333",
+    textAlign: "right",
+    marginBottom: 10,
+  },
+  quantity: {
+    marginTop: 4,
+    fontWeight: "500",
+    color: "#333333",
+  },
+  cnt: {
+    alignItems: "center",
+    marginTop: 10,
+  },
+  deleteButton: {
+    position: "absolute",
+    bottom: 14,
+    right: 14,
+    width: 30,
+    height: 30,
+  },
+  image: {
+    width: 30,
+    height: 30,
   },
 });
 

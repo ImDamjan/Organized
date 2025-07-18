@@ -14,7 +14,6 @@ import PhotoPicker from "../components/create-event-page/PhotoPicker";
 import TicketList from "../components/create-event-page/TicketList";
 import TicketModal from "../components/create-event-page/TicketModal";
 import ScheduleList from "../components/create-event-page/ScheduleList";
-import ImagePicker from "expo-image-picker";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ContentSection from "../components/create-event-page/ContentSection";
 import { useNavigation } from "@react-navigation/native";
@@ -22,10 +21,8 @@ import { RootStackParamList } from "../navigation/types";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 const CreateEventPage = () => {
-  // Glavni image uri
   const [imageUri, setImageUri] = useState("");
 
-  // Osnovni podaci o eventu
   const [form, setForm] = useState({
     naziv: "",
     brojPosetilaca: "",
@@ -37,29 +34,30 @@ const CreateEventPage = () => {
     drzava: "",
   });
 
+  type TicketType = {
+    naziv: string;
+    cena: number;
+    opis: string;
+    vaziOd: string;
+    vaziDo: string;
+    maxKolicina: number;
+  };
+
   type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
   const navigation = useNavigation<NavigationProp>();
 
-  // Kategorije u listi
-
   const [kategorijaInput, setKategorijaInput] = useState("");
   const [kategorijeList, setKategorijeList] = useState<string[]>([]);
 
-  // Raspored aktivnosti: niz objekata { datum, vreme, aktivnost }
   const [schedule, setSchedule] = useState<
     { datum: string; vreme: string; aktivnost: string }[]
   >([]);
 
-  // Karte - ulaznice: niz objekata { name, price, currency }
-  const [karte, setKarte] = useState<
-    { name: string; price: string; currency: string }[]
-  >([]);
+  const [karte, setKarte] = useState<TicketType[]>([]);
 
-  // Modal za dodavanje karata
   const [isTicketModalVisible, setIsTicketModalVisible] = useState(false);
 
-  // === SADRZAJ: niz objekata sadrzaj, svaki sa tipom, bojom i listom standova ===
   const [sadrzaj, setSadrzaj] = useState<
     {
       tip: string;
@@ -72,8 +70,6 @@ const CreateEventPage = () => {
     }[]
   >([]);
 
-  // --- Funkcije za upravljanje formom i podacima ---
-
   const handlePickImage = (uri: string) => {
     setImageUri(uri);
   };
@@ -82,14 +78,12 @@ const CreateEventPage = () => {
     setForm({ ...form, [key]: value });
   };
 
-  // Dodaj novu kategoriju
   const addKategorija = (kategorija: string) => {
     if (kategorija && !kategorijeList.includes(kategorija)) {
       setKategorijeList([...kategorijeList, kategorija]);
     }
   };
 
-  // Dodaj novi sadržaj (tip)
   const addSadrzaj = () => {
     setSadrzaj([...sadrzaj, { tip: "", color: "#B8651B", stand: [] }]);
   };
@@ -98,7 +92,6 @@ const CreateEventPage = () => {
     setSadrzaj((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Funkcija za slanje podataka na backend
   const handleSubmit = async () => {
     if (!imageUri) {
       Alert.alert("Greška", "Molimo odaberite glavnu sliku događaja.");
@@ -114,7 +107,6 @@ const CreateEventPage = () => {
     }
 
     try {
-      // Kreiraj JSON objekat sa svim podacima osim slike
       const eventData = {
         name: form.naziv,
         maxPosetilaca: Number(form.brojPosetilaca),
@@ -137,21 +129,17 @@ const CreateEventPage = () => {
 
       const formData = new FormData();
 
-      // Dobij ekstenziju slike iz URI-ja
       const uriParts = imageUri.split(".");
       const fileType = uriParts[uriParts.length - 1].toLowerCase();
 
-      // Pripremi objekat za upload slike (Android/IOS kompatibilno)
       formData.append("Image", {
         uri: imageUri,
         name: `photo.${fileType}`,
         type: `image/${fileType === "jpg" ? "jpeg" : fileType}`,
       } as any);
 
-      // Dodaj ostale podatke kao JSON string
       formData.append("EventData", JSON.stringify(eventData));
 
-      // Uzmi token iz AsyncStorage i prosledi u header
       const token = await AsyncStorage.getItem("token");
 
       const response = await axios.post(
@@ -164,6 +152,27 @@ const CreateEventPage = () => {
           },
         }
       );
+      const kreiraniEventId = response.data.id;
+
+      for (const karta of karte) {
+        await axios.post(
+          "http://192.168.1.5:5081/TicketTypes",
+          {
+            naziv: karta.naziv,
+            cena: karta.cena,
+            opis: karta.opis,
+            vaziOd: karta.vaziOd,
+            vaziDo: karta.vaziDo,
+            eventId: kreiraniEventId,
+            maxKolicina: karta.maxKolicina,
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+      }
 
       Alert.alert("Uspeh", "Događaj je uspešno kreiran!");
       navigation.navigate("Events");
@@ -256,7 +265,7 @@ const CreateEventPage = () => {
           onSubmitEditing={() => {
             if (kategorijaInput.trim()) {
               addKategorija(kategorijaInput.trim());
-              setKategorijaInput(""); // Resetuj unos
+              setKategorijaInput("");
             }
           }}
         />
@@ -298,11 +307,7 @@ const CreateEventPage = () => {
           onDeleteSadrzaj={removeSadrzaj}
         />
 
-        <TicketList
-          tickets={karte}
-          onDelete={(i) => setKarte(karte.filter((_, idx) => idx !== i))}
-          onAdd={() => setIsTicketModalVisible(true)}
-        />
+        <TicketList karte={karte} setKarte={setKarte} />
         <TicketModal
           visible={isTicketModalVisible}
           onClose={() => setIsTicketModalVisible(false)}

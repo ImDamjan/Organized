@@ -1,260 +1,192 @@
-import React from "react";
+import React, { useState } from "react";
 import {
-  Modal,
   View,
   Text,
-  StyleSheet,
   TextInput,
+  Button,
+  Modal,
+  StyleSheet,
   TouchableOpacity,
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  Alert
 } from "react-native";
-import { useState, useEffect } from "react";
-import DropDownPicker from "react-native-dropdown-picker";
-type Props = {
+
+interface TicketModalProps {
   visible: boolean;
   onClose: () => void;
   onSave: (ticket: {
-    name: string;
-    price: string;
-    currency: string;
-    description: string;
-    start: string;
-    end: string;
+    naziv: string;
+    cena: number;
+    opis: string;
+    vaziOd: string;
+    vaziDo: string;
+    maxKolicina: number;
   }) => void;
-};
+}
 
-const TicketModal = ({ visible, onClose, onSave }: Props) => {
-  const [name, setName] = React.useState("");
-  const [price, setPrice] = React.useState("");
-  const [start, setStart] = React.useState("");
-  const [end, setEnd] = React.useState("");
-  const [description, setDescription] = React.useState("");
-  const [currency, setCurrency] = React.useState("RSD");
+const TicketModal = ({ visible, onClose, onSave }: TicketModalProps) => {
+  const [naziv, setNaziv] = useState("");
+  const [cena, setCena] = useState("");
+  const [opis, setOpis] = useState("");
+  const [vaziOd, setVaziOd] = useState("");
+  const [vaziDo, setVaziDo] = useState("");
+  const [maxKolicina, setMaxKolicina] = useState("");
 
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("RSD");
-  const [items, setItems] = useState([
-    { label: "RSD", value: "RSD" },
-    { label: "EUR", value: "EUR" },
-    { label: "USD", value: "USD" },
-  ]);
+  const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    if (visible) {
-      setName("");
-      setPrice("");
-      setStart("");
-      setEnd("");
-      setDescription("");
-    }
-  }, [visible]);
-
-  useEffect(() => {
-    const handleBack = () => {
-      if (visible) {
-        onClose();
-        return true;
-      }
-      return false;
-    };
-    const backHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      handleBack
-    );
-
-    return () => backHandler.remove();
-  }, [visible, onClose]);
-
-    const handleSave = () => {
-  if (!name || !price || !currency || !description || !start || !end) {
-    Alert.alert("Greška", "Popuni sva polja pre nego što sačuvaš kartu.");
-    return;
-  }
-    else {
-      onSave({ name, price, description, start, end, currency });
-      setName("");
-      setPrice("");
-      setStart("");
-      setEnd("");
-      setDescription("");
-      setCurrency("");
-    }
+  const handleSave = () => {
+    if (isSaving) return;
+    setIsSaving(true);
+    onSave({
+      naziv,
+      cena: parseFloat(cena),
+      opis,
+      vaziOd: new Date(vaziOd).toISOString(),
+      vaziDo: new Date(vaziDo).toISOString(),
+      maxKolicina: parseInt(maxKolicina),
+    });
+    onClose();
+    setNaziv("");
+    setCena("");
+    setOpis("");
+    setVaziOd("");
+    setVaziDo("");
+    setMaxKolicina("");
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <View style={styles.modal}>
-          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Text style={styles.closeText}>×</Text>
-          </TouchableOpacity>
+    <Modal visible={visible} animationType="slide" style={styles.modal}>
+      <View style={styles.modalBackground}>
+        <View style={styles.modalContent}>
+          <Text style={styles.title}>Kreiranje karte</Text>
 
-          <Text style={styles.label}>Naziv karte</Text>
-          <TextInput style={styles.input} value={name} onChangeText={setName} />
+          <Text style={styles.label}>Naziv</Text>
+          <TextInput
+            style={styles.input}
+            value={naziv}
+            onChangeText={setNaziv}
+          />
 
-          <View style={styles.row}>
+          <Text style={styles.label}>Cena</Text>
+          <TextInput
+            style={styles.input}
+            value={cena}
+            onChangeText={setCena}
+            keyboardType="numeric"
+          />
+
+          <Text style={styles.label}>Opis</Text>
+          <TextInput style={styles.input} value={opis} onChangeText={setOpis} />
+
+          <View style={styles.rowContainer}>
             <View style={styles.halfInputContainer}>
               <Text style={styles.label}>Početak važenja</Text>
               <TextInput
                 style={styles.input}
-                value={start}
-                onChangeText={setStart}
+                value={vaziOd}
+                onChangeText={setVaziOd}
               />
             </View>
-            <View style={styles.halfInputContainer}>
-              <Text style={styles.label}>Završetak važenja</Text>
+
+            <View style={[styles.halfInputContainer, { marginLeft: 10 }]}>
+              <Text style={styles.label}>Kraj važenja</Text>
               <TextInput
                 style={styles.input}
-                value={end}
-                onChangeText={setEnd}
+                value={vaziDo}
+                onChangeText={setVaziDo}
               />
             </View>
           </View>
 
-          <Text style={styles.label}>Opis karte</Text>
+          <Text style={styles.label}>Maksimalno karata</Text>
           <TextInput
-            style={[styles.input, { height: 100 }]}
-            multiline
-            value={description}
-            onChangeText={setDescription}
+            style={styles.input}
+            value={maxKolicina}
+            onChangeText={setMaxKolicina}
+            keyboardType="numeric"
           />
 
-          <View style={[styles.row, { alignItems: "center" }]}>
-            <View style={{ flex: 7, marginRight: 10 }}>
-              <Text style={styles.label}>Cena karte</Text>
-              <TextInput
-                style={styles.input}
-                value={price}
-                onChangeText={setPrice}
-                keyboardType="number-pad"
-              />
-            </View>
+          <View style={styles.buttonRow}>
+            <TouchableOpacity style={styles.buttonConfirm} onPress={handleSave}>
+              <Text style={styles.buttonText}>Sačuvaj</Text>
+            </TouchableOpacity>
 
-            <View style={{ flex: 3 }}>
-              <Text style={styles.val}>Valuta</Text>
-              <DropDownPicker
-                open={open}
-                value={value}
-                items={items}
-                setOpen={setOpen}
-                setValue={(val) => {
-                  setValue(val);
-                  setCurrency(val);
-                }}
-                setItems={setItems}
-                style={{
-                  borderColor: "#aaa",
-                  paddingHorizontal: 8,
-                }}
-                dropDownContainerStyle={{
-                  borderColor: "#aaa",
-                }}
-                listMode="MODAL"
-                zIndex={1000}
-              />
-            </View>
+            <TouchableOpacity
+              style={[styles.buttonCancel, { marginLeft: 10 }]}
+              onPress={onClose}
+            >
+              <Text style={styles.buttonText}>Otkaži</Text>
+            </TouchableOpacity>
           </View>
-
-          <Text style={styles.postScript}>
-            *Napisati "0" ukoliko je karta besplatna
-          </Text>
-
-          <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-            <Text style={styles.saveText}>Sačuvaj</Text>
-          </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    width: "100%",
-    backgroundColor: "#00000099",
-    justifyContent: "center",
-    alignItems: "center",
-  },
   modal: {
-    width: "90%",
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    paddingTop: 10,
+    marginHorizontal: 20,
   },
-  closeButton: {
-    alignSelf: "flex-end",
+  modalBackground: {
+    flex: 1,
+    justifyContent: "center",
+    marginHorizontal: 10,
   },
-  closeText: {
-    fontSize: 26,
-    color: "#000",
+  modalContent: {
+    flex: 1,
+    padding: 20,
+    marginHorizontal: 10,
   },
-  label: {
-    fontFamily: "Rubik-Medium",
-    fontSize: 14,
-    marginTop: 10,
-    marginBottom: 4,
+  title: {
+    fontSize: 28,
+    fontFamily: "Rubik-Semibold",
+    color: "#333333",
+    marginVertical: 10,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#aaa",
-    borderRadius: 6,
+    borderColor: "#ccc",
+    borderRadius: 5,
     padding: 10,
+    marginBottom: 15,
+  },
+  label: {
+    marginBottom: 5,
     fontFamily: "Rubik",
+  },
+  rowContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginBottom: 10,
   },
-  row: {
-    flexDirection: "row",
-    gap: 10,
-    alignItems: "flex-end",
-  },
+
   halfInputContainer: {
     flex: 1,
   },
-  dollar: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#000",
-    marginBottom: 10,
-  },
-  saveButton: {
-    backgroundColor: "#B8651B",
-    padding: 14,
+  buttonRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginTop: 20,
+  },
+
+  buttonConfirm: {
+    flex: 1,
+    backgroundColor: "#B8651B",
+    paddingVertical: 12,
     borderRadius: 6,
     alignItems: "center",
   },
-  saveText: {
+  buttonCancel: {
+    flex: 1,
+    backgroundColor: "#333333",
+    paddingVertical: 12,
+    borderRadius: 6,
+    alignItems: "center",
+  },
+
+  buttonText: {
     color: "#fff",
-    fontFamily: "Rubik-Medium",
+    fontWeight: "600",
     fontSize: 16,
-  },
-  postScript: {
-    marginTop: -2,
-    marginLeft: 5,
-    fontFamily: "Rubik-Italic",
-    fontSize: 13,
-  },
-  picker: {
-    borderWidth: 1,
-    borderColor: "#333333",
-  },
-  val: {
-    fontFamily: "Rubik-Medium",
-    fontSize: 14,
   },
 });
 
