@@ -64,6 +64,11 @@ const EventDetails = () => {
   const [satelitskiPrikaz, setSatelitskiPrikaz] = useState(false);
   const [flyToLocation, setFlyToLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { BaseLayer } = LayersControl;
+  const [popupPosition, setPopupPosition] = useState<{ top: number; left: number } | null>(null);
+  const [popupContent, setPopupContent] = useState<React.ReactNode>(null);
+  const [popupVisible, setPopupVisible] = useState(false);
+  let hidePopupTimeout = useRef<NodeJS.Timeout | null>(null);
+  
 
 
   const customIcon = L.icon({
@@ -208,7 +213,7 @@ const EventDetails = () => {
                       )}
                   </span>
                 </div>
-                <div className="grid">
+                  <div className="grid">
                   {event.sadrzaj.map((item, i) =>
                     item.stand.length === 0 ? (
                       <div key={`no-stand-${i}`} className="item">
@@ -229,8 +234,45 @@ const EventDetails = () => {
                         <div
                           key={`${i}-${j}`}
                           className="item"
-                          onMouseEnter={() => setHoverovaniTip(`${item.tip}-${j}`)}
-                          onMouseLeave={() => setHoverovaniTip(null)}
+                          onMouseEnter={e => {
+                            if (hidePopupTimeout.current) clearTimeout(hidePopupTimeout.current);
+                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                            let left = rect.left + window.scrollX;
+                            const width = 240;
+                            if (left + width > window.innerWidth) {
+                              left = window.innerWidth - width - 12;
+                            }
+                            setPopupPosition({
+                              top: rect.bottom + window.scrollY + 2,
+                              left: left,
+                            });
+                            setPopupContent(
+                              <div style={{ maxHeight: 230, overflowY: "auto" }}>
+                                <div className="dobavljac-ime">
+                                  Dobavljač: <b>{stand.dobavljac}</b>
+                                </div>
+                                <div className="stavke-lista">
+                                  {stand.stavke && stand.stavke.length > 0 ? (
+                                    stand.stavke.map((stavka, k) => (
+                                      <div key={k}>
+                                        • {stavka.imeStavke} ({stavka.kolicinaStavke})
+                                      </div>
+                                    ))
+                                  ) : (
+                                    <div>Nema stavki na ovom štandu.</div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                            setPopupVisible(true);
+                          }}
+                          onMouseLeave={() => {
+                            hidePopupTimeout.current = setTimeout(() => {
+                              setPopupVisible(false);
+                              setPopupPosition(null);
+                              setPopupContent(null);
+                            }, 120);
+                          }}
                           onClick={() => {
                             setFlyToLocation({
                               lat: stand.lokacija.lat,
@@ -250,27 +292,35 @@ const EventDetails = () => {
                             />
                           </span>
                           <span>{stand.standName}</span>
-                          {hoverovaniTip === `${item.tip}-${j}` && (
-                            <div className="popup">
-                              <div className="dobavljac-ime">
-                                Dobavljač: <b>{stand.dobavljac}</b>
-                              </div>
-                              <div className="stavke-lista">
-                                {stand.stavke && stand.stavke.length > 0 ? (
-                                  stand.stavke.map((stavka, k) => (
-                                    <div key={k}>
-                                      • {stavka.imeStavke} ({stavka.kolicinaStavke})
-                                    </div>
-                                  ))
-                                ) : (
-                                  <div>Nema stavki na ovom štandu.</div>
-                                )}
-                              </div>
-                            </div>
-                          )}
                         </div>
                       ))
                     )
+                  )}
+                  {popupVisible && popupPosition && (
+                    <div
+                      className="popup"
+                      style={{
+                        position: "absolute",
+                        top: popupPosition.top,
+                        left: popupPosition.left,
+                        zIndex: 9999,
+                        maxWidth: 320,
+                        pointerEvents: "auto"
+                      }}
+                      onMouseEnter={() => {
+                        if (hidePopupTimeout.current) clearTimeout(hidePopupTimeout.current);
+                        setPopupVisible(true);
+                      }}
+                      onMouseLeave={() => {
+                        hidePopupTimeout.current = setTimeout(() => {
+                          setPopupVisible(false);
+                          setPopupPosition(null);
+                          setPopupContent(null);
+                        }, 120);
+                      }}
+                    >
+                      {popupContent}
+                    </div>
                   )}
                 </div>
               </div>

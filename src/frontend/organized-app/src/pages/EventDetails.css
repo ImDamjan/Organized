@@ -172,7 +172,6 @@
   align-items: center;
 }
 
-.sadrzaj h3,
 .raspored h3 {
   font-size: 20px;
   color: #333;
@@ -509,8 +508,8 @@ body, html {
 }
 
 .legend-info-svg {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   margin-top: 2px;
 
 }
@@ -548,8 +547,9 @@ body, html {
 }
 
 .sadrzaj-title {
-  font-size: 1.2rem;
+  font-size: 1.5rem;
   font-weight: 600;
+  margin-bottom: 5px;
 }
 
 .legenda-title {
