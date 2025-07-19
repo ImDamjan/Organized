@@ -12,6 +12,37 @@ import { dummyEvents } from "./data/events";
 import Register from "./pages/Register";
 import CreateEvent from "./pages/CreateEvent";
 import MyEvents from "./pages/MyEvents";
+import Wallet from "./pages/components/Wallet";
+
+// Test komponenta za Wallet
+const WalletTest = () => {
+  const handleAddFunds = () => {
+    console.log("Dodaj sredstva clicked");
+  };
+
+  const handleWithdraw = () => {
+    console.log("Podigni novac clicked");
+  };
+
+  return (
+    <div
+      style={{
+        padding: "40px",
+        background: "#f5f5f5",
+        minHeight: "100vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
+      <Wallet
+        balance={14235.34}
+        onAddFunds={handleAddFunds}
+        onWithdraw={handleWithdraw}
+      />
+    </div>
+  );
+};
 
 function App() {
   const [events, setEvents] = useState<EventType[]>(dummyEvents);
@@ -32,6 +63,7 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/createEvent" element={<CreateEvent />} />
           <Route path="/myEvents" element={<MyEvents />} />
+          <Route path="/wallet-test" element={<WalletTest />} />
         </Routes>
       </BrowserRouter>
     </UserProvider>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './TicketPurchaseModal.css';
+import Wallet from '../../components/Wallet';
 
 type TicketPurchaseModalProps = {
   onClose: () => void;
@@ -10,9 +11,11 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
   onClose,
   event
 }) => {
+  const [walletBalance, setWalletBalance] = useState(5000);
   const [selectedTickets, setSelectedTickets] = useState<{ [key: string]: number }>({});
+  const [posaljiNaMail, setPosaljiNaMail] = useState(false);
 
-  const { karte, name, image, brojPrijavljenih, datumPocetka, kolicine } = event;
+  const { karte, name, image, brojPrijavljenih, datumPocetka } = event;
 
   const handleChange = (ticketId: string, value: number) => {
     setSelectedTickets(prev => ({
@@ -76,13 +79,17 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                     </p>
                 </div>
             </div>
+          </div>
         </div>
 
         <div className="modal-content">
-            <div className="modal-wallet">
-                <h3>Novčanik</h3>
-                <div className="wallet-placeholder">Ovde ide novčanik</div>
-            </div>
+          <div className="modal-wallet">
+            <Wallet
+              balance={walletBalance}
+              onAddFunds={handleAddFunds}
+              onWithdraw={handleWithdraw}
+            />
+          </div>
 
             <div className="modal-left">
                   
@@ -156,10 +163,46 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
 
                         </div>   
                     </div>
-                </div>
+                    <div className="ticket-price">{ticket.cena} RSD</div>
+                    <div className="kolicina-container">
+                      <input
+                        type="number"
+                        min="0"
+                        value={selectedTickets[ticket._id] === undefined ? "0" : selectedTickets[ticket._id]}
+                        onFocus={(e) => {
+                          if (selectedTickets[ticket._id] === undefined || selectedTickets[ticket._id] === 0) {
+                            e.target.select();
+                          }
+                        }}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === "") {
+                            handleChange(ticket._id, undefined);
+                          } else {
+                            handleChange(ticket._id, parseInt(value));
+                          }
+                        }}
+                        onBlur={() => {
+                          if (selectedTickets[ticket._id] === undefined) {
+                            handleChange(ticket._id, 0);
+                          }
+                        }}
+                        className="kolicina-input"
+                      />
+                      <div className="plus-minus">
+                        <button onClick={() => handleChange(ticket._id, (selectedTickets[ticket._id] || 0) + 1)}>+</button>
+                        <button onClick={() => handleChange(ticket._id, Math.max((selectedTickets[ticket._id] || 0) - 1, 0))}>-</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
+
         <div className="modal-summary">
-          <div className="racun-wrapper">                    
+          <div className="racun-wrapper">
             <div className="racun-container">
               <div className="cart-title">
                 Korpa
@@ -181,8 +224,8 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                     </div>
                   )
                 ))}
-              
               </div>
+
               <hr className="racun-linija" />
               <div className="checkbox-mail">
                 <input
@@ -207,6 +250,5 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
     </div>
   );
 };
-
 
 export default TicketPurchaseModal;
