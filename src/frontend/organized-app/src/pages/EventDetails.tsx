@@ -300,12 +300,13 @@ const EventDetails = () => {
                     <div
                       className="popup"
                       style={{
-                        position: "absolute",
+                        position: "fixed",
                         top: popupPosition.top,
                         left: popupPosition.left,
                         zIndex: 9999,
                         maxWidth: 320,
-                        pointerEvents: "auto"
+                        pointerEvents: "auto",
+                        marginTop: 0
                       }}
                       onMouseEnter={() => {
                         if (hidePopupTimeout.current) clearTimeout(hidePopupTimeout.current);

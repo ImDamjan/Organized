@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import './TicketPurchaseModal.css';
+import Wallet from '../../components/Wallet';
+import '../../components/Wallet.css'
 
 type TicketPurchaseModalProps = {
   onClose: () => void;
@@ -34,6 +36,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
   };
   const [posaljiNaMail, setPosaljiNaMail] = useState(false);
   const [openedDescriptions, setOpenedDescriptions] = useState<{ [key: string]: boolean }>({});
+  const [balance, setBalance] = useState(21000);
 
   const ukupanRacun = karte.reduce((sum, karta) => {
     if (!karta) return sum;
@@ -80,8 +83,13 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
 
         <div className="modal-content">
             <div className="modal-wallet">
-                <h3>Novčanik</h3>
-                <div className="wallet-placeholder">Ovde ide novčanik</div>
+                <div className="wallet-placeholder"> 
+                  <Wallet
+                    balance={balance}
+                    onAddFunds={() => setBalance(prev => prev + 1000)}
+                    onWithdraw={() => setBalance(prev => Math.max(prev - 1000, 0))}
+                  />
+                </div>
             </div>
 
             <div className="modal-left">
@@ -147,7 +155,8 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                                   </div>
                                   {isOpened && (
                                     <div className="ticket-description">
-                                      {ticket.opis}
+                                      <span className='opis-karte'>{ticket.opis}</span>
+                                      <span className='kolicina-karata'>Ostalo: {ticket.maxKolicina-ticket.trenutnoRezervisano}</span>
                                     </div>
                                   )}
                                 </div>
