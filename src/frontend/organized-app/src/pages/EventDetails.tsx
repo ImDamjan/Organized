@@ -339,6 +339,7 @@ const EventDetails = () => {
                   slidesToScroll={1}
                   arrows={false}
                 >
+                  <img src= {event.image} alt= "Naslovna" className="main-image"/>
                   {event.galerija.map((slika, index) => (
                     <div key={index}>
                       <img

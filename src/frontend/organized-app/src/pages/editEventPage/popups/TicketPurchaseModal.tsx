@@ -60,7 +60,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-container" onClick={e => e.stopPropagation()}>
         <div className="modal-header-top">
-            <img src={image} alt="Event" className="modal-image-left" />
+            <img src={event.image} alt="Event" className="modal-image-left" />
             <div className="modal-text-right">
                 <h2 className="modal-title-big">{name}</h2>
                 <div className="modal-stats">
@@ -85,8 +85,12 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
             </div>
 
             <div className="modal-left">
-                <h3>Izaberi kartu</h3>
+                  
                     <div className="ticket-list-wrapper">
+                      <div className="izaberi-kartu-header">
+                        <h3>Izaberi kartu</h3>
+                        <img className='izberi-kartu-icn' src='/karta.svg' alt='Izaberi kartu' />
+                      </div>
                         <div className='ticket-list'>
                             {karte.map((ticket: any) => {
                               const isOpened = openedDescriptions[ticket._id] || false;

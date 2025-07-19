@@ -1,7 +1,7 @@
 {
   "name": "Protestna šetnja od Čačka do Kragujevca",
   "image": "/slika.jpg",
-  "galerija": ["/slika.jpg", "/protest2.jpeg","/slika.jpg", "/protest2.jpeg"],
+  "galerija": ["/protest2.jpeg", "/protest2.jpeg","/protest2.jpeg", "/protest2.jpeg"],
   "maxPosetilaca": 1000,
   "organizator":"Pera peric",
   "profilnaSlika":"/slika.jpg",
