@@ -115,16 +115,6 @@
   margin-bottom: 12px;
 }
 
-.wallet-placeholder {
-  width: 100%;
-  height: 120px;
-  border: 2px dashed #ccc;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #999;
-}
 
 .modal-summary {
   margin-top: 24px;
@@ -502,8 +492,12 @@
   color: #5a3b2e;
   padding: 8px 12px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center; 
+  justify-content: center; 
 }
 
 .izberi-kartu-icn{
@@ -514,16 +508,27 @@
 .izaberi-kartu-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
   align-items: center !important;        /* Poravnanje po sredini */
   gap: 8px; 
+  padding-top: 5px;
 }
 .izaberi-kartu-header h3 {
   margin-bottom: 12px;
   font-size: 18px;
   font-weight: bold;
   
+}
+
+
+.modal-wallet {
+  width: 330px;
+  min-width: 310px;
+  max-width: 340px;
+  margin-left: 20px;
+}
+
+.wallet-container {
+  margin-top: 0;
 }
 
 /* Sakrij default strelice */
