@@ -3,11 +3,14 @@ import {
   View,
   Text,
   TextInput,
-  Button,
   Modal,
   StyleSheet,
   TouchableOpacity,
+  Platform,
+  Alert,
 } from "react-native";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { ISOStringFormat } from "date-fns";
 
 interface TicketModalProps {
   visible: boolean;
@@ -16,8 +19,8 @@ interface TicketModalProps {
     naziv: string;
     cena: number;
     opis: string;
-    vaziOd: string;
-    vaziDo: string;
+    vaziOd: Date;
+    vaziDo: Date;
     maxKolicina: number;
   }) => void;
 }
@@ -26,94 +29,181 @@ const TicketModal = ({ visible, onClose, onSave }: TicketModalProps) => {
   const [naziv, setNaziv] = useState("");
   const [cena, setCena] = useState("");
   const [opis, setOpis] = useState("");
-  const [vaziOd, setVaziOd] = useState("");
-  const [vaziDo, setVaziDo] = useState("");
+  const [vaziOd, setVaziOd] = useState<Date>(new Date());
+  const [vaziDo, setVaziDo] = useState<Date>(new Date());
   const [maxKolicina, setMaxKolicina] = useState("");
-
   const [isSaving, setIsSaving] = useState(false);
+  const [showVaziOdPicker, setShowVaziOdPicker] = useState(false);
+  const [showVaziDoPicker, setShowVaziDoPicker] = useState(false);
+
+  const formatDateForDisplay = (date: Date) => {
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}.${month}.${year}.`;
+  };
+
+
+
+const formatDateForBackend = (date: Date) => {
+  return date.toISOString();
+};
 
   const handleSave = () => {
     if (isSaving) return;
     setIsSaving(true);
+
+    if (!naziv || !cena || !maxKolicina) {
+      Alert.alert("Greška", "Molimo popunite sva obavezna polja");
+      setIsSaving(false);
+      return;
+    }
+
+    if (vaziDo < vaziOd) {
+      Alert.alert("Greška", "Datum završetka mora biti nakon datuma početka");
+      setIsSaving(false);
+      return;
+    }
+
     onSave({
       naziv,
       cena: parseFloat(cena),
       opis,
-      vaziOd: new Date(vaziOd).toISOString(),
-      vaziDo: new Date(vaziDo).toISOString(),
+      vaziOd: vaziOd,
+      vaziDo: vaziDo,
       maxKolicina: parseInt(maxKolicina),
     });
+
     onClose();
     setNaziv("");
     setCena("");
     setOpis("");
-    setVaziOd("");
-    setVaziDo("");
+    setVaziOd(new Date());
+    setVaziDo(new Date());
     setMaxKolicina("");
+    setIsSaving(false);
+  };
+
+  const onVaziOdChange = (event: any, selectedDate?: Date) => {
+    setShowVaziOdPicker(Platform.OS === 'ios');
+    if (selectedDate) {
+      setVaziOd(selectedDate);
+      if (vaziDo < selectedDate) {
+        const newEndDate = new Date(selectedDate);
+        newEndDate.setDate(newEndDate.getDate() + 1);
+        setVaziDo(newEndDate);
+      }
+    }
+  };
+
+  const onVaziDoChange = (event: any, selectedDate?: Date) => {
+    setShowVaziDoPicker(Platform.OS === 'ios');
+    if (selectedDate) {
+      setVaziDo(selectedDate);
+    }
   };
 
   return (
-    <Modal visible={visible} animationType="slide" style={styles.modal}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={onClose}
+    >
       <View style={styles.modalBackground}>
         <View style={styles.modalContent}>
           <Text style={styles.title}>Kreiranje karte</Text>
 
-          <Text style={styles.label}>Naziv</Text>
+          <Text style={styles.label}>Naziv*</Text>
           <TextInput
             style={styles.input}
             value={naziv}
             onChangeText={setNaziv}
+            placeholder="Unesite naziv"
           />
 
-          <Text style={styles.label}>Cena</Text>
+          <Text style={styles.label}>Cena (RSD)*</Text>
           <TextInput
             style={styles.input}
             value={cena}
             onChangeText={setCena}
             keyboardType="numeric"
+            placeholder="Unesite cenu"
           />
 
           <Text style={styles.label}>Opis</Text>
-          <TextInput style={styles.input} value={opis} onChangeText={setOpis} />
+          <TextInput
+            style={[styles.input, { height: 80 }]}
+            value={opis}
+            onChangeText={setOpis}
+            multiline
+            placeholder="Unesite opis"
+          />
 
           <View style={styles.rowContainer}>
             <View style={styles.halfInputContainer}>
-              <Text style={styles.label}>Početak važenja</Text>
-              <TextInput
-                style={styles.input}
-                value={vaziOd}
-                onChangeText={setVaziOd}
-              />
+              <Text style={styles.label}>Važi od*</Text>
+              <TouchableOpacity
+                style={styles.dateInput}
+                onPress={() => setShowVaziOdPicker(true)}
+              >
+                <Text>{formatDateForDisplay(vaziOd)}</Text>
+              </TouchableOpacity>
+              {(showVaziOdPicker || Platform.OS === 'ios') && (
+                <DateTimePicker
+                  value={vaziOd}
+                  mode="date"
+                  display="default"
+                  onChange={onVaziOdChange}
+                  minimumDate={new Date()}
+                />
+              )}
             </View>
 
-            <View style={[styles.halfInputContainer, { marginLeft: 10 }]}>
-              <Text style={styles.label}>Kraj važenja</Text>
-              <TextInput
-                style={styles.input}
-                value={vaziDo}
-                onChangeText={setVaziDo}
-              />
+            <View style={styles.halfInputContainer}>
+              <Text style={styles.label}>Važi do*</Text>
+              <TouchableOpacity
+                style={styles.dateInput}
+                onPress={() => setShowVaziDoPicker(true)}
+              >
+                <Text>{formatDateForDisplay(vaziDo)}</Text>
+              </TouchableOpacity>
+              {(showVaziDoPicker || Platform.OS === 'ios') && (
+                <DateTimePicker
+                  value={vaziDo}
+                  mode="date"
+                  display="default"
+                  onChange={onVaziDoChange}
+                  minimumDate={vaziOd}
+                />
+              )}
             </View>
           </View>
 
-          <Text style={styles.label}>Maksimalno karata</Text>
+          <Text style={styles.label}>Maksimalno karata*</Text>
           <TextInput
             style={styles.input}
             value={maxKolicina}
             onChangeText={setMaxKolicina}
             keyboardType="numeric"
+            placeholder="Unesite količinu"
           />
 
           <View style={styles.buttonRow}>
-            <TouchableOpacity style={styles.buttonConfirm} onPress={handleSave}>
-              <Text style={styles.buttonText}>Sačuvaj</Text>
-            </TouchableOpacity>
-
             <TouchableOpacity
-              style={[styles.buttonCancel, { marginLeft: 10 }]}
+              style={styles.buttonCancel}
               onPress={onClose}
             >
               <Text style={styles.buttonText}>Otkaži</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.buttonConfirm, isSaving && styles.buttonDisabled]}
+              onPress={handleSave}
+              disabled={isSaving}
+            >
+              <Text style={styles.buttonText}>
+                {isSaving ? "Čuvanje..." : "Sačuvaj"}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -123,24 +213,22 @@ const TicketModal = ({ visible, onClose, onSave }: TicketModalProps) => {
 };
 
 const styles = StyleSheet.create({
-  modal: {
-    marginHorizontal: 20,
-  },
   modalBackground: {
     flex: 1,
     justifyContent: "center",
-    marginHorizontal: 10,
+    backgroundColor: "rgba(0,0,0,0.5)",
   },
   modalContent: {
-    flex: 1,
+    backgroundColor: "white",
+    marginHorizontal: 20,
+    borderRadius: 10,
     padding: 20,
-    marginHorizontal: 10,
   },
   title: {
-    fontSize: 28,
-    fontFamily: "Rubik-Semibold",
-    color: "#333333",
-    marginVertical: 10,
+    fontSize: 20,
+    fontWeight: "bold",
+    marginBottom: 20,
+    textAlign: "center",
   },
   input: {
     borderWidth: 1,
@@ -149,44 +237,52 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 15,
   },
+  dateInput: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 5,
+    padding: 10,
+    marginBottom: 15,
+    justifyContent: "center",
+  },
   label: {
     marginBottom: 5,
-    fontFamily: "Rubik",
+    fontWeight: "600",
   },
   rowContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 10,
   },
-
   halfInputContainer: {
-    flex: 1,
+    flex: 0.48,
   },
   buttonRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: 20,
   },
-
   buttonConfirm: {
-    flex: 1,
     backgroundColor: "#B8651B",
-    paddingVertical: 12,
-    borderRadius: 6,
+    padding: 12,
+    borderRadius: 5,
     alignItems: "center",
+    flex: 1,
+    marginLeft: 10,
   },
   buttonCancel: {
-    flex: 1,
-    backgroundColor: "#333333",
-    paddingVertical: 12,
-    borderRadius: 6,
+    backgroundColor: "#999",
+    padding: 12,
+    borderRadius: 5,
     alignItems: "center",
+    flex: 1,
+    marginRight: 10,
   },
-
+  buttonDisabled: {
+    opacity: 0.6,
+  },
   buttonText: {
-    color: "#fff",
+    color: "white",
     fontWeight: "600",
-    fontSize: 16,
   },
 });
 

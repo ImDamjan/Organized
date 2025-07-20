@@ -41,6 +41,7 @@ function LoginPage() {
 
     const response = await fetch("http://192.168.1.5:5081/users/login", {
       method: "POST",
+      mode: 'cors',
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(loginDto),
     });

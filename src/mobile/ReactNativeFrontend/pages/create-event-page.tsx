@@ -19,6 +19,7 @@ import ContentSection from "../components/create-event-page/ContentSection";
 import { useNavigation } from "@react-navigation/native";
 import { RootStackParamList } from "../navigation/types";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 const CreateEventPage = () => {
   const [imageUri, setImageUri] = useState("");
@@ -38,8 +39,8 @@ const CreateEventPage = () => {
     naziv: string;
     cena: number;
     opis: string;
-    vaziOd: string;
-    vaziDo: string;
+    vaziOd: Date;
+    vaziDo: Date;
     maxKolicina: number;
   };
 
@@ -50,6 +51,11 @@ const CreateEventPage = () => {
   const [kategorijaInput, setKategorijaInput] = useState("");
   const [kategorijeList, setKategorijeList] = useState<string[]>([]);
 
+  const [showStartDatePicker, setShowStartDatePicker] = useState(false);
+  const [showEndDatePicker, setShowEndDatePicker] = useState(false);
+  const [tempStartDate, setTempStartDate] = useState(new Date());
+  const [tempEndDate, setTempEndDate] = useState(new Date());
+
   const [schedule, setSchedule] = useState<
     { datum: string; vreme: string; aktivnost: string }[]
   >([]);
@@ -57,6 +63,8 @@ const CreateEventPage = () => {
   const [karte, setKarte] = useState<TicketType[]>([]);
 
   const [isTicketModalVisible, setIsTicketModalVisible] = useState(false);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [sadrzaj, setSadrzaj] = useState<
     {
@@ -69,6 +77,14 @@ const CreateEventPage = () => {
       }[];
     }[]
   >([]);
+
+  const convertDatesToISO = (tickets: TicketType[]) => {
+    return tickets.map((ticket) => ({
+      ...ticket,
+      vaziOd: ticket.vaziOd.toISOString(),
+      vaziDo: ticket.vaziDo.toISOString(),
+    }));
+  };
 
   const handlePickImage = (uri: string) => {
     setImageUri(uri);
@@ -93,42 +109,67 @@ const CreateEventPage = () => {
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
     if (!imageUri) {
       Alert.alert("Greška", "Molimo odaberite glavnu sliku događaja.");
-      return;
-    }
-
-    const isRasporedValid = schedule.every(
-      (item) => item.datum.trim() && item.vreme.trim() && item.aktivnost.trim()
-    );
-    if (!isRasporedValid) {
-      Alert.alert("Greška", "Molimo popunite sva obavezna polja u rasporedu.");
+      setIsSubmitting(false);
       return;
     }
 
     try {
-      const eventData = {
-        name: form.naziv,
-        maxPosetilaca: Number(form.brojPosetilaca),
-        opis: form.opis,
-        datumPocetka: form.datumPocetka,
-        datumZavrsetka: form.datumZavrsetka,
+      // 1. Priprema sadržaja - identično web verziji
+      const sadrzajArray = sadrzaj.map((item) => ({
+        tip: item.tip,
+        color: item.color,
+        stand: item.stand.map((stand) => ({
+          dobavljac: stand.dobavljac,
+          lokacija: stand.lokacija,
+          stavke: stand.stavke.map((stavka) => ({
+            imeStavke: stavka.imeStavke,
+            kolicinaStavke: stavka.kolicinaStavke,
+          })),
+        })),
+      }));
+
+      // 2. Priprema karata - identično web verziji
+      const karteZaSlanje = karte.map((karta) => ({
+        naziv: karta.naziv,
+        cena: karta.cena,
+        opis: karta.opis,
+        vaziOd: karta.vaziOd.toISOString(), // ISO format kao u webu
+        vaziDo: karta.vaziDo.toISOString(), // ISO format kao u webu
+        maxKolicina: karta.maxKolicina,
+      }));
+
+      // 3. Formiranje finalnog payload-a - identično web verziji
+      const finalPayload = {
+        Name: form.naziv,
+        maxPosetilaca: Number(form.brojPosetilaca) || 0,
         adresa: [
           {
             label: form.adresa,
-            koordinateAdrese: { lat: 0, lng: 0 },
+            koordinateAdrese: { lat: 0, lng: 0 }, // Dodajte stvarne koordinate ako ih imate
           },
         ],
+        opis: form.opis,
+        datumPocetka: form.datumPocetka
+          ? new Date(form.datumPocetka).toISOString()
+          : "",
+        datumZavrsetka: form.datumZavrsetka
+          ? new Date(form.datumZavrsetka).toISOString()
+          : "",
         grad: form.grad,
         drzava: form.drzava,
         kategorije: kategorijeList,
         raspored: schedule,
-        karte: karte,
-        sadrzaj: sadrzaj,
+        karte: karteZaSlanje,
+        sadrzaj: sadrzajArray,
       };
 
+      // 4. Kreiranje FormData - identično web verziji
       const formData = new FormData();
-
       const uriParts = imageUri.split(".");
       const fileType = uriParts[uriParts.length - 1].toLowerCase();
 
@@ -138,10 +179,10 @@ const CreateEventPage = () => {
         type: `image/${fileType === "jpg" ? "jpeg" : fileType}`,
       } as any);
 
-      formData.append("EventData", JSON.stringify(eventData));
+      formData.append("EventData", JSON.stringify(finalPayload));
 
+      // 5. Slanje zahteva - identično web verziji
       const token = await AsyncStorage.getItem("token");
-
       const response = await axios.post(
         "http://192.168.1.5:5081/Events",
         formData,
@@ -152,36 +193,14 @@ const CreateEventPage = () => {
           },
         }
       );
-      const kreiraniEventId = response.data.id;
-
-      for (const karta of karte) {
-        await axios.post(
-          "http://192.168.1.5:5081/TicketTypes",
-          {
-            naziv: karta.naziv,
-            cena: karta.cena,
-            opis: karta.opis,
-            vaziOd: karta.vaziOd,
-            vaziDo: karta.vaziDo,
-            eventId: kreiraniEventId,
-            maxKolicina: karta.maxKolicina,
-          },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-      }
 
       Alert.alert("Uspeh", "Događaj je uspešno kreiran!");
       navigation.navigate("Events");
     } catch (error) {
       console.error("Greška prilikom kreiranja događaja:", error);
-      Alert.alert(
-        "Greška",
-        "Nešto je pošlo po zlu prilikom kreiranja događaja."
-      );
+      Alert.alert("Greška", "Došlo je do greške prilikom kreiranja događaja");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -216,21 +235,54 @@ const CreateEventPage = () => {
           placeholder="Unesite opis događaja"
         />
 
-        <Text style={styles.label}>Datum početka</Text>
-        <TextInput
-          style={styles.input}
-          value={form.datumPocetka}
-          onChangeText={(v) => handleChange("datumPocetka", v)}
-          placeholder="npr. 2025-08-01"
-        />
+         <Text style={styles.label}>Datum početka</Text>
+        <TouchableOpacity 
+          style={styles.dateInput}
+          onPress={() => setShowStartDatePicker(true)}
+        >
+          <Text>
+            {form.datumPocetka ? new Date(form.datumPocetka).toLocaleDateString() : "Izaberite datum početka"}
+          </Text>
+        </TouchableOpacity>
+        {showStartDatePicker && (
+          <DateTimePicker
+            value={tempStartDate}
+            mode="date"
+            display="default"
+            onChange={(event, selectedDate) => {
+              setShowStartDatePicker(false);
+              if (selectedDate) {
+                setTempStartDate(selectedDate);
+                handleChange("datumPocetka", selectedDate.toISOString());
+              }
+            }}
+          />
+        )}
 
         <Text style={styles.label}>Datum završetka</Text>
-        <TextInput
-          style={styles.input}
-          value={form.datumZavrsetka}
-          onChangeText={(v) => handleChange("datumZavrsetka", v)}
-          placeholder="npr. 2025-08-03"
-        />
+        <TouchableOpacity 
+          style={styles.dateInput}
+          onPress={() => setShowEndDatePicker(true)}
+        >
+          <Text>
+            {form.datumZavrsetka ? new Date(form.datumZavrsetka).toLocaleDateString() : "Izaberite datum završetka"}
+          </Text>
+        </TouchableOpacity>
+        {showEndDatePicker && (
+          <DateTimePicker
+            value={tempEndDate}
+            mode="date"
+            display="default"
+            minimumDate={new Date(form.datumPocetka || new Date())}
+            onChange={(event, selectedDate) => {
+              setShowEndDatePicker(false);
+              if (selectedDate) {
+                setTempEndDate(selectedDate);
+                handleChange("datumZavrsetka", selectedDate.toISOString());
+              }
+            }}
+          />
+        )}
 
         <Text style={styles.label}>Adresa</Text>
         <TextInput
@@ -389,7 +441,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 5,
   },
-
   kategorijaBadge: {
     backgroundColor: "#fff",
     paddingHorizontal: 15,
@@ -400,11 +451,19 @@ const styles = StyleSheet.create({
     marginRight: 8,
     marginBottom: 8,
   },
-
   kategorijaText: {
     color: "#B8651B",
     fontSize: 14,
     fontFamily: "Rubik",
+  },
+  dateInput: {
+    borderWidth: 1,
+    borderColor: '#aaa',
+    borderRadius: 6,
+    padding: 10,
+    marginBottom: 12,
+    justifyContent: 'center',
+    height: 40,
   },
 });
 

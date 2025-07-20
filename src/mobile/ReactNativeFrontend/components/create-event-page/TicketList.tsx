@@ -14,8 +14,8 @@ interface TicketType {
   naziv: string;
   cena: number;
   opis: string;
-  vaziOd: string;
-  vaziDo: string;
+  vaziOd: Date;
+  vaziDo: Date;
   maxKolicina: number;
 }
 
@@ -53,10 +53,10 @@ const TicketList = ({ karte, setKarte }: TicketListProps) => {
 
             <View style={styles.row}>
               <Text style={styles.dateStart}>
-                Važi od: {item.vaziOd.split("T")[0]}
+                Važi od: {item.vaziOd.toISOString().split("T")[0]}
               </Text>
               <Text style={styles.dateEnd}>
-                Važi do: {item.vaziDo.split("T")[0]}
+                Važi do: {item.vaziDo.toISOString().split("T")[0]}
               </Text>
             </View>
 
