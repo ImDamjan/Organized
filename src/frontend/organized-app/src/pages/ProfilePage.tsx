@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import "./ProfilePage.css";
 import Wallet from './components/Wallet';
 import './components/Wallet.css'
@@ -17,6 +17,8 @@ const dummyUser = {
   profilna: "/defaultUserIcon.svg",
 };
 
+
+
 const ProfilePage = () => {
   const [user, setUser] = useState({ ...dummyUser });
   const [editUser, setEditUser] = useState({ ...dummyUser });
@@ -26,7 +28,7 @@ const ProfilePage = () => {
   const [avatarPreview, setAvatarPreview] = useState(user.profilna);
   const [balance, setBalance] = useState(21000);
   const [newPassword, setNewPassword] = useState("");
-
+  
 
   // Wallet & navigate - (ukloni/comment ako ti ne treba)
   const [showWallet, setShowWallet] = useState(false);
@@ -66,12 +68,28 @@ const ProfilePage = () => {
       reader.readAsDataURL(file);
     }
   };
-
+  const emailRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const handleConfirm = () => {
     // Ako je samo jedno od polja popunjeno (ili se ne poklapaju) → error
-    if ((newPassword || confirmPassword) && newPassword !== confirmPassword) {
-      alert("Lozinke se ne poklapaju!");
+    if (isEditing && emailRef.current && !emailRef.current.checkValidity()) {
+      emailRef.current.reportValidity();
       return;
+    }
+    if (isEditing && (newPassword || confirmPassword)) {
+      if (newPassword !== confirmPassword) {
+        // Ovo postavlja custom error poruku i prikazuje browser popup!
+        if (confirmPasswordRef.current) {
+          confirmPasswordRef.current.setCustomValidity("Lozinke se ne poklapaju!");
+          confirmPasswordRef.current.reportValidity();
+        }
+        return;
+      } else {
+        // Očisti custom error ako su dobre
+        if (confirmPasswordRef.current) {
+          confirmPasswordRef.current.setCustomValidity("");
+        }
+      }
     }
 
     let updatedUser = { ...editUser };
@@ -90,6 +108,14 @@ const ProfilePage = () => {
     setIsEditing(false);
     setNewPassword("");
     setConfirmPassword("");
+  };
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Dozvoljava samo brojeve, razmak i +
+    const value = e.target.value.replace(/[^0-9+ ]/g, "");
+    setEditUser({
+      ...editUser,
+      telefon: value,
+    });
   };
 
   return (
@@ -129,12 +155,15 @@ const ProfilePage = () => {
                 <div className="profile-field" style={{ flex: 1 }}>
                   <label>Email</label>
                   <input
+                    ref={emailRef}
                     type="email"
                     name="email"
                     value={isEditing ? editUser.email : user.email}
                     onChange={isEditing ? handleChange : undefined}
                     disabled={!isEditing}
-                    autoComplete="off" />
+                    autoComplete="off"
+                    required
+                  />
                 </div>
               </div>
               {/* Adresa */}
@@ -181,9 +210,11 @@ const ProfilePage = () => {
                     type="tel"
                     name="telefon"
                     value={isEditing ? editUser.telefon : user.telefon}
-                    onChange={isEditing ? handleChange : undefined}
+                    onChange={isEditing ? handlePhoneChange : undefined}
                     disabled={!isEditing}
-                    autoComplete="off" />
+                    autoComplete="off"
+                    maxLength={20}
+                  />
                 </div>
               </div>
               {/* Lozinka */}
@@ -232,6 +263,7 @@ const ProfilePage = () => {
                       <label>Potvrdi lozinku</label>
                       <div className="password-wrapper">
                         <input
+                          ref={confirmPasswordRef}
                           type={showPassword ? "text" : "password"}
                           name="confirmPassword"
                           className="form-field"
@@ -254,7 +286,7 @@ const ProfilePage = () => {
               ) : (
                 <>
                   <button type="button" onClick={handleConfirm}>Potvrdi</button>
-                  <button type="button" onClick={handleCancel}>Otkaži</button>
+                  <button className="otkazi-btn" type="button" onClick={handleCancel}>Otkaži</button>
                 </>
               )}
             </div>

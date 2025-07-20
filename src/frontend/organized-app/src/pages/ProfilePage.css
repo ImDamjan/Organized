@@ -68,7 +68,7 @@
   padding: 10px 13px;
   border-radius: 7px;
   border: 1.8px solid #c17e40;
-  background: #ffe8d4;
+  background: #ffffff;
   color: #52381d;
   font-weight: 500;
   outline: none;
@@ -135,11 +135,8 @@
   box-shadow: none;
 }
 
-.profile-actions-row button:disabled {
-  background: #e6c7a6;
-  color: #ad9b87;
-  cursor: not-allowed;
-  box-shadow: none;
+.otkazi-btn{
+    background: #33312f !important;
 }
 
 /* Desna strana */
