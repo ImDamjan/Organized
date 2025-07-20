@@ -13,6 +13,8 @@ import Register from "./pages/Register";
 import CreateEvent from "./pages/CreateEvent";
 import MyEvents from "./pages/MyEvents";
 import Wallet from "./pages/components/Wallet";
+import ProfilePage from './pages/ProfilePage';
+import TestState from "./pages/TestState";
 
 // Test komponenta za Wallet
 const WalletTest = () => {
@@ -64,6 +66,8 @@ function App() {
           <Route path="/createEvent" element={<CreateEvent />} />
           <Route path="/myEvents" element={<MyEvents />} />
           <Route path="/wallet-test" element={<WalletTest />} />
+          <Route path="/profil" element={<ProfilePage />} />
+          <Route path="/test" element={<TestState />} />
         </Routes>
       </BrowserRouter>
     </UserProvider>
