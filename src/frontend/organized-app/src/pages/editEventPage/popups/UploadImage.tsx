@@ -10,12 +10,14 @@ type Props = {
   isUploadShown: boolean;
   setIsUploadShown: React.Dispatch<React.SetStateAction<boolean>>;
   setUploadedBlob: React.Dispatch<React.SetStateAction<Blob | null>>;
+  isProfileAvatar?: boolean;
 };
 
 const UploadImage = ({
   isUploadShown,
   setIsUploadShown,
   setUploadedBlob,
+  isProfileAvatar,
 }: Props) => {
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
   const croppieInstance = useRef<Croppie | null>(null);
@@ -60,8 +62,15 @@ const UploadImage = ({
         showZoomer: true,
         enableOrientation: true,
         mouseWheelZoom: true,
-        viewport: { width: 300, height: 200, type: "square" },
-        boundary: { width: 400, height: 300 },
+        viewport: {
+          width: isProfileAvatar ? 180 : 300,
+          height: isProfileAvatar ? 180 : 200,
+          type: isProfileAvatar ? "circle" : "square"
+        },
+        boundary: {
+          width: isProfileAvatar ? 240 : 400,
+          height: isProfileAvatar ? 240 : 300
+        },
       });
 
       croppieInstance.current = croppie;
