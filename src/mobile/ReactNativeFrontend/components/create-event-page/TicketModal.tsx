@@ -23,14 +23,16 @@ interface TicketModalProps {
     vaziDo: Date;
     maxKolicina: number;
   }) => void;
+  eventStart: Date;
+  eventEnd: Date;
 }
 
-const TicketModal = ({ visible, onClose, onSave }: TicketModalProps) => {
+const TicketModal = ({ visible, onClose, onSave, eventStart, eventEnd }: TicketModalProps) => {
   const [naziv, setNaziv] = useState("");
   const [cena, setCena] = useState("");
   const [opis, setOpis] = useState("");
-  const [vaziOd, setVaziOd] = useState<Date>(new Date());
-  const [vaziDo, setVaziDo] = useState<Date>(new Date());
+  const [vaziOd, setVaziOd] = useState<Date>(eventStart);
+  const [vaziDo, setVaziDo] = useState<Date>(eventEnd);
   const [maxKolicina, setMaxKolicina] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [showVaziOdPicker, setShowVaziOdPicker] = useState(false);
@@ -133,7 +135,7 @@ const formatDateForBackend = (date: Date) => {
 
           <Text style={styles.label}>Opis</Text>
           <TextInput
-            style={[styles.input, { height: 80 }]}
+            style={[styles.input, {textAlignVertical: "top", height: 80 }]}
             value={opis}
             onChangeText={setOpis}
             multiline
@@ -155,7 +157,8 @@ const formatDateForBackend = (date: Date) => {
                   mode="date"
                   display="default"
                   onChange={onVaziOdChange}
-                  minimumDate={new Date()}
+                  minimumDate={eventStart}
+                  maximumDate={eventEnd}
                 />
               )}
             </View>
@@ -174,7 +177,8 @@ const formatDateForBackend = (date: Date) => {
                   mode="date"
                   display="default"
                   onChange={onVaziDoChange}
-                  minimumDate={vaziOd}
+                  minimumDate={eventStart}
+                  maximumDate={eventEnd}
                 />
               )}
             </View>
@@ -270,7 +274,7 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   buttonCancel: {
-    backgroundColor: "#999",
+    backgroundColor: "#333333",
     padding: 12,
     borderRadius: 5,
     alignItems: "center",

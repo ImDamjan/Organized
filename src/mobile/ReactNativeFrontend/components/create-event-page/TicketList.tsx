@@ -22,9 +22,12 @@ interface TicketType {
 interface TicketListProps {
   karte: TicketType[];
   setKarte: React.Dispatch<React.SetStateAction<TicketType[]>>;
+  eventStart?: Date; 
+  eventEnd?: Date;    
+  isDateSet: boolean; 
 }
 
-const TicketList = ({ karte, setKarte }: TicketListProps) => {
+const TicketList = ({ karte, setKarte, eventStart, eventEnd, isDateSet }: TicketListProps) => {
   const [modalVisible, setModalVisible] = useState(false);
 
   const handleAddTicket = (newTicket: TicketType) => {
@@ -33,6 +36,18 @@ const TicketList = ({ karte, setKarte }: TicketListProps) => {
 
   const handleDeleteTicket = (index: number) => {
     setKarte((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleAddButtonPress = () => {
+    if (!isDateSet) {
+      Alert.alert(
+        "Greška", 
+        "Morate prvo postaviti datume početka i završetka događaja",
+        [{ text: "OK" }]
+      );
+      return;
+    }
+    setModalVisible(true);
   };
 
   return (
@@ -92,18 +107,22 @@ const TicketList = ({ karte, setKarte }: TicketListProps) => {
       />
       <View style={styles.cnt}>
         <TouchableOpacity
-          onPress={() => setModalVisible(true)}
+          onPress={handleAddButtonPress}
           style={styles.addButton}
         >
           <Text style={styles.addButtonText}>+</Text>
         </TouchableOpacity>
       </View>
 
-      <TicketModal
-        visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        onSave={handleAddTicket}
-      />
+      {isDateSet && (
+        <TicketModal
+          visible={modalVisible}
+          onClose={() => setModalVisible(false)}
+          onSave={handleAddTicket}
+          eventStart={eventStart!}
+          eventEnd={eventEnd!}
+        />
+      )}
     </View>
   );
 };

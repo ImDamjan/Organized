@@ -70,7 +70,7 @@ await AsyncStorage.setItem("token", data.token);
       <SafeAreaProvider>
         <SafeAreaView style={styles.container}>
           <Header />
-          <Text style={styles.heading}>Dobrodošao nazad, prijavi se...</Text>
+          <Text style={styles.heading}>Dobro došao nazad, prijavi se...</Text>
 
           <LabeledInput
             label="Email"
