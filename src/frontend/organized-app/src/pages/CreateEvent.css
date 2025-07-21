@@ -186,3 +186,16 @@
     height: auto;
   }
 }
+
+.error-message {
+  color: red;
+  font-size: 0.9em;
+}
+
+.datePickerError {
+  .custom-datepicker-input {
+    border: 1px solid red;
+    border-radius: 4px;
+    margin: 0;
+  }
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { FormProvider, useForm } from "react-hook-form";
 import "./CreateEvent.css";
 import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
@@ -11,6 +12,7 @@ import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
 import { handleEventPublish } from "../services/api";
+
 type KategorijaOption = {
   label: string;
   value: string;
@@ -54,6 +56,20 @@ const CreateEvent = () => {
     opis: "",
   });
 
+  const methods = useForm<EventFormData>({
+    defaultValues: {
+      naziv: "",
+      organizator: "",
+      brojPosetilaca: "",
+      startDate: null,
+      endDate: null,
+      adresa: null,
+      grad: "",
+      kategorije: [],
+      opis: "",
+    },
+  });
+
   const [selectedAddressPosition, setSelectedAddressPosition] = useState<{
     lat: number;
     lng: number;
@@ -81,6 +97,10 @@ const CreateEvent = () => {
   const [listaKarata, setListaKarata] = useState<Karta[]>([]);
 
   const handlePublish = async () => {
+    const formValues = methods.getValues();
+    console.log(formValues);
+    return;
+
     const formDataToSend = new FormData();
 
     const sadrzajArray: Sadrzaj[] = Object.entries(sadrzaj).map(
@@ -167,7 +187,7 @@ const CreateEvent = () => {
   };
 
   return (
-    <>
+    <FormProvider {...methods}>
       {isGalleryShown && (
         <UploadGallery
           images={images}
@@ -203,74 +223,84 @@ const CreateEvent = () => {
 
       <Navbar />
       <div className="createPageWrapper">
-        <div className="headingWrapper">
-          <h1 id="eventPageHeading">Kreiraj događaj</h1>
-          <button onClick={handlePublish}>Publish</button>
-        </div>
-        <div className="create-event-container">
-          <div className="event-form">
-            <EventForm
-              onAddressSelect={(selectedOption: AdresaOption) =>
-                setSelectedAddressPosition(selectedOption?.position)
-              }
-              formData={formData}
-              updateFormField={updateFormField}
-            />
+        <form onSubmit={methods.handleSubmit(handlePublish)}>
+          <div className="headingWrapper">
+            <h1 id="eventPageHeading">Kreiraj događaj</h1>
+            <button type="submit">Publish</button>
           </div>
-
-          <div className="uploadBoxWrapper">
-            <div className="upload-box" onClick={() => setIsUploadShown(true)}>
-              {image ? (
-                <img src={image} alt="uploaded" className="uploaded-preview" />
-              ) : (
-                <>
-                  <div className="upload-icon">
-                    <img src={AddImageIcon} alt="addImageIcon" />
-                  </div>
-                  <div>Dodaj fotografiju</div>
-                </>
-              )}
+          <div className="create-event-container">
+            <div className="event-form">
+              <EventForm
+                onAddressSelect={(selectedOption: AdresaOption) =>
+                  setSelectedAddressPosition(selectedOption?.position)
+                }
+                formData={formData}
+                updateFormField={updateFormField}
+              />
             </div>
-            <button
-              className="gallery-button"
-              onClick={() => setIsGalleryShown(true)}
-            >
-              Dodaj galeriju
-            </button>
-          </div>
 
-          <div className="spisak-sadrzaja">
-            <SpisakSadrzaja
-              sadrzaj={sadrzaj}
-              setSadrzaj={setSadrzaj}
-              setIsSadrzajOpened={setIsSadrzajOpened}
-              setSelectedSadrzajTab={setSelectedSadrzajTab}
-              isAdresaSet={formData.adresa != undefined}
-            />
-          </div>
+            <div className="uploadBoxWrapper">
+              <div
+                className="upload-box"
+                onClick={() => setIsUploadShown(true)}
+              >
+                {image ? (
+                  <img
+                    src={image}
+                    alt="uploaded"
+                    className="uploaded-preview"
+                  />
+                ) : (
+                  <>
+                    <div className="upload-icon">
+                      <img src={AddImageIcon} alt="addImageIcon" />
+                    </div>
+                    <div>Dodaj fotografiju</div>
+                  </>
+                )}
+              </div>
+              <button
+                className="gallery-button"
+                onClick={() => setIsGalleryShown(true)}
+              >
+                Dodaj galeriju
+              </button>
+            </div>
 
-          <div className="spisak-karata">
-            <SpisakKarata
-              listaKarata={listaKarata}
-              setListaKarata={setListaKarata}
-              onKartaClick={handleKartaClick}
-              isDateSet={
-                formData.startDate != undefined && formData.endDate != undefined
-              }
-              datumPocetka={formData.startDate}
-              datumZavrsetka={formData.endDate}
-            />
-          </div>
+            <div className="spisak-sadrzaja">
+              <SpisakSadrzaja
+                sadrzaj={sadrzaj}
+                setSadrzaj={setSadrzaj}
+                setIsSadrzajOpened={setIsSadrzajOpened}
+                setSelectedSadrzajTab={setSelectedSadrzajTab}
+                isAdresaSet={!!methods.watch("adresa")}
+              />
+            </div>
 
-          <div className="schedule">
-            <Schedule
-              startDate={formData.startDate}
-              endDate={formData.endDate}
-              raspored={raspored}
-              setRaspored={setRaspored}
-            />
+            <div className="spisak-karata">
+              <SpisakKarata
+                listaKarata={listaKarata}
+                setListaKarata={setListaKarata}
+                onKartaClick={handleKartaClick}
+                isDateSet={
+                  formData.startDate != undefined &&
+                  formData.endDate != undefined
+                }
+                datumPocetka={formData.startDate}
+                datumZavrsetka={formData.endDate}
+              />
+            </div>
+
+            <div className="schedule">
+              <Schedule
+                startDate={formData.startDate}
+                endDate={formData.endDate}
+                raspored={raspored}
+                setRaspored={setRaspored}
+              />
+            </div>
           </div>
-        </div>
+        </form>
       </div>
 
       <UploadImage
@@ -278,7 +308,7 @@ const CreateEvent = () => {
         setIsUploadShown={setIsUploadShown}
         setUploadedBlob={setUploadedBlob}
       />
-    </>
+    </FormProvider>
   );
 };
 

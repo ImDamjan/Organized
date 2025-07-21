@@ -5,6 +5,7 @@ import MarkdownEditor from "@uiw/react-markdown-editor";
 import "./EventForm.css";
 import Select from "react-select";
 import AsyncSelect from "react-select/async";
+import { useFormContext, Controller } from "react-hook-form";
 import {
   debounce,
   getEndMinTime,
@@ -23,13 +24,19 @@ const categoriesOptions = [
   { label: "Ostalo", value: "ostalo" },
 ];
 
-type Props = {
-  formData: EventFormData;
-  updateFormField: (field: keyof EventFormData, value: any) => void;
+const EventForm = ({
+  onAddressSelect,
+}: {
   onAddressSelect: (selectedOption: AdresaOption | null) => void;
-};
+}) => {
+  const {
+    register,
+    control,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useFormContext<EventFormData>();
 
-const EventForm = ({ formData, updateFormField, onAddressSelect }: Props) => {
   const [addressOptionsCache, setAddressOptionsCache] = useState<
     Record<string, AdresaOption[]>
   >({});
@@ -91,44 +98,61 @@ const EventForm = ({ formData, updateFormField, onAddressSelect }: Props) => {
     [addressOptionsCache],
   );
 
+  const selectedStartDate = watch("startDate");
+  const selectedEndDate = watch("endDate");
+  const selectedAddress = watch("adresa");
+  const selectedGrad = watch("grad");
+
   const handleAddressChange = (selectedOption: AdresaOption | null) => {
-    updateFormField("adresa", selectedOption);
-    updateFormField("grad", selectedOption?.city || "");
+    setValue("adresa", selectedOption);
+    setValue("grad", selectedOption?.city || "");
     onAddressSelect(selectedOption);
   };
 
   return (
-    <form>
+    <div className="form-wrapper">
       <div className="form-group">
         <label>Naziv događaja</label>
         <input
+          {...register("naziv", { required: "Naziv je obavezno polje" })}
           type="text"
-          value={formData.naziv}
-          onChange={(e) => updateFormField("naziv", e.target.value)}
+          className={errors.naziv ? "input-error" : ""}
+          style={{ border: errors.naziv ? "1px solid red" : "1px solid #ccc" }}
         />
+        <div className="error-message">
+          {errors.naziv ? errors.naziv.message : <>&nbsp;</>}
+        </div>
       </div>
 
       <div className="form-row">
         <div className="form-group">
           <label>Organizator</label>
           <input
+            {...register("organizator", {
+              required: "Organizator je obavezno polje",
+            })}
             type="text"
-            value={formData.organizator}
-            onChange={(e) => updateFormField("organizator", e.target.value)}
+            style={{
+              border: errors.naziv ? "1px solid red" : "1px solid #ccc",
+            }}
+            className={errors.organizator ? "input-error" : ""}
           />
+          <div className="error-message">
+            {errors.organizator ? errors.organizator.message : <>&nbsp;</>}
+          </div>
         </div>
 
         <div className="form-group">
           <label>Broj posetilaca</label>
           <input
+            {...register("brojPosetilaca", {
+              valueAsNumber: true,
+              validate: (v) =>
+                v === "" ||
+                (typeof v === "number" && v >= 0) ||
+                "Neispravan broj",
+            })}
             type="number"
-            value={formData.brojPosetilaca}
-            onChange={(e) =>
-              updateFormField(
-                "brojPosetilaca",
-                e.target.value === "" ? "" : Number(e.target.value),
-              )
-            }
           />
         </div>
       </div>
@@ -136,98 +160,174 @@ const EventForm = ({ formData, updateFormField, onAddressSelect }: Props) => {
       <div className="form-row">
         <div className="form-group">
           <label>Datum početka</label>
-          <DatePicker
-            selected={formData.startDate}
-            onChange={(date) => {
-              if (formData.endDate && date && date > formData.endDate) {
-                updateFormField("startDate", formData.endDate);
-              } else {
-                updateFormField("startDate", date);
-              }
-            }}
-            showTimeSelect
-            timeFormat="HH:mm"
-            timeIntervals={15}
-            dateFormat="dd.MM.yyyy HH:mm"
-            placeholderText="Izaberite datum i vreme"
-            className="custom-datepicker-input"
-            minDate={new Date()}
-            maxDate={formData.endDate ?? new Date(2099, 11, 31)}
-            maxTime={getStartMaxTime(formData.startDate, formData.endDate)}
-            minTime={new Date(0, 0, 0, 0)}
+          <Controller
+            control={control}
+            name="startDate"
+            rules={{ required: "Datum početka je obavezan" }}
+            render={({ field }) => (
+              <DatePicker
+                wrapperClassName={errors.startDate ? "datePickerError" : ""}
+                selected={field.value}
+                onChange={(date) => {
+                  if (selectedEndDate && date && date > selectedEndDate) {
+                    field.onChange(selectedEndDate);
+                  } else {
+                    field.onChange(date);
+                  }
+                }}
+                showTimeSelect
+                timeFormat="HH:mm"
+                timeIntervals={15}
+                dateFormat="dd.MM.yyyy HH:mm"
+                placeholderText="Izaberite datum i vreme"
+                className={
+                  errors.startDate
+                    ? "custom-datepicker-input error"
+                    : "custom-datepicker-input"
+                }
+                minDate={new Date()}
+                maxDate={selectedEndDate ?? new Date(2099, 11, 31)}
+                maxTime={getStartMaxTime(field.value, selectedEndDate)}
+                minTime={new Date(0, 0, 0, 0)}
+              />
+            )}
           />
+          <div className="error-message">
+            {errors.startDate ? errors.startDate.message : <>&nbsp;</>}
+          </div>
         </div>
 
         <div className="form-group">
           <label>Datum završetka</label>
-
-          <DatePicker
-            selected={formData.endDate}
-            onChange={(date) => updateFormField("endDate", date)}
-            showTimeSelect
-            timeFormat="HH:mm"
-            timeIntervals={15}
-            dateFormat="dd.MM.yyyy HH:mm"
-            placeholderText="Izaberite datum i vreme"
-            className="custom-datepicker-input"
-            minDate={formData.startDate || new Date()}
-            minTime={getEndMinTime(formData.endDate, formData.startDate)}
-            maxTime={new Date(new Date().setHours(23, 45, 0, 0))}
+          <Controller
+            control={control}
+            name="endDate"
+            rules={{ required: "Datum završetka je obavezan" }}
+            render={({ field }) => (
+              <DatePicker
+                wrapperClassName={errors.endDate ? "datePickerError" : ""}
+                selected={field.value}
+                onChange={field.onChange}
+                showTimeSelect
+                timeFormat="HH:mm"
+                timeIntervals={15}
+                dateFormat="dd.MM.yyyy HH:mm"
+                placeholderText="Izaberite datum i vreme"
+                className={
+                  errors.endDate
+                    ? "custom-datepicker-input error"
+                    : "custom-datepicker-input"
+                }
+                minDate={selectedStartDate || new Date()}
+                minTime={getEndMinTime(field.value, selectedStartDate)}
+                maxTime={new Date(new Date().setHours(23, 45, 0, 0))}
+              />
+            )}
           />
+          <div className="error-message">
+            {errors.endDate ? errors.endDate.message : <>&nbsp;</>}
+          </div>
         </div>
       </div>
 
       <div className="form-group">
         <label>Adresa</label>
-        <AsyncSelect
-          cacheOptions
-          defaultOptions
-          loadOptions={debouncedLoadOptions}
-          value={formData.adresa}
-          onChange={handleAddressChange}
-          placeholder="Unesite adresu"
-          isClearable
-          isSearchable
-          classNamePrefix="react-select"
+        <Controller
+          control={control}
+          name="adresa"
+          rules={{ required: "Adresa je obavezna" }}
+          render={({ field, fieldState }) => (
+            <>
+              <AsyncSelect
+                cacheOptions
+                defaultOptions
+                loadOptions={debouncedLoadOptions}
+                value={field.value}
+                onChange={(val) => {
+                  field.onChange(val);
+                  handleAddressChange(val);
+                }}
+                isClearable
+                placeholder="Unesite adresu"
+                classNamePrefix="react-select"
+                styles={{
+                  control: (provided) => ({
+                    ...provided,
+                    borderColor: fieldState.error
+                      ? "red"
+                      : provided.borderColor,
+                  }),
+                }}
+              />
+
+              <div className="error-message">
+                {fieldState.error ? fieldState.error.message : <>&nbsp;</>}
+              </div>
+            </>
+          )}
         />
       </div>
 
       <div className="form-row">
         <div className="form-group">
           <label>Grad</label>
-          <input type="text" value={formData.grad} readOnly />
+          <input type="text" value={selectedGrad || ""} readOnly />
+
+          <div className="error-message">
+            <>&nbsp;</>
+          </div>
         </div>
         <div className="form-group">
           <label>Država</label>
           <input type="text" value="Srbija" disabled />
+          <div className="error-message">
+            <>&nbsp;</>
+          </div>
         </div>
       </div>
 
       <div className="form-group">
         <label>Kategorije</label>
-        <Select
-          options={categoriesOptions}
-          isMulti
-          value={formData.kategorije}
-          onChange={(selected) => updateFormField("kategorije", selected || [])}
-          placeholder="Izaberite kategorije"
-          classNamePrefix="react-select"
+        <Controller
+          control={control}
+          name="kategorije"
+          render={({ field }) => (
+            <Select
+              options={categoriesOptions}
+              isMulti
+              value={field.value}
+              onChange={(val) => field.onChange(val || [])}
+              placeholder="Izaberite kategorije"
+              classNamePrefix="react-select"
+            />
+          )}
         />
+        <div className="error-message">
+          <>&nbsp;</>
+        </div>
       </div>
 
       <div data-color-mode="light" className="form-group opis-wrapper">
         <label>Opis</label>
-        <MarkdownEditor
-          style={{
-            height: "140px",
-          }}
-          value={formData.opis}
-          onChange={(value) => {
-            updateFormField("opis", value);
-          }}
+        <Controller
+          control={control}
+          name="opis"
+          rules={{ required: "Opis je obavezan" }}
+          render={({ field, fieldState }) => (
+            <>
+              <MarkdownEditor
+                style={{ height: "140px" }}
+                value={field.value}
+                onChange={field.onChange}
+              />
+              <div className="error-message">
+                {fieldState.error ? fieldState.error.message : <>&nbsp;</>}
+              </div>
+            </>
+          )}
         />
       </div>
-    </form>
+    </div>
   );
 };
 

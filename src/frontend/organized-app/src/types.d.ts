@@ -72,8 +72,6 @@ type StoredImage = {
 type Dogadjaj = {
   name: string;
   maxPosetilaca: number;
-  eventImage: string;
-  galerija: String[];
   adresa: {
     label: string;
     koordinateAdrese: { lat: number; lng: number };
@@ -104,4 +102,6 @@ type Dogadjaj = {
 type IncomingDogadjaj = Dogadjaj & {
   brojPrijavljenih: number;
   owner: { name: string; profilna: string };
+  eventImage: string;
+  galerija: String[];
 };

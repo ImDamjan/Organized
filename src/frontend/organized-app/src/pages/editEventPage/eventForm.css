@@ -21,7 +21,7 @@
   flex: 1;
 }
 
-form {
+.form-wrapper {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -86,5 +86,25 @@ textarea {
 
 .custom-datepicker-input:focus {
   border-color: #007bff;
+}
+
+.error-message {
+  color: red;
+  font-size: 0.9em;
+  margin-top: 4px;
+}
+
+.markdown-error {
+  border: 1.5px solid red !important;
+  border-radius: 4px;
+  position: relative;
+}
+.input-error {
+  border: 1.5px solid red;
+  border-radius: 4px;
+}
+
+.custom-datepicker-wrapper {
+  border-color: red;
 }
 
