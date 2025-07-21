@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { OrganizedLogoWhiteSvg, DefaultUserIcon } from "../../../public";
+import { OrganizedLogoWhiteSvg, DefaultUserIcon } from "../../assets/images";
 import "./Navbar.css";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "../Login";

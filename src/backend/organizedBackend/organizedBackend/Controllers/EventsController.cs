@@ -82,7 +82,6 @@ public class EventsController : ControllerBase
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Create([FromForm] EventFormDataDto form)
     {
-
         if (form.Image == null || string.IsNullOrEmpty(form.EventData))
             return BadRequest("Image and event data are required.");
 
@@ -91,18 +90,52 @@ public class EventsController : ControllerBase
             PropertyNameCaseInsensitive = true
         };
 
-        // Parse the raw JSON to extract tickets before deserializing to Event
         using var doc = JsonDocument.Parse(form.EventData);
         var root = doc.RootElement;
 
-        // Extract ticket types from the JSON (adjust property name as needed)
+        // Validate required fields
+        if (!root.TryGetProperty("name", out var nameProp) || string.IsNullOrWhiteSpace(nameProp.GetString()))
+            return BadRequest("Name is required.");
+
+        if (!root.TryGetProperty("datumPocetka", out var datumPocetkaProp) || string.IsNullOrWhiteSpace(datumPocetkaProp.GetString()))
+            return BadRequest("datumPocetka is required.");
+        if (!DateTime.TryParse(datumPocetkaProp.GetString(), out _))
+            return BadRequest("datumPocetka must be a valid date.");
+
+        if (!root.TryGetProperty("datumZavrsetka", out var datumZavrsetkaProp) || string.IsNullOrWhiteSpace(datumZavrsetkaProp.GetString()))
+            return BadRequest("datumZavrsetka is required.");
+
+        if (!DateTime.TryParse(datumZavrsetkaProp.GetString(), out _))
+            return BadRequest("datumZavrsetka must be a valid date.");
+
+        if (!root.TryGetProperty("organizator", out var organizatorProp) || string.IsNullOrWhiteSpace(organizatorProp.GetString()))
+            return BadRequest("organizator is required.");
+
+        if (!root.TryGetProperty("adresa", out var adresaProp) || adresaProp.ValueKind != JsonValueKind.Array || adresaProp.GetArrayLength() == 0)
+            return BadRequest("adresa is required.");
+
+        if (!root.TryGetProperty("opis", out var opisProp) || string.IsNullOrWhiteSpace(opisProp.GetString()))
+            return BadRequest("opis is required.");
+
+        // Validate sadrzaj -> stand
+        if (root.TryGetProperty("sadrzaj", out var sadrzajProp) && sadrzajProp.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var sadrzajItem in sadrzajProp.EnumerateArray())
+            {
+                if (!sadrzajItem.TryGetProperty("stand", out var standProp) || standProp.ValueKind != JsonValueKind.Array || standProp.GetArrayLength() == 0)
+                {
+                    return BadRequest("Each object in sadrzaj must have a non-empty stand array if sadrzaj is provided.");
+                }
+            }
+        }
+
+        // Existing logic for extracting ticket types and deserializing event
         List<TicketType>? ticketTypes = null;
         if (root.TryGetProperty("karte", out var karteElement) && karteElement.ValueKind == JsonValueKind.Array)
         {
             ticketTypes = JsonSerializer.Deserialize<List<TicketType>>(karteElement.GetRawText(), options);
         }
 
-        // Remove the "karte" property from the JSON before deserializing to Event
         var eventJsonWithoutKarte = new Dictionary<string, JsonElement>();
         foreach (var prop in root.EnumerateObject())
         {

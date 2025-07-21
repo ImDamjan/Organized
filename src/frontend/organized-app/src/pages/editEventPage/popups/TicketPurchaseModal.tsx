@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import "./TicketPurchaseModal.css";
-import { KartaSvg } from "../../../../public";
+import { KartaSvg, KalendarSvg, KorpaSvg } from "../../../assets/images";
 
 type TicketPurchaseModalProps = {
   onClose: () => void;
@@ -88,7 +88,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
               </div>
               <p className="modal-date">
                 <img
-                  src="/Kalendar.svg"
+                  src={KalendarSvg}
                   alt="calendar"
                   className="calendar-icn"
                 />
@@ -231,7 +231,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
               >
                 <button className="pay-button">Plati {ukupanRacun} RSD</button>
                 <button onClick={handleResetCart} className="reset-cart-button">
-                  <img src="/korpa.svg" alt="Isprazni korpu" />
+                  <img src={KorpaSvg} alt="Isprazni korpu" />
                 </button>
               </div>
             </div>

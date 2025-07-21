@@ -14,7 +14,11 @@ import TileSvg from "./tileIcon.svg";
 import DefaultUserIcon from "./defaultUserIcon.svg";
 import LocationIcon from "./locationIcon.svg";
 import DateIcon from "./dateIcon.svg";
-import OrangePlusIcon from "./orangePlusSign.svg"
+import OrangePlusIcon from "./orangePlusSign.svg";
+import TipTusSvg from "./TipTuš.svg";
+import KorpaSvg from "./korpa.svg";
+import KalendarSvg from "./Kalendar.svg";
+import DropdownIconSvg from "./dropdown-icon.svg";
 
 export {
   OrangePlusIcon,
@@ -34,4 +38,8 @@ export {
   DefaultUserIcon,
   LocationIcon,
   DateIcon,
+  TipTusSvg,
+  KorpaSvg,
+  KalendarSvg,
+  DropdownIconSvg,
 };

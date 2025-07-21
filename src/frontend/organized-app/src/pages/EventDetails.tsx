@@ -16,7 +16,9 @@ import {
   TipPiceSvg,
   TipHranaSvg,
   TipSmestajSvg,
-} from "../../public/index";
+  TileSvg,
+  KalendarSvg,
+} from "../assets/images/index";
 const url = import.meta.env.VITE_API_URL;
 
 interface MapFlyToProps {
@@ -104,7 +106,7 @@ const EventDetails = () => {
             <div className="info">
               <p className="date-time">
                 <img
-                  src="/Kalendar.svg"
+                  src={KalendarSvg}
                   alt="Kalendar"
                   className="calendar-icon"
                 />
@@ -264,7 +266,7 @@ const EventDetails = () => {
                 >
                   <img
                     className="layerSlika"
-                    src="/tileIcon.svg"
+                    src={TileSvg}
                     alt="Standardni prikaz"
                   />
                 </button>

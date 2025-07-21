@@ -4,14 +4,13 @@ import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
 import Navbar from "./editEventPage/Navbar";
 import SpisakKarata from "./editEventPage/spisakKarata";
-import { AddImageIcon } from "../../public";
+import { AddImageIcon } from "../assets/images";
 import Schedule from "./editEventPage/Schedule";
 import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
 import { handleEventPublish } from "../services/api";
-
 type KategorijaOption = {
   label: string;
   value: string;
@@ -91,6 +90,7 @@ const CreateEvent = () => {
         stand: entry.lista.map((s) => ({
           dobavljac: s.dobavljac,
           lokacija: s.marker,
+          nazivStanda: s.nazivStand,
           stavke: s.stavke.map((stavka) => ({
             imeStavke: stavka.naziv,
             kolicinaStavke: stavka.kolicina,
@@ -111,7 +111,8 @@ const CreateEvent = () => {
       : [];
 
     const finalPayload: Dogadjaj = {
-      Name: formData.naziv,
+      name: formData.naziv,
+      organizator: formData.organizator,
       maxPosetilaca: formData.brojPosetilaca || 0,
       adresa,
       opis: formData.opis,
