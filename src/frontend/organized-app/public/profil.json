@@ -7,5 +7,5 @@
   "grad": "Beograd",
   "email": "marko.markovic@example.com",
   "lozinka": "tajna123",
-  "profilna": "/defaultUserIcon.svg"
+  "profilna": "../src/assets/images/defaultUserIcon.svg"
 }

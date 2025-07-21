@@ -6,6 +6,7 @@ import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import UploadImage from "./editEventPage/popups/UploadImage";
 
+
 const ProfilePage = () => {
   const [user, setUser] = useState<any>(null);
   const [editUser, setEditUser] = useState<any>(null);
