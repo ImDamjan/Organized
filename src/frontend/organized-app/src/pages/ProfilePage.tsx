@@ -4,12 +4,11 @@ import Wallet from './components/Wallet';
 import './components/Wallet.css'
 import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
-
-// --- NEMA više dummyUser! --- //
+import UploadImage from "./editEventPage/popups/UploadImage";
 
 const ProfilePage = () => {
-  const [user, setUser] = useState<any>(null);         // korisnik je null dok se ne učita
-  const [editUser, setEditUser] = useState<any>(null); // koristi se za editovanje
+  const [user, setUser] = useState<any>(null);
+  const [editUser, setEditUser] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -18,11 +17,13 @@ const ProfilePage = () => {
   const [newPassword, setNewPassword] = useState("");
   const [showWallet, setShowWallet] = useState(false);
 
-  // refs za validaciju
+  // --- DODATO za modal upload-a ---
+  const [isUploadShown, setIsUploadShown] = useState(false);
+  const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
+
   const emailRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
 
-  // FECHUJ podatke iz profil.json na mount
   useEffect(() => {
     fetch("/profil.json")
       .then(res => res.json())
@@ -33,19 +34,25 @@ const ProfilePage = () => {
       });
   }, []);
 
-  // Prikaz dok se ne učita profil:
+  // --- Prikaži preview slike kad se uploaduje ---
+  useEffect(() => {
+    if (!uploadedBlob) return;
+    const url = URL.createObjectURL(uploadedBlob);
+    setAvatarPreview(url);
+    // Clean up
+    return () => URL.revokeObjectURL(url);
+  }, [uploadedBlob]);
+
   if (!user || !editUser) return (
     <>
       <Navbar />
       <div className="profile-container">
-        <div className="profile-content" style={{justifyContent:"center"}}>
-          <div style={{padding:"48px", fontSize:22}}>Učitavanje profila...</div>
+        <div className="profile-content" style={{ justifyContent: "center" }}>
+          <div style={{ padding: "48px", fontSize: 22 }}>Učitavanje profila...</div>
         </div>
       </div>
     </>
   );
-
-  // --- ostalo kao što je bilo ---
 
   const handleEdit = () => {
     setEditUser(user);
@@ -61,6 +68,7 @@ const ProfilePage = () => {
     setConfirmPassword("");
     setIsEditing(false);
     setAvatarPreview(user.profilna);
+    setUploadedBlob(null);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,17 +76,6 @@ const ProfilePage = () => {
       ...editUser,
       [e.target.name]: e.target.value,
     });
-  };
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setAvatarPreview(ev.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
   };
 
   const handleConfirm = () => {
@@ -112,6 +109,7 @@ const ProfilePage = () => {
     setIsEditing(false);
     setNewPassword("");
     setConfirmPassword("");
+    setUploadedBlob(null);
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -131,7 +129,6 @@ const ProfilePage = () => {
           <div className="profile-form">
             <h2>Profil</h2>
             <div className="profile-input">
-              {/* Ime | Prezime */}
               <div className="profile-row">
                 <div className="profile-field">
                   <label>Ime</label>
@@ -222,65 +219,64 @@ const ProfilePage = () => {
                 </div>
               </div>
               {/* Lozinka */}
+              <div className="profile-row">
+                <div className="profile-field" style={{ flex: 1 }}>
+                  <label>
+                    {isEditing ? "Nova lozinka" : "Lozinka"}
+                  </label>
+                  <div className="password-wrapper">
+                    {isEditing ? (
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        name="newPassword"
+                        value={newPassword}
+                        onChange={e => setNewPassword(e.target.value)}
+                        autoComplete="new-password"
+                        className="form-field"
+                      />
+                    ) : (
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        name="lozinka"
+                        value={user.lozinka}
+                        readOnly
+                        disabled={!isEditing}
+                        className="form-field"
+                      />
+                    )}
+                    {(
+                      <button
+                        type="button"
+                        className="toggle-password"
+                        onClick={() => setShowPassword((p) => !p)}
+                        tabIndex={-1}
+                        aria-label="Toggle password visibility"
+                      >
+                        {showPassword ? <FiEyeOff /> : <FiEye />}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {/* Potvrdi lozinku samo u edit modu */}
+              {isEditing && (
                 <div className="profile-row">
                   <div className="profile-field" style={{ flex: 1 }}>
-                    <label>
-                      {isEditing ? "Nova lozinka" : "Lozinka"}
-                    </label>
+                    <label>Potvrdi lozinku</label>
                     <div className="password-wrapper">
-                      {isEditing ? (
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          name="newPassword"
-                          value={newPassword}
-                          onChange={e => setNewPassword(e.target.value)}
-                          autoComplete="new-password"
-                          className="form-field"
-                        />
-                      ) : (
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          name="lozinka"
-                          value={user.lozinka}
-                          readOnly
-                          disabled={!isEditing}
-                          className="form-field"
-                        />
-                      )}
-                      {isEditing && (
-                        <button
-                          type="button"
-                          className="toggle-password"
-                          onClick={() => setShowPassword((p) => !p)}
-                          tabIndex={-1}
-                          aria-label="Toggle password visibility"
-                        >
-                          {showPassword ? <FiEyeOff /> : <FiEye />}
-                        </button>
-                      )}
+                      <input
+                        ref={confirmPasswordRef}
+                        type={showPassword ? "text" : "password"}
+                        name="confirmPassword"
+                        className="form-field"
+                        value={confirmPassword}
+                        onChange={e => setConfirmPassword(e.target.value)}
+                        autoComplete="new-password"
+                      />
                     </div>
                   </div>
                 </div>
-                {/* Potvrdi lozinku samo u edit modu */}
-                {isEditing && (
-                  <div className="profile-row">
-                    <div className="profile-field" style={{ flex: 1 }}>
-                      <label>Potvrdi lozinku</label>
-                      <div className="password-wrapper">
-                        <input
-                          ref={confirmPasswordRef}
-                          type={showPassword ? "text" : "password"}
-                          name="confirmPassword"
-                          className="form-field"
-                          value={confirmPassword}
-                          onChange={e => setConfirmPassword(e.target.value)}
-                          autoComplete="new-password"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
+              )}
             </div>
             {/* Dugmad */}
             <div className="profile-actions-row">
@@ -298,24 +294,23 @@ const ProfilePage = () => {
           </div>
           {/* DESNA STRANA */}
           <div className="profile-side">
-            <div className="profile-avatar">
+            <div
+              className="profile-avatar"
+              style={{ cursor: isEditing ? "pointer" : "default" }}
+              onClick={() => isEditing && setIsUploadShown(true)}
+            >
               <img
                 src={avatarPreview
                   ? avatarPreview
                   : "/profilneSlike/default-user.png"}
                 alt="Profilna"
-                style={{ width: 146, height: 146, objectFit: "cover", borderRadius: "16px", border: "2.5px dashed #b86e27", background: "#fff6f0" }} />
-              {isEditing ? (
-                <label className="edit-avatar-btn" style={{ cursor: "pointer" }}>
+                className="profile-avatar-img"
+                style={{ objectFit: "cover" }}
+              />
+              {isEditing && (
+                <div className="edit-avatar-btn" style={{ marginTop: 8 }}>
                   Izmeni profilnu
-                  <input
-                    type="file"
-                    accept="image/*"
-                    style={{ display: "none" }}
-                    onChange={handleAvatarChange} />
-                </label>
-              ) : (
-                <button className="edit-avatar-btn" hidden/>
+                </div>
               )}
             </div>
             <div className="profile-side-buttons">
@@ -376,6 +371,13 @@ const ProfilePage = () => {
             </div>
           </div>
         )}
+        {/* UPLOAD MODAL ZA SLIKU */}
+        <UploadImage
+          isUploadShown={isUploadShown}
+          setIsUploadShown={setIsUploadShown}
+          setUploadedBlob={setUploadedBlob}
+          isProfileAvatar={true}
+        />
       </div>
     </>
   );
