@@ -1,42 +1,55 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import "./ProfilePage.css";
 import Wallet from './components/Wallet';
 import './components/Wallet.css'
 import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 
-const dummyUser = {
-  ime: "Marko",
-  prezime: "Marković",
-  adresa: "Bulevar Kralja Aleksandra 73",
-  telefon: "+381601234567",
-  drzava: "Srbija",
-  grad: "Beograd",
-  email: "marko.markovic@example.com",
-  lozinka: "tajna123",
-  profilna: "/defaultUserIcon.svg",
-};
-
-
+// --- NEMA više dummyUser! --- //
 
 const ProfilePage = () => {
-  const [user, setUser] = useState({ ...dummyUser });
-  const [editUser, setEditUser] = useState({ ...dummyUser });
+  const [user, setUser] = useState<any>(null);         // korisnik je null dok se ne učita
+  const [editUser, setEditUser] = useState<any>(null); // koristi se za editovanje
   const [isEditing, setIsEditing] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [avatarPreview, setAvatarPreview] = useState(user.profilna);
+  const [avatarPreview, setAvatarPreview] = useState("");
   const [balance, setBalance] = useState(21000);
   const [newPassword, setNewPassword] = useState("");
-  
-
-  // Wallet & navigate - (ukloni/comment ako ti ne treba)
   const [showWallet, setShowWallet] = useState(false);
 
-  // Edit handling
+  // refs za validaciju
+  const emailRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
+
+  // FECHUJ podatke iz profil.json na mount
+  useEffect(() => {
+    fetch("/profil.json")
+      .then(res => res.json())
+      .then(data => {
+        setUser(data);
+        setEditUser(data);
+        setAvatarPreview(data.profilna || "");
+      });
+  }, []);
+
+  // Prikaz dok se ne učita profil:
+  if (!user || !editUser) return (
+    <>
+      <Navbar />
+      <div className="profile-container">
+        <div className="profile-content" style={{justifyContent:"center"}}>
+          <div style={{padding:"48px", fontSize:22}}>Učitavanje profila...</div>
+        </div>
+      </div>
+    </>
+  );
+
+  // --- ostalo kao što je bilo ---
+
   const handleEdit = () => {
     setEditUser(user);
-    setNewPassword("");  
+    setNewPassword("");
     setConfirmPassword("");
     setIsEditing(true);
     setAvatarPreview(user.profilna);
@@ -49,7 +62,6 @@ const ProfilePage = () => {
     setIsEditing(false);
     setAvatarPreview(user.profilna);
   };
-
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEditUser({
@@ -68,49 +80,41 @@ const ProfilePage = () => {
       reader.readAsDataURL(file);
     }
   };
-  const emailRef = useRef<HTMLInputElement>(null);
-  const confirmPasswordRef = useRef<HTMLInputElement>(null);
+
   const handleConfirm = () => {
-    // Ako je samo jedno od polja popunjeno (ili se ne poklapaju) → error
+    // EMAIL validacija
     if (isEditing && emailRef.current && !emailRef.current.checkValidity()) {
       emailRef.current.reportValidity();
       return;
     }
+    // LOZINKE validacija
     if (isEditing && (newPassword || confirmPassword)) {
       if (newPassword !== confirmPassword) {
-        // Ovo postavlja custom error poruku i prikazuje browser popup!
         if (confirmPasswordRef.current) {
           confirmPasswordRef.current.setCustomValidity("Lozinke se ne poklapaju!");
           confirmPasswordRef.current.reportValidity();
         }
         return;
       } else {
-        // Očisti custom error ako su dobre
         if (confirmPasswordRef.current) {
           confirmPasswordRef.current.setCustomValidity("");
         }
       }
     }
-
     let updatedUser = { ...editUser };
-
-    // Ako je nova lozinka popunjena, menjaj lozinku
     if (newPassword && confirmPassword && newPassword === confirmPassword) {
       updatedUser.lozinka = newPassword;
     }
-
-    // Ako su oba prazna, lozinka ostaje stara
     setUser({
       ...updatedUser,
       profilna: avatarPreview,
     });
-
     setIsEditing(false);
     setNewPassword("");
     setConfirmPassword("");
   };
+
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Dozvoljava samo brojeve, razmak i +
     const value = e.target.value.replace(/[^0-9+ ]/g, "");
     setEditUser({
       ...editUser,
@@ -126,8 +130,8 @@ const ProfilePage = () => {
           {/* LEVA STRANA */}
           <div className="profile-form">
             <h2>Profil</h2>
-            {/* Ime | Prezime */}
             <div className="profile-input">
+              {/* Ime | Prezime */}
               <div className="profile-row">
                 <div className="profile-field">
                   <label>Ime</label>
@@ -218,7 +222,6 @@ const ProfilePage = () => {
                 </div>
               </div>
               {/* Lozinka */}
-              {/* Lozinka (edit ili prikaz) */}
                 <div className="profile-row">
                   <div className="profile-field" style={{ flex: 1 }}>
                     <label>
@@ -244,15 +247,17 @@ const ProfilePage = () => {
                           className="form-field"
                         />
                       )}
-                      <button
-                        type="button"
-                        className="toggle-password"
-                        onClick={() => setShowPassword((p) => !p)}
-                        tabIndex={-1}
-                        aria-label="Toggle password visibility"
-                      >
-                        {showPassword ? <FiEyeOff /> : <FiEye />}
-                      </button>
+                      {isEditing && (
+                        <button
+                          type="button"
+                          className="toggle-password"
+                          onClick={() => setShowPassword((p) => !p)}
+                          tabIndex={-1}
+                          aria-label="Toggle password visibility"
+                        >
+                          {showPassword ? <FiEyeOff /> : <FiEye />}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -347,7 +352,7 @@ const ProfilePage = () => {
             <div
               onClick={e => e.stopPropagation()}
               style={{
-                background: "#fff",
+                background: "#fdefe4",
                 padding: 32,
                 borderRadius: 16,
                 minWidth: 360,
@@ -362,7 +367,7 @@ const ProfilePage = () => {
                 balance={balance}
                 onAddFunds={() => setBalance(prev => prev + 1000)}
                 onWithdraw={() => setBalance(prev => Math.max(prev - 1000, 0))} />
-              <button
+              <button className="wallet-btn"
                 style={{ marginTop: 24 }}
                 onClick={() => setShowWallet(false)}
               >

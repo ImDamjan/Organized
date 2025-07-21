@@ -1,0 +1,11 @@
+{
+  "ime": "Marko",
+  "prezime": "Marković",
+  "adresa": "Bulevar Kralja Aleksandra 73",
+  "telefon": "+381601234567",
+  "drzava": "Srbija",
+  "grad": "Beograd",
+  "email": "marko.markovic@example.com",
+  "lozinka": "tajna123",
+  "profilna": "/defaultUserIcon.svg"
+}

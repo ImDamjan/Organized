@@ -1,7 +1,7 @@
 
 
 .profile-container {
-  min-height: 92vh;
+  min-height: 0;
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -36,12 +36,12 @@
   font-size: 1.6em;
   font-weight: 700;
   color: #232323;
-  margin-bottom: 16px;
+  margin-bottom: 0;
   letter-spacing: -1px;
 }
 
 .profile-input{
-    min-height: 605px;
+    min-height: 601px;
 }
 
 .profile-row {
@@ -54,7 +54,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 15px;
+  margin-bottom: 14px;
 }
 
 .profile-field label {
@@ -249,4 +249,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.wallet-btn{
+  padding: 11px 32px;
+  border-radius: 7px;
+  font-weight: 700;
+  border: none;
+  background: #33312f !important;
+  color: #fff;
+  font-size: 17px;
+  cursor: pointer;
+  transition: background 0.16s;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px #d7bfa759;
+  outline: none !important;
+  box-shadow: none !important;
+
 }
