@@ -19,6 +19,7 @@ import TipTusSvg from "./TipTuš.svg";
 import KorpaSvg from "./korpa.svg";
 import KalendarSvg from "./Kalendar.svg";
 import DropdownIconSvg from "./dropdown-icon.svg";
+import UpitnikSvg from "./upitnik.svg";
 
 export {
   OrangePlusIcon,
@@ -42,4 +43,5 @@ export {
   KorpaSvg,
   KalendarSvg,
   DropdownIconSvg,
+  UpitnikSvg,
 };

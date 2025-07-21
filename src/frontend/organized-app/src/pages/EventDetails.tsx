@@ -8,6 +8,7 @@ import {
   TipPiceSvg,
   TipSmestajSvg,
   TipTusSvg,
+  UpitnikSvg,
 } from "../assets/images";
 import "leaflet/dist/leaflet.css";
 import "./EventDetails.css";
@@ -80,6 +81,7 @@ const EventDetails = () => {
   const [popupContent, setPopupContent] = useState<React.ReactNode>(null);
   const [popupVisible, setPopupVisible] = useState(false);
   let hidePopupTimeout = useRef<NodeJS.Timeout | null>(null);
+  
 
   const customIcon = L.icon({
     iconUrl: markerIconPng,
@@ -120,6 +122,13 @@ const EventDetails = () => {
     return unique;
   }
 
+  const sliderImages = [
+    event.eventImage,
+    ...(event.galerija && Array.isArray(event.galerija)
+      ? event.galerija.filter(slika => slika && slika !== event.eventImage)
+      : [])
+  ];
+  console.log("sliderImages:", sliderImages);
   return (
     <>
       <Navbar />
@@ -197,7 +206,7 @@ const EventDetails = () => {
                     onMouseLeave={() => setShowLegenda(false)}
                   >
                     <img
-                      src={TipNewSvg}
+                      src={UpitnikSvg}
                       alt="Legenda"
                       className="legend-info-svg"
                     />
@@ -359,22 +368,17 @@ const EventDetails = () => {
               <div className="slider-wrapper">
                 <Slider
                   dots={true}
-                  infinite={true}
+                  infinite={sliderImages.length > 1}
                   speed={500}
                   slidesToShow={1}
                   slidesToScroll={1}
                   arrows={false}
                 >
-                  <img
-                    src={`${url}/${event.eventImage}`}
-                    alt="Naslovna"
-                    className="main-image"
-                  />
-                  {event.galerija.map((slika: string, index: number) => (
+                  {sliderImages.map((slika, index) => (
                     <div key={index}>
                       <img
                         src={`${url}/${slika}`}
-                        alt={`Dogadjaj slika ${index + 1}`}
+                        alt={`Dogadjaj slika ${index === 0 ? "Naslovna" : index}`}
                         className="main-image"
                       />
                     </div>
