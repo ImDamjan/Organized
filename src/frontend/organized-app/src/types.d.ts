@@ -12,7 +12,7 @@ type Sadrzaj = {
 };
 
 type Karta = {
-  Id: string;
+  id: string;
   naziv: string;
   cena: number;
   vaziOd: string;
@@ -67,4 +67,41 @@ type EventFormData = {
 type StoredImage = {
   file: File;
   data_url: string;
+};
+
+type Dogadjaj = {
+  name: string;
+  maxPosetilaca: number;
+  eventImage: string;
+  galerija: String[];
+  adresa: {
+    label: string;
+    koordinateAdrese: { lat: number; lng: number };
+  }[];
+  opis: string;
+  datumPocetka: Date;
+  datumZavrsetka: Date;
+  grad: string;
+  drzava: string;
+  kategorije: string[];
+  raspored: { vreme: string; aktivnost: string; datum: string }[];
+  karte: Karta[];
+  sadrzaj: {
+    tip: string;
+    color: string;
+    stand: {
+      nazivStanda: string;
+      dobavljac: string;
+      lokacija: { lat: number; lng: number };
+      stavke: {
+        imeStavke: string;
+        kolicinaStavke: number;
+      }[];
+    }[];
+  }[];
+};
+
+type IncomingDogadjaj = Dogadjaj & {
+  brojPrijavljenih: number;
+  owner: { name: string; profilna: string };
 };

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import "./KartaPopup.css";
-import { CloseIconSvg, KartaSvg } from "../../../../public";
+import { CloseIconSvg, KartaSvg } from "../../../assets/images";
 import {
   getEndMinTime,
   getStartMaxTime,
@@ -153,7 +153,7 @@ const KartaPopup = ({
                         <input
                           type="number"
                           value={cena}
-                          onFocus={(e)=>e.target.select()}
+                          onFocus={(e) => e.target.select()}
                           onChange={(e) => setCena(Number(e.target.value))}
                         />
                         <span>RSD</span>

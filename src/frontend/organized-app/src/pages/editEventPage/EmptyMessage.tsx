@@ -4,7 +4,7 @@ import {
   LocationIcon,
   KartaSvg,
   OrangePlusIcon,
-} from "../../../public";
+} from "../../assets/images";
 
 type emptyMessageTypes = {
   children: string;

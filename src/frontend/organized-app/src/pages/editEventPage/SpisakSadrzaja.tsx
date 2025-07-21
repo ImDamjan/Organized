@@ -1,13 +1,13 @@
 import { useState } from "react";
 import "./spisakSadrzaja.css";
-import { DeleteSadrzajSvg } from "../../../public";
+import { DeleteSadrzajSvg } from "../../assets/images";
 import AddButton from "../components/AddButton";
 import {
   TipNewSvg,
   TipPiceSvg,
   TipHranaSvg,
   TipSmestajSvg,
-} from "../../../public";
+} from "../../assets/images";
 import EmptyMessage from "./EmptyMessage";
 
 const determineSadrzajImage = (name: string) =>
@@ -42,7 +42,7 @@ const SpisakSadrzaja = ({
     name: key,
   }));
 
-  const handleEnter = (e) => {
+  const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim()) {
       const newName = inputValue.trim();
       setSadrzaj((prev) => ({

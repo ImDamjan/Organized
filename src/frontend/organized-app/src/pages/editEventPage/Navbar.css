@@ -15,6 +15,7 @@
 }
 
 .smallerWrapper {
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -104,4 +105,19 @@
 
 .dropdown-menu button:hover {
   color: #ffa500;
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  transition: transform 0.2s ease;
+}
+
+.navbar.hidden {
+  transform: translateY(-100%);
+}
+
+.navbar.visible {
+  transform: translateY(0);
 }

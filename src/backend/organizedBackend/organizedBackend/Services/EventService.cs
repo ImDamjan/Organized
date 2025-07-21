@@ -52,17 +52,25 @@ public class EventService : IEventService
             filterDefinition &= filterBuilder.All(e => e.Kategorije, filter.Categories);
         }
 
-
         if (filter.Cities != null && filter.Cities.Count > 0)
         {
             filterDefinition &= filterBuilder.In(e => e.Grad, filter.Cities);
         }
 
-        if (filter.Date != default)
+        if (filter.DatumOd.HasValue && filter.DatumDo.HasValue)
         {
-            var day = filter.Date.Date;
-            filterDefinition &= filterBuilder.Lte(e => e.DatumPocetka, day);
-            filterDefinition &= filterBuilder.Gte(e => e.DatumZavrsetka, day);
+            filterDefinition &= filterBuilder.And(
+                filterBuilder.Lte(e => e.DatumPocetka, filter.DatumDo.Value),
+                filterBuilder.Gte(e => e.DatumZavrsetka, filter.DatumOd.Value)
+            );
+        }
+        else if (filter.DatumOd.HasValue)
+        {
+            filterDefinition &= filterBuilder.Gte(e => e.DatumZavrsetka, filter.DatumOd.Value);
+        }
+        else if (filter.DatumDo.HasValue)
+        {
+            filterDefinition &= filterBuilder.Lte(e => e.DatumPocetka, filter.DatumDo.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(filter.SearchValue))
@@ -135,5 +143,11 @@ public class EventService : IEventService
             IsActive = e.DatumZavrsetka > DateTime.UtcNow,
             RegisteredCount = e.BrojPrijavljenih
         }).ToList();
+    }
+
+    public async Task<IEnumerable<string>> GetAllCitiesAsync()
+    {
+        var cities = await _eventsCollection.DistinctAsync<string>("Grad", FilterDefinition<Event>.Empty);
+        return await cities.ToListAsync();
     }
 }

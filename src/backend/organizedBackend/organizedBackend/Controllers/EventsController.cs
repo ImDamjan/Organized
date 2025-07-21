@@ -2,6 +2,7 @@
 using organizedBackend.DTOs;
 using organizedBackend.Models;
 using organizedBackend.Interfaces;
+using organizedBackend.Services;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 
@@ -12,12 +13,14 @@ public class EventsController : ControllerBase
     private readonly IEventService _eventService;
     private readonly ITicketTypeService _ticketTypeService;
     private readonly IUserService _userService;
+    private readonly CityCacheService _cityCacheService;
 
-    public EventsController(IEventService eventService, ITicketTypeService ticketTypeService, IUserService userService)
+    public EventsController(IEventService eventService, ITicketTypeService ticketTypeService, IUserService userService, CityCacheService cityCacheService)
     {
         _eventService = eventService;
         _ticketTypeService = ticketTypeService;
         _userService = userService;
+        _cityCacheService = cityCacheService;
     }
 
     [HttpGet]
@@ -28,11 +31,61 @@ public class EventsController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<Event>> GetById(string id)
+    public async Task<ActionResult<object>> GetById(string id)
     {
         var ev = await _eventService.GetByIdAsync(id);
         if (ev == null) return NotFound();
-        return Ok(ev);
+
+        // Get owner info
+        var users = await _userService.GetAllUsersAsync();
+        var owner = users.FirstOrDefault(u => u.Id == ev.OwnerId);
+
+        var ownerObj = owner == null
+            ? null
+            : new
+            {
+                name = $"{owner.Ime} {owner.Prezime}",
+                profilePicture = owner.Profilna
+            };
+
+        // Get ticket types (karte) for this event
+        var allTicketTypes = await _ticketTypeService.GetAllTicketTypesAsync();
+        var ticketTypes = allTicketTypes.Where(tt => tt.EventId == ev.Id).ToList();
+        
+        // Transform ticket types to ensure id is included with the correct key name
+        var karte = ticketTypes.Select(ticket => new
+        {
+            id = ticket.Id,
+            // Include other ticket properties here
+            naziv = ticket.Naziv,
+            cena = ticket.Cena,
+            opis = ticket.Opis,
+            maxKolicina = ticket.MaxKolicina
+        }).ToList();
+
+        // Build response with eventImage, owner, and karte
+        var response = new
+        {
+            id = ev.Id,
+            owner = ownerObj,
+            name = ev.Name,
+            eventImage = ev.Image,
+            galerija = ev.Galerija,
+            maxPosetilaca = ev.MaxPosetilaca,
+            adresa = ev.Adresa,
+            opis = ev.Opis,
+            datumPocetka = ev.DatumPocetka,
+            datumZavrsetka = ev.DatumZavrsetka,
+            grad = ev.Grad,
+            drzava = ev.Drzava,
+            kategorije = ev.Kategorije,
+            raspored = ev.Raspored,
+            sadrzaj = ev.Sadrzaj,
+            brojPrijavljenih = ev.BrojPrijavljenih,
+            karte = karte
+        };
+
+        return Ok(response);
     }
 
     [Authorize]
@@ -40,7 +93,6 @@ public class EventsController : ControllerBase
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Create([FromForm] EventFormDataDto form)
     {
-
         if (form.Image == null || string.IsNullOrEmpty(form.EventData))
             return BadRequest("Image and event data are required.");
 
@@ -49,18 +101,52 @@ public class EventsController : ControllerBase
             PropertyNameCaseInsensitive = true
         };
 
-        // Parse the raw JSON to extract tickets before deserializing to Event
         using var doc = JsonDocument.Parse(form.EventData);
         var root = doc.RootElement;
 
-        // Extract ticket types from the JSON (adjust property name as needed)
+        // Validate required fields
+        if (!root.TryGetProperty("name", out var nameProp) || string.IsNullOrWhiteSpace(nameProp.GetString()))
+            return BadRequest("Name is required.");
+
+        if (!root.TryGetProperty("datumPocetka", out var datumPocetkaProp) || string.IsNullOrWhiteSpace(datumPocetkaProp.GetString()))
+            return BadRequest("datumPocetka is required.");
+        if (!DateTime.TryParse(datumPocetkaProp.GetString(), out _))
+            return BadRequest("datumPocetka must be a valid date.");
+
+        if (!root.TryGetProperty("datumZavrsetka", out var datumZavrsetkaProp) || string.IsNullOrWhiteSpace(datumZavrsetkaProp.GetString()))
+            return BadRequest("datumZavrsetka is required.");
+
+        if (!DateTime.TryParse(datumZavrsetkaProp.GetString(), out _))
+            return BadRequest("datumZavrsetka must be a valid date.");
+
+        if (!root.TryGetProperty("organizator", out var organizatorProp) || string.IsNullOrWhiteSpace(organizatorProp.GetString()))
+            return BadRequest("organizator is required.");
+
+        if (!root.TryGetProperty("adresa", out var adresaProp) || adresaProp.ValueKind != JsonValueKind.Array || adresaProp.GetArrayLength() == 0)
+            return BadRequest("adresa is required.");
+
+        if (!root.TryGetProperty("opis", out var opisProp) || string.IsNullOrWhiteSpace(opisProp.GetString()))
+            return BadRequest("opis is required.");
+
+        // Validate sadrzaj -> stand
+        if (root.TryGetProperty("sadrzaj", out var sadrzajProp) && sadrzajProp.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var sadrzajItem in sadrzajProp.EnumerateArray())
+            {
+                if (!sadrzajItem.TryGetProperty("stand", out var standProp) || standProp.ValueKind != JsonValueKind.Array || standProp.GetArrayLength() == 0)
+                {
+                    return BadRequest("Each object in sadrzaj must have a non-empty stand array if sadrzaj is provided.");
+                }
+            }
+        }
+
+        // Existing logic for extracting ticket types and deserializing event
         List<TicketType>? ticketTypes = null;
         if (root.TryGetProperty("karte", out var karteElement) && karteElement.ValueKind == JsonValueKind.Array)
         {
             ticketTypes = JsonSerializer.Deserialize<List<TicketType>>(karteElement.GetRawText(), options);
         }
 
-        // Remove the "karte" property from the JSON before deserializing to Event
         var eventJsonWithoutKarte = new Dictionary<string, JsonElement>();
         foreach (var prop in root.EnumerateObject())
         {
@@ -162,7 +248,8 @@ public class EventsController : ControllerBase
     public async Task<ActionResult<List<FilteredEventDto>>> GetFiltered(
         [FromQuery(Name = "categories")] string? categories,
         [FromQuery(Name = "cities")] string? cities,
-        [FromQuery] DateTime? date,
+        [FromQuery(Name = "datumOd")] DateTime? datumOd,
+        [FromQuery(Name = "datumDo")] DateTime? datumDo,
         [FromQuery] string? searchValue,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10)
@@ -179,7 +266,8 @@ public class EventsController : ControllerBase
         {
             Categories = categoriesList,
             Cities = citiesList,
-            Date = date ?? default,
+            DatumOd = datumOd,
+            DatumDo = datumDo,
             SearchValue = searchValue ?? string.Empty,
             PageNumber = pageNumber,
             PageSize = pageSize
@@ -213,5 +301,12 @@ public class EventsController : ControllerBase
         // Visitor: return events they registered for
         var registeredEvents = await _eventService.GetEventsForUserByEmailAsync(email);
         return Ok(registeredEvents);
+    }
+
+    [HttpGet("cities")]
+    public IActionResult GetAllCities()
+    {
+        var cities = _cityCacheService.Cities;
+        return Ok(cities);
     }
 }

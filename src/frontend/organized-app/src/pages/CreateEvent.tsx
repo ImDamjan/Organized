@@ -4,14 +4,13 @@ import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
 import Navbar from "./editEventPage/Navbar";
 import SpisakKarata from "./editEventPage/spisakKarata";
-import { AddImageIcon } from "../../public";
+import { AddImageIcon } from "../assets/images";
 import Schedule from "./editEventPage/Schedule";
 import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
 import { handleEventPublish } from "../services/api";
-
 type KategorijaOption = {
   label: string;
   value: string;
@@ -84,18 +83,21 @@ const CreateEvent = () => {
   const handlePublish = async () => {
     const formDataToSend = new FormData();
 
-    const sadrzajArray = Object.entries(sadrzaj).map(([tip, entry]) => ({
-      tip,
-      color: entry.color,
-      stand: entry.lista.map((s) => ({
-        dobavljac: s.dobavljac,
-        lokacija: s.marker,
-        stavke: s.stavke.map((stavka) => ({
-          imeStavke: stavka.naziv,
-          kolicinaStavke: stavka.kolicina,
+    const sadrzajArray: Sadrzaj[] = Object.entries(sadrzaj).map(
+      ([tip, entry]) => ({
+        tip,
+        color: entry.color,
+        stand: entry.lista.map((s) => ({
+          dobavljac: s.dobavljac,
+          lokacija: s.marker,
+          nazivStanda: s.nazivStand,
+          stavke: s.stavke.map((stavka) => ({
+            imeStavke: stavka.naziv,
+            kolicinaStavke: stavka.kolicina,
+          })),
         })),
-      })),
-    }));
+      }),
+    );
 
     const kategorije = formData.kategorije.map((k) => k.value);
 
@@ -108,8 +110,9 @@ const CreateEvent = () => {
         ]
       : [];
 
-    const finalPayload = {
-      Name: formData.naziv,
+    const finalPayload: Dogadjaj = {
+      name: formData.naziv,
+      organizator: formData.organizator,
       maxPosetilaca: formData.brojPosetilaca || 0,
       adresa,
       opis: formData.opis,

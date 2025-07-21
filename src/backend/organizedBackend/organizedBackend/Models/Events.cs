@@ -17,6 +17,9 @@ public class Event
     [BsonElement("name")]
     public string Name { get; set; } = string.Empty;
 
+    [BsonElement("organizator")]
+    public string Organizator { get; set; } = string.Empty;
+
     [BsonElement("image")]
     public string Image { get; set; } = string.Empty;
 
@@ -101,6 +104,9 @@ public class Sadrzaj
 
 public class Stand
 {
+    [BsonElement("nazivStanda")]
+    public string NazivStanda { get; set; } = string.Empty;
+
     [BsonElement("dobavljac")]
     public string Dobavljac { get; set; } = string.Empty;
 

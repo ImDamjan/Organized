@@ -1,5 +1,5 @@
 import "./SadrzajPopup.css";
-import { CloseIconSvg } from "../../../../public";
+import { CloseIconSvg } from "../../../assets/images";
 import AddButton from "../../components/AddButton";
 import { useState, useRef, useEffect } from "react";
 import CustomMap from "./CustomMap";
@@ -8,7 +8,7 @@ import {
   TipNewSvg,
   TipSmestajSvg,
   TipPiceSvg,
-} from "../../../../public";
+} from "../../../assets/images";
 import { HexColorPicker } from "react-colorful";
 
 type Props = {

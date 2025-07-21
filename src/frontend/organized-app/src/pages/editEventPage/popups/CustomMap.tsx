@@ -4,7 +4,7 @@ import {
   TipSmestajSvg,
   TipNewSvg,
   TileSvg,
-} from "../../../../public";
+} from "../../../assets/images";
 import {
   MapContainer,
   TileLayer,

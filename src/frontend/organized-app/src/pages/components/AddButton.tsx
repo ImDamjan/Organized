@@ -1,5 +1,5 @@
 import "./AddButton.css";
-import { PlusSignSvg } from "../../../public";
+import { PlusSignSvg } from "../../assets/images";
 type addButtonTypes = {
   onClick: () => void;
   height?: string;

@@ -1,6 +1,16 @@
 import { useParams } from "react-router-dom";
 import "./EventDetails.css";
+import {
+  KalendarSvg,
+  TileSvg,
+  TipNewSvg,
+  TipHranaSvg,
+  TipPiceSvg,
+  TipSmestajSvg,
+  TipTusSvg,
+} from "../assets/images";
 import "leaflet/dist/leaflet.css";
+import "./EventDetails.css";
 import L from "leaflet";
 import markerIconPng from "leaflet/dist/images/marker-icon.png";
 import Slider from "react-slick";
@@ -10,9 +20,11 @@ import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import { useRef } from "react";
 import Navbar from "./editEventPage/Navbar";
-import { MapContainer, TileLayer, Marker, Popup, LayersControl, useMap} from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import TicketPurchaseModal from "./editEventPage/popups/TicketPurchaseModal";
+import { getEventById } from "../services/api";
 
+const url = import.meta.env.VITE_API_URL;
 
 interface MapFlyToProps {
   lat: number;
@@ -29,47 +41,45 @@ const MapFlyTo = ({ lat, lng }: MapFlyToProps) => {
   return null;
 };
 
-
 const EventDetails = () => {
   const { id } = useParams();
-  const [event, setEvent] = useState<any>(null);
+  const [event, setEvent] = useState<IncomingDogadjaj>();
   const [showLegenda, setShowLegenda] = useState(false);
 
   useEffect(() => {
-    fetch("/event.json")
-      .then((res) => res.json())
-      .then((data) => {
-        // Transformiši datume jer iz MongoDB dolazi kao objekat sa $date
-        data.datumPocetka = new Date(data.datumPocetka.$date);
-        data.datumZavrsetka = new Date(data.datumZavrsetka.$date);
+    getEventById(id || "").then((data: IncomingDogadjaj) => {
+      data.datumPocetka = new Date(data.datumPocetka);
+      data.datumZavrsetka = new Date(data.datumZavrsetka);
 
-        // Grupisanje rasporeda po danima (raspored: niz dana, svaki dan niz aktivnosti)
-        const groupedSchedule: { [key: string]: any[] } = {};
-        for (const entry of data.raspored) {
-          if (!groupedSchedule[entry.datum]) groupedSchedule[entry.datum] = [];
-          groupedSchedule[entry.datum].push({
-            vreme: entry.vreme,
-            aktivnost: entry.aktivnost,
-          });
-        }
-        data.raspored = Object.values(groupedSchedule);
+      // Grupisanje rasporeda po danima (raspored: niz dana, svaki dan niz aktivnosti)
+      const groupedSchedule: { [key: string]: any[] } = {};
+      for (const entry of data.raspored) {
+        if (!groupedSchedule[entry.datum]) groupedSchedule[entry.datum] = [];
+        groupedSchedule[entry.datum].push({
+          vreme: entry.vreme,
+          aktivnost: entry.aktivnost,
+        });
+      }
+      data.raspored = Object.values(groupedSchedule);
 
-        setEvent(data);
-      });
+      setEvent(data);
+    });
   }, []);
 
   const [showModal, setShowModal] = useState(false);
   const [izabraniDan, setIzabraniDan] = useState(0);
-  const [hoverovaniTip, setHoverovaniTip] = useState<string | null>(null);
   const [satelitskiPrikaz, setSatelitskiPrikaz] = useState(false);
-  const [flyToLocation, setFlyToLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const { BaseLayer } = LayersControl;
-  const [popupPosition, setPopupPosition] = useState<{ top: number; left: number } | null>(null);
+  const [flyToLocation, setFlyToLocation] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const [popupPosition, setPopupPosition] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
   const [popupContent, setPopupContent] = useState<React.ReactNode>(null);
   const [popupVisible, setPopupVisible] = useState(false);
   let hidePopupTimeout = useRef<NodeJS.Timeout | null>(null);
-  
-
 
   const customIcon = L.icon({
     iconUrl: markerIconPng,
@@ -85,15 +95,15 @@ const EventDetails = () => {
   const getIconForTip = (tip: string) => {
     switch (tip.toLowerCase()) {
       case "hrana":
-        return "../TipHrana.svg";
+        return TipHranaSvg;
       case "piće":
-        return "../TipPiće.svg";
+        return TipPiceSvg;
       case "smeštaj":
-        return "../TipSmeštaj.svg";
+        return TipSmestajSvg;
       case "tuš":
-        return "../TipTuš.svg";
+        return TipTusSvg;
       default:
-        return "../TipNew.svg";
+        return TipNewSvg;
     }
   };
   if (!event) return <div>Učitavanje...</div>;
@@ -119,7 +129,7 @@ const EventDetails = () => {
             <div className="info">
               <p className="date-time">
                 <img
-                  src="/Kalendar.svg"
+                  src={KalendarSvg}
                   alt="Kalendar"
                   className="calendar-icon"
                 />
@@ -154,66 +164,75 @@ const EventDetails = () => {
                 </div>
               </div>
             </div>
-                <div className="description-wraper">
-                  <div className="kategorije">
-                    {event.kategorije.map((kategorija, index) => (
-                      <span key={index} className="kategorija-tag">
-                        {formatirajKategoriju(kategorija)}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="description">
-                    <ReactMarkdown>{event.opis}</ReactMarkdown>
-                  </div>
+            <div className="description-wraper">
+              <div className="kategorije">
+                {event.kategorije.map((kategorija, index) => (
+                  <span key={index} className="kategorija-tag">
+                    {formatirajKategoriju(kategorija)}
+                  </span>
+                ))}
+              </div>
+              <div className="description">
+                <ReactMarkdown>{event.opis}</ReactMarkdown>
+              </div>
 
-                <div className="tags">
-                  <div className="organizer">
-                    <img
-                      src={event.profilnaSlika}
-                      alt="Organizator"
-                      className="organizer-image"
-                    />
-                    <h3>{event.organizator}</h3>
-                  </div>
+              <div className="tags">
+                <div className="organizer">
+                  <img
+                    src={`${url}/${event.owner.profilna}`}
+                    alt="Organizator"
+                    className="organizer-image"
+                  />
+                  <h3>{event.owner.name}</h3>
                 </div>
-              </div>        
+              </div>
+            </div>
             <div className="sections">
               <div className="sadrzaj">
-                
-                 <div className="sadrzaj-header">
+                <div className="sadrzaj-header">
                   <span className="sadrzaj-title">Sadržaj</span>
-                    <span
-                      className="legend-question"
-                      onMouseEnter={() => setShowLegenda(true)}
-                      onMouseLeave={() => setShowLegenda(false)}
-                    >
-                      <img src="/upitnik.svg" alt="Legenda" className="legend-info-svg" />
-                      {showLegenda && (
-                        <div className="legend-popup">
-                          <div className="legenda-title">Legenda</div>
-                          <div className="legend-list">
-                            {getUniqueTypes(event.sadrzaj).map((item, i) => (
-                              <div key={i} className="legend-item">
-                                <span
-                                  className="icon-bg"
-                                  style={{ backgroundColor: item.color || "#fffaf5" }}
-                                >
-                                  <img
-                                    src={getIconForTip(item.tip)}
-                                    alt={item.tip}
-                                    className="sadrzaj-icon"
-                                  />
-                                </span>
-                                <span style={{ margin: "0 8px", color: "#b7671b" }}>–</span>
-                                <span className="legend-tip">{item.tip}</span>
-                              </div>
-                            ))}
-                          </div>
+                  <span
+                    className="legend-question"
+                    onMouseEnter={() => setShowLegenda(true)}
+                    onMouseLeave={() => setShowLegenda(false)}
+                  >
+                    <img
+                      src={TipNewSvg}
+                      alt="Legenda"
+                      className="legend-info-svg"
+                    />
+                    {showLegenda && (
+                      <div className="legend-popup">
+                        <div className="legenda-title">Legenda</div>
+                        <div className="legend-list">
+                          {getUniqueTypes(event.sadrzaj).map((item, i) => (
+                            <div key={i} className="legend-item">
+                              <span
+                                className="icon-bg"
+                                style={{
+                                  backgroundColor: item.color || "#fffaf5",
+                                }}
+                              >
+                                <img
+                                  src={getIconForTip(item.tip)}
+                                  alt={item.tip}
+                                  className="sadrzaj-icon"
+                                />
+                              </span>
+                              <span
+                                style={{ margin: "0 8px", color: "#b7671b" }}
+                              >
+                                –
+                              </span>
+                              <span className="legend-tip">{item.tip}</span>
+                            </div>
+                          ))}
                         </div>
-                      )}
+                      </div>
+                    )}
                   </span>
                 </div>
-                  <div className="grid">
+                <div className="grid">
                   {event.sadrzaj.map((item, i) =>
                     item.stand.length === 0 ? (
                       <div key={`no-stand-${i}`} className="item">
@@ -234,9 +253,12 @@ const EventDetails = () => {
                         <div
                           key={`${i}-${j}`}
                           className="item"
-                          onMouseEnter={e => {
-                            if (hidePopupTimeout.current) clearTimeout(hidePopupTimeout.current);
-                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                          onMouseEnter={(e) => {
+                            if (hidePopupTimeout.current)
+                              clearTimeout(hidePopupTimeout.current);
+                            const rect = (
+                              e.currentTarget as HTMLElement
+                            ).getBoundingClientRect();
                             let left = rect.left + window.scrollX;
                             const width = 240;
                             if (left + width > window.innerWidth) {
@@ -247,7 +269,9 @@ const EventDetails = () => {
                               left: left,
                             });
                             setPopupContent(
-                              <div style={{ maxHeight: 230, overflowY: "auto" }}>
+                              <div
+                                style={{ maxHeight: 230, overflowY: "auto" }}
+                              >
                                 <div className="dobavljac-ime">
                                   Dobavljač: <b>{stand.dobavljac}</b>
                                 </div>
@@ -255,14 +279,15 @@ const EventDetails = () => {
                                   {stand.stavke && stand.stavke.length > 0 ? (
                                     stand.stavke.map((stavka, k) => (
                                       <div key={k}>
-                                        • {stavka.imeStavke} ({stavka.kolicinaStavke})
+                                        • {stavka.imeStavke} (
+                                        {stavka.kolicinaStavke})
                                       </div>
                                     ))
                                   ) : (
                                     <div>Nema stavki na ovom štandu.</div>
                                   )}
                                 </div>
-                              </div>
+                              </div>,
                             );
                             setPopupVisible(true);
                           }}
@@ -276,7 +301,7 @@ const EventDetails = () => {
                           onClick={() => {
                             setFlyToLocation({
                               lat: stand.lokacija.lat,
-                              lng: stand.lokacija.lng
+                              lng: stand.lokacija.lng,
                             });
                           }}
                           style={{ position: "relative", cursor: "pointer" }}
@@ -291,10 +316,10 @@ const EventDetails = () => {
                               className="sadrzaj-icon"
                             />
                           </span>
-                          <span>{stand.standName}</span>
+                          <span>{stand.nazivStanda}</span>
                         </div>
                       ))
-                    )
+                    ),
                   )}
                   {popupVisible && popupPosition && (
                     <div
@@ -306,10 +331,11 @@ const EventDetails = () => {
                         zIndex: 9999,
                         maxWidth: 320,
                         pointerEvents: "auto",
-                        marginTop: 0
+                        marginTop: 0,
                       }}
                       onMouseEnter={() => {
-                        if (hidePopupTimeout.current) clearTimeout(hidePopupTimeout.current);
+                        if (hidePopupTimeout.current)
+                          clearTimeout(hidePopupTimeout.current);
                         setPopupVisible(true);
                       }}
                       onMouseLeave={() => {
@@ -326,7 +352,6 @@ const EventDetails = () => {
                 </div>
               </div>
             </div>
-
           </div>
 
           <div className="desna-strana">
@@ -340,11 +365,15 @@ const EventDetails = () => {
                   slidesToScroll={1}
                   arrows={false}
                 >
-                  <img src= {event.image} alt= "Naslovna" className="main-image"/>
-                  {event.galerija.map((slika, index) => (
+                  <img
+                    src={`${url}/${event.eventImage}`}
+                    alt="Naslovna"
+                    className="main-image"
+                  />
+                  {event.galerija.map((slika: string, index: number) => (
                     <div key={index}>
                       <img
-                        src={slika}
+                        src={`${url}/${slika}`}
                         alt={`Dogadjaj slika ${index + 1}`}
                         className="main-image"
                       />
@@ -355,23 +384,32 @@ const EventDetails = () => {
 
               <div style={{ position: "relative" }}>
                 <button
-                  onClick={() => setSatelitskiPrikaz(prev => !prev)}
+                  onClick={() => setSatelitskiPrikaz((prev) => !prev)}
                   style={{
                     position: "absolute",
                     top: "30px",
                     right: "10px",
                     zIndex: 999,
-                    backgroundColor: "#ffffff73", 
+                    backgroundColor: "#ffffff73",
                     border: "none",
                     padding: "8px 12px",
-                    cursor: "pointer"
+                    cursor: "pointer",
                   }}
                 >
-                <img className="layerSlika" src="/tileIcon.svg" alt="Standardni prikaz" />
+                  <img
+                    className="layerSlika"
+                    src={TileSvg}
+                    alt="Standardni prikaz"
+                  />
                 </button>
 
                 <MapContainer
-                  center={event.adresa[0]?.koordinateAdrese || { lat: 45.25, lng: 19.85 }}
+                  center={
+                    event.adresa[0]?.koordinateAdrese || {
+                      lat: 45.25,
+                      lng: 19.85,
+                    }
+                  }
                   zoom={12}
                   scrollWheelZoom={false}
                   className="map"
@@ -399,12 +437,12 @@ const EventDetails = () => {
                   </Marker>
 
                   {event.sadrzaj.map((sadrzajItem, index) =>
-                  sadrzajItem.stand.map((standItem, standIndex) => {
-                    const ikonica = getIconForTip(sadrzajItem.tip);
-                    const boja = sadrzajItem.color;
+                    sadrzajItem.stand.map((standItem, standIndex) => {
+                      const boja = sadrzajItem.color;
+                      const ikonica = getIconForTip(sadrzajItem.tip);
 
-                    const customDivIcon = L.divIcon({
-                      html: `
+                      const customDivIcon = L.divIcon({
+                        html: `
                         <div style="
                           background: ${boja};
                           width: 30px;
@@ -415,30 +453,28 @@ const EventDetails = () => {
                           justify-content: center;
                           box-shadow: 0 0 5px rgba(0,0,0,0.3);
                         ">
-                          <img src="/${ikonica}" style="width: 16px; height: 16px;" />
+                          <img src="${ikonica}" style="width: 16px; height: 16px;" />
                         </div>`,
-                      className: "",
-                      iconSize: [32, 32],
-                      iconAnchor: [16, 16],
-                    });
+                        className: "",
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16],
+                      });
 
-                    return (
-                      <Marker
-                        key={`${index}-${standIndex}`}
-                        position={standItem.lokacija}
-                        icon={customDivIcon}
-                      >
-                        <Popup>
-                          <b>{standItem.dobavljac}</b>
-                        </Popup>
-                      </Marker>
-                    );
-                  })
-                )}
-
+                      return (
+                        <Marker
+                          key={`${index}-${standIndex}`}
+                          position={standItem.lokacija}
+                          icon={customDivIcon}
+                        >
+                          <Popup>
+                            <b>{standItem.dobavljac}</b>
+                          </Popup>
+                        </Marker>
+                      );
+                    }),
+                  )}
                 </MapContainer>
               </div>
-
             </div>
             {event.raspored.length > 0 && (
               <div className="raspored">
@@ -471,18 +507,16 @@ const EventDetails = () => {
           <div className="cta">
             <p>Zainteresovan si?</p>
             <button onClick={() => setShowModal(true)}>Učestvuj</button>
-              {showModal && (
-                <TicketPurchaseModal
-                  onClose={() => setShowModal(false)}
-                  event={event}
-                />
-              )}
+            {showModal && (
+              <TicketPurchaseModal
+                onClose={() => setShowModal(false)}
+                event={event}
+              />
+            )}
           </div>
         </div>
       </div>
-      
     </>
-    
   );
 };
 

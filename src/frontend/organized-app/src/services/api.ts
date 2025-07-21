@@ -1,4 +1,5 @@
-const mainUrl = "http://localhost:5081";
+const mainUrl = import.meta.env.VITE_API_URL;
+
 type methodType = "GET" | "POST";
 
 const fetchAPI = async (
@@ -32,14 +33,16 @@ export function getFilteredEvents({
   cities,
   searchValue,
   categories,
-  date,
+  datumOd,
+  datumDo,
   pageNumber = 1,
   pageSize = 3,
 }: {
   cities?: string[];
   searchValue?: string;
   categories?: string[];
-  date?: Date;
+  datumOd?: Date;
+  datumDo?: Date;
   pageNumber?: number;
   pageSize?: number;
 }) {
@@ -53,12 +56,23 @@ export function getFilteredEvents({
 
   if (searchValue) params.append("searchValue", searchValue);
   if (categories?.length) params.append("categories", categories.join(","));
-  if (date) params.append("date", date.toISOString());
+  if (datumOd) params.append("datumOd", datumOd.toISOString());
+  if (datumDo) params.append("datumDo", datumDo.toISOString());
   if (pageNumber !== undefined)
     params.append("pageNumber", pageNumber.toString());
   if (pageSize !== undefined) params.append("pageSize", pageSize.toString());
 
   return fetchAPI(`events/filter?${params.toString()}`, "GET");
+}
+
+export async function getEventById(id: string): Promise<IncomingDogadjaj> {
+  return fetchAPI(`events/${id}`, "GET").then(async (response) => {
+    if (!response.ok) {
+      throw new Error("Failed to fetch event");
+    }
+    const data: IncomingDogadjaj = await response.json();
+    return data;
+  });
 }
 
 export async function login(email: string, lozinka: string) {
@@ -101,4 +115,8 @@ export async function getMyEvents() {
   const response = await fetchAPI("events/my-events", "GET");
   const data = await response.json();
   return Array.isArray(data) ? data : [];
+}
+
+export async function getCitiesFilter() {
+  return fetchAPI("events/cities", "GET");
 }

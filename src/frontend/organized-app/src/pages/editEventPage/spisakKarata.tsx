@@ -1,8 +1,8 @@
 import { useState } from "react";
 import "./spisakKarata.css";
-import { DeleteSadrzajSvg } from "../../../public";
+import { DeleteSadrzajSvg } from "../../assets/images";
 import AddButton from "../components/AddButton";
-import { KartaSvg } from "../../../public";
+import { KartaSvg } from "../../assets/images";
 import EmptyMessage from "./EmptyMessage";
 import { ObjectId } from "bson";
 
@@ -40,6 +40,8 @@ const SpisakKarata = ({
       setListaKarata((prev) => [...prev, novaKarta]);
       setInputValue("");
       setIsAdding(false);
+
+      onKartaClick(novaKarta);
     }
   };
 
