@@ -1,13 +1,15 @@
 .moji-dogadjaji-wrapper-myevents {
-  min-height: 100vh;
   background-color: #fff6f0;
+  position: relative;
+  min-height: 100vh;
 }
 
 .moji-dogadjaji-container-myevents {
   max-width: 1200px;
   margin: 0 auto;
   padding: 40px 20px;
-  text-align: left !important;
+  text-align: left;
+  min-height: calc(89vh - 60px); 
 }
 
 .header-section-myevents {
