@@ -92,8 +92,12 @@ const CreateEventPage = () => {
     setImageUri(uri);
   };
 
-  const handleChange = (key: string, value: string) => {
-    setForm({ ...form, [key]: value });
+  const handleChange = (key: string, value: string | null) => {
+    if (value === null) {
+      setForm({ ...form, [key]: "" });
+    } else {
+      setForm({ ...form, [key]: value });
+    }
   };
 
   const addKategorija = (kategorija: string) => {
@@ -110,7 +114,7 @@ const CreateEventPage = () => {
     setSadrzaj((prev) => prev.filter((_, i) => i !== index));
   };
 
-   const handleCancel = () => {
+  const handleCancel = () => {
     navigation.goBack();
   };
 
@@ -137,6 +141,19 @@ const CreateEventPage = () => {
       return;
     }
 
+    
+    if (!form.datumPocetka || isNaN(new Date(form.datumPocetka).getTime())) {
+      Alert.alert("Greška", "Molimo unesite validan datum početka");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (!form.datumZavrsetka || isNaN(new Date(form.datumZavrsetka).getTime())) {
+      Alert.alert("Greška", "Molimo unesite validan datum završetka");
+      setIsSubmitting(false);
+      return;
+    }
+
     if (karte.length === 0) {
       Alert.alert("Greška", "Molimo dodajte barem jednu vrstu karte.");
       setIsSubmitting(false);
@@ -148,6 +165,12 @@ const CreateEventPage = () => {
       setIsSubmitting(false);
       return;
     }
+
+    if (sadrzaj.length === 0) {
+    Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
+    setIsSubmitting(false);
+    return;
+  }
 
     const incompleteSchedule = schedule.some(item => !item.datum || !item.vreme || !item.aktivnost);
     if (incompleteSchedule) {
@@ -169,6 +192,25 @@ const CreateEventPage = () => {
       setIsSubmitting(false);
       return;
     }
+
+    const invalidContent = sadrzaj.some(item => 
+    !item.tip.trim() || 
+    item.stand.length === 0 ||
+    item.stand.some(stand => 
+      !stand.dobavljac.trim() || 
+      (stand.lokacija.lat === 0 && stand.lokacija.lng === 0) ||
+      stand.stavke.length === 0 ||
+      stand.stavke.some(stavka => 
+        !stavka.imeStavke.trim() || !stavka.kolicinaStavke.trim()
+      )
+    )
+  );
+
+  if (invalidContent) {
+    Alert.alert("Greška", "Molimo proverite da li su svi sadržaji, štandovi i stavke kompletni");
+    setIsSubmitting(false);
+    return;
+  }
 
     try {
       const rasporedZaSlanje = schedule.map(item => ({
@@ -289,7 +331,7 @@ const CreateEventPage = () => {
           style={styles.dateInput}
           onPress={() => setShowStartDatePicker(true)}
         >
-          <Text style={styles.placeholderText}>
+          <Text style={!form.datumPocetka ? styles.placeholderText : {}}>
             {form.datumPocetka ? formatDate(form.datumPocetka) : "Izaberite datum početka"}
           </Text>
         </TouchableOpacity>
@@ -298,11 +340,14 @@ const CreateEventPage = () => {
             value={tempStartDate}
             mode="date"
             display="default"
+            minimumDate={new Date()} // Samo budući datumi
             onChange={(event, selectedDate) => {
               setShowStartDatePicker(false);
-              if (selectedDate) {
+              if (event.type === 'set' && selectedDate) {
                 setTempStartDate(selectedDate);
                 handleChange("datumPocetka", selectedDate.toISOString());
+              } else {
+                handleChange("datumPocetka", null);
               }
             }}
           />
@@ -313,7 +358,7 @@ const CreateEventPage = () => {
           style={styles.dateInput}
           onPress={() => setShowEndDatePicker(true)}
         >
-          <Text style={styles.placeholderText}>
+          <Text style={!form.datumZavrsetka ? styles.placeholderText : {}}>
             {form.datumZavrsetka ? formatDate(form.datumZavrsetka) : "Izaberite datum završetka"}
           </Text>
         </TouchableOpacity>
@@ -325,9 +370,11 @@ const CreateEventPage = () => {
             minimumDate={new Date(form.datumPocetka || new Date())}
             onChange={(event, selectedDate) => {
               setShowEndDatePicker(false);
-              if (selectedDate) {
+              if (event.type === 'set' && selectedDate) {
                 setTempEndDate(selectedDate);
                 handleChange("datumZavrsetka", selectedDate.toISOString());
+              } else {
+                handleChange("datumZavrsetka", null);
               }
             }}
           />
@@ -422,29 +469,31 @@ const CreateEventPage = () => {
           ))}
         </View>
 
-        <ScheduleList 
-          schedule={schedule} 
-          setSchedule={setSchedule}
-          eventStart={form.datumPocetka ? new Date(form.datumPocetka) : undefined}
-          eventEnd={form.datumZavrsetka ? new Date(form.datumZavrsetka) : undefined}
-          isDateSet={!!form.datumPocetka && !!form.datumZavrsetka}
-        />
-
-        <ContentSection
-          sadrzaj={sadrzaj}
-          setSadrzaj={setSadrzaj}
-          onDeleteSadrzaj={removeSadrzaj}
-        />
-
-        <TicketList 
-          karte={karte} 
-          setKarte={setKarte}
-          eventStart={form.datumPocetka ? new Date(form.datumPocetka) : undefined}
-          eventEnd={form.datumZavrsetka ? new Date(form.datumZavrsetka) : undefined}
-          isDateSet={!!form.datumPocetka && !!form.datumZavrsetka}
-        />
-
         <PhotoPicker imageUri={imageUri} onPickImage={handlePickImage} />
+
+        {form.datumPocetka && form.datumZavrsetka && (
+          <>
+            <ScheduleList 
+              schedule={schedule} 
+              setSchedule={setSchedule}
+              eventStart={new Date(form.datumPocetka)}
+              eventEnd={new Date(form.datumZavrsetka)}
+            />
+
+            <ContentSection
+              sadrzaj={sadrzaj}
+              setSadrzaj={setSadrzaj}
+              onDeleteSadrzaj={removeSadrzaj}
+            />
+
+            <TicketList 
+              karte={karte} 
+              setKarte={setKarte}
+              eventStart={new Date(form.datumPocetka)}
+              eventEnd={new Date(form.datumZavrsetka)}
+            />
+          </>
+        )}
 
         {isSubmitting && (
           <View style={styles.loadingContainer}>
@@ -458,11 +507,11 @@ const CreateEventPage = () => {
           disabled={isSubmitting}
         >
           <Text style={styles.submitBtnText}>
-            {isSubmitting ? "Čuvanje..." : "Sačuvaj događaj"}
+            {isSubmitting ? "Čuvanje..." : "Sačuvaj"}
           </Text>
         </TouchableOpacity>
 
-         <TouchableOpacity 
+        <TouchableOpacity 
           style={styles.cancelBtn} 
           onPress={handleCancel}
         >
@@ -510,6 +559,16 @@ const styles = StyleSheet.create({
   },
   placeholderText: {
     color: '#707070ff',
+  },
+  invalidInput: {
+    borderColor: '#ff0000',
+    backgroundColor: '#fff0f0',
+  },
+  errorText: {
+    color: '#ff0000',
+    fontSize: 12,
+    marginTop: -8,
+    marginBottom: 12,
   },
   kategorijeContainer: {
     flexDirection: "row",

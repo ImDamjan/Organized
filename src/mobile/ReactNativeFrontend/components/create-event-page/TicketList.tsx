@@ -22,37 +22,32 @@ interface TicketType {
 interface TicketListProps {
   karte: TicketType[];
   setKarte: React.Dispatch<React.SetStateAction<TicketType[]>>;
-  eventStart?: Date; 
-  eventEnd?: Date;    
-  isDateSet: boolean; 
+  eventStart: Date;
+  eventEnd: Date;
 }
 
-const TicketList = ({ karte, setKarte, eventStart, eventEnd, isDateSet }: TicketListProps) => {
+const TicketList = ({ karte, setKarte, eventStart, eventEnd }: TicketListProps) => {
   const [modalVisible, setModalVisible] = useState(false);
 
   const handleAddTicket = (newTicket: TicketType) => {
     setKarte((prev) => [...prev, newTicket]);
+    setModalVisible(false);
   };
 
   const handleDeleteTicket = (index: number) => {
     setKarte((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleAddButtonPress = () => {
-    if (!isDateSet) {
-      Alert.alert(
-        "Greška", 
-        "Morate prvo postaviti datume početka i završetka događaja",
-        [{ text: "OK" }]
-      );
-      return;
-    }
-    setModalVisible(true);
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString('sr-RS');
   };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Spisak karata</Text>
+      
+      
+      
       <FlatList
         data={karte}
         keyExtractor={(_, index) => index.toString()}
@@ -60,7 +55,6 @@ const TicketList = ({ karte, setKarte, eventStart, eventEnd, isDateSet }: Ticket
           <View style={styles.ticketItem}>
             <View style={styles.row}>
               <Text style={styles.name}>{item.naziv}</Text>
-
               <Text style={styles.price}>{item.cena} RSD</Text>
             </View>
 
@@ -68,10 +62,10 @@ const TicketList = ({ karte, setKarte, eventStart, eventEnd, isDateSet }: Ticket
 
             <View style={styles.row}>
               <Text style={styles.dateStart}>
-                Važi od: {item.vaziOd.toISOString().split("T")[0]}
+                Važi od: {formatDate(item.vaziOd)}
               </Text>
               <Text style={styles.dateEnd}>
-                Važi do: {item.vaziDo.toISOString().split("T")[0]}
+                Važi do: {formatDate(item.vaziDo)}
               </Text>
             </View>
 
@@ -105,30 +99,31 @@ const TicketList = ({ karte, setKarte, eventStart, eventEnd, isDateSet }: Ticket
         )}
         scrollEnabled={false}
       />
+
       <View style={styles.cnt}>
         <TouchableOpacity
-          onPress={handleAddButtonPress}
+          onPress={() => setModalVisible(true)}
           style={styles.addButton}
         >
           <Text style={styles.addButtonText}>+</Text>
         </TouchableOpacity>
       </View>
 
-      {isDateSet && (
-        <TicketModal
-          visible={modalVisible}
-          onClose={() => setModalVisible(false)}
-          onSave={handleAddTicket}
-          eventStart={eventStart!}
-          eventEnd={eventEnd!}
-        />
-      )}
+      <TicketModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onSave={handleAddTicket}
+        eventStart={eventStart}
+        eventEnd={eventEnd}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {},
+  container: {
+    marginTop: 20,
+  },
   title: {
     color: "#333333",
     fontSize: 20,
@@ -136,12 +131,19 @@ const styles = StyleSheet.create({
     marginBottom: 13,
     textAlign: "center",
   },
+  warningText: {
+    color: "#ff0000",
+    textAlign: "center",
+    marginBottom: 10,
+    fontFamily: "Rubik",
+  },
   ticketItem: {
     borderWidth: 1,
     borderColor: "#ccc",
     borderRadius: 10,
     padding: 20,
     marginBottom: 10,
+    position: "relative",
   },
   addButton: {
     marginBottom: 30,

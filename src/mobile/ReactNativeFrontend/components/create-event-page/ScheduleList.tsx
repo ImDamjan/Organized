@@ -19,9 +19,8 @@ type RasporedAktivnost = {
 type Props = {
   schedule: RasporedAktivnost[];
   setSchedule: React.Dispatch<React.SetStateAction<RasporedAktivnost[]>>;
-  eventStart?: Date;
-  eventEnd?: Date;
-  isDateSet: boolean;
+  eventStart: Date;
+  eventEnd: Date;
 };
 
 const ScheduleList = ({
@@ -29,7 +28,6 @@ const ScheduleList = ({
   setSchedule,
   eventStart,
   eventEnd,
-  isDateSet,
 }: Props) => {
   const [aktivnost, setAktivnost] = useState("");
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -45,7 +43,7 @@ const ScheduleList = ({
   const [isTimeSelected, setIsTimeSelected] = useState(false);
 
   const formatDate = (date: Date) => {
-    return date.toLocaleDateString();
+    return date.toLocaleDateString('sr-RS');
   };
 
   const formatTime = (date: Date) => {
@@ -90,18 +88,18 @@ const ScheduleList = ({
   };
 
   const handleUpdate = () => {
-  if (!selectedActivity?.aktivnost) {
-    Alert.alert("Greška", "Aktivnost ne može biti prazna");
-    return;
-  }
+    if (!selectedActivity?.aktivnost) {
+      Alert.alert("Greška", "Aktivnost ne može biti prazna");
+      return;
+    }
 
-  if (selectedActivity && editIndex !== null) {
-    const updated = [...schedule];
-    updated[editIndex] = selectedActivity;
-    setSchedule(updated);
-    setEditModalVisible(false);
-  }
-};
+    if (selectedActivity && editIndex !== null) {
+      const updated = [...schedule];
+      updated[editIndex] = selectedActivity;
+      setSchedule(updated);
+      setEditModalVisible(false);
+    }
+  };
 
   const handleDeleteConfirm = () => {
     Alert.alert("Brisanje", "Da li želite da obrišete ovu aktivnost?", [
@@ -123,7 +121,7 @@ const ScheduleList = ({
 
   const onDateChange = (event: any, selectedDate?: Date) => {
     setShowDatePicker(false);
-    if (selectedDate && selectedActivity) {
+    if (event.type === 'set' && selectedDate && selectedActivity) {
       setSelectedActivity({
         ...selectedActivity,
         datum: selectedDate,
@@ -133,7 +131,7 @@ const ScheduleList = ({
 
   const onTimeChange = (event: any, selectedDate?: Date) => {
     setShowTimePicker(false);
-    if (selectedDate && selectedActivity) {
+    if (event.type === 'set' && selectedDate && selectedActivity) {
       setSelectedActivity({
         ...selectedActivity,
         vreme: selectedDate,
@@ -143,7 +141,7 @@ const ScheduleList = ({
 
   const onNewDateChange = (event: any, selectedDate?: Date) => {
     setShowNewDatePicker(false);
-    if (selectedDate) {
+    if (event.type === 'set' && selectedDate) {
       setSelectedDate(selectedDate);
       setIsDateSelected(true);
     }
@@ -151,11 +149,13 @@ const ScheduleList = ({
 
   const onNewTimeChange = (event: any, selectedDate?: Date) => {
     setShowNewTimePicker(false);
-    if (selectedDate) {
+    if (event.type === 'set' && selectedDate) {
       setSelectedTime(selectedDate);
       setIsTimeSelected(true);
     }
   };
+
+  const areDatesSet = eventStart && eventEnd;
 
   return (
     <View style={styles.container}>
@@ -165,7 +165,7 @@ const ScheduleList = ({
         <TouchableOpacity
           key={index}
           style={styles.itemRow}
-          onPress={() => isDateSet ? handleEdit(index) : null}
+          onPress={() => areDatesSet ? handleEdit(index) : null}
           activeOpacity={0.7}
         >
           <Text style={styles.itemText}>
@@ -174,53 +174,53 @@ const ScheduleList = ({
         </TouchableOpacity>
       ))}
 
-      <View style={styles.inputRow}>
-        <Text style={styles.label}>Datum</Text>
-        <TouchableOpacity
-          style={[styles.dateInput, !isDateSelected && styles.placeholderInput]}
-          onPress={() => setShowNewDatePicker(true)}
-          disabled={!isDateSet}
-        >
-          <Text style={!isDateSelected ? styles.placeholderText : {}}>
-            {isDateSelected ? formatDate(selectedDate) : "Datum..."}
-          </Text>
-        </TouchableOpacity>
+      {!areDatesSet && (
+        <Text style={styles.warningText}>
+          Postavite datume događaja pre dodavanja aktivnosti!
+        </Text>
+      )}
 
-        <Text style={styles.label}>Vreme</Text>
-        <TouchableOpacity
-          style={[styles.dateInput, !isTimeSelected && styles.placeholderInput]}
-          onPress={() => setShowNewTimePicker(true)}
-          disabled={!isDateSet}
-        >
-          <Text style={!isTimeSelected ? styles.placeholderText : {}}>
-            {isTimeSelected ? formatTime(selectedTime) : "Vreme..."}
-          </Text>
-        </TouchableOpacity>
+      {areDatesSet && (
+        <>
+          <View style={styles.inputRow}>
+            <Text style={styles.label}>Datum</Text>
+            <TouchableOpacity
+              style={[styles.dateInput, !isDateSelected && styles.placeholderInput]}
+              onPress={() => setShowNewDatePicker(true)}
+            >
+              <Text style={!isDateSelected ? styles.placeholderText : {}}>
+                {isDateSelected ? formatDate(selectedDate) : "Datum..."}
+              </Text>
+            </TouchableOpacity>
 
-        <Text style={styles.label}>Aktivnost</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Aktivnost..."
-          placeholderTextColor="#999"
-          value={aktivnost}
-          onChangeText={setAktivnost}
-          editable={isDateSet}
-        />
+            <Text style={styles.label}>Vreme</Text>
+            <TouchableOpacity
+              style={[styles.dateInput, !isTimeSelected && styles.placeholderInput]}
+              onPress={() => setShowNewTimePicker(true)}
+            >
+              <Text style={!isTimeSelected ? styles.placeholderText : {}}>
+                {isTimeSelected ? formatTime(selectedTime) : "Vreme..."}
+              </Text>
+            </TouchableOpacity>
 
-        {!isDateSet && (
-          <Text style={styles.warningText}>
-            Postavite datume događaja pre dodavanja aktivnosti!
-          </Text>
-        )}
-      </View>
+            <Text style={styles.label}>Aktivnost</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Aktivnost..."
+              placeholderTextColor="#999"
+              value={aktivnost}
+              onChangeText={setAktivnost}
+            />
+          </View>
 
-      <TouchableOpacity
-        style={[styles.addButton, !isDateSet && styles.disabledButton]}
-        onPress={handleAdd}
-        disabled={!isDateSet}
-      >
-        <Text style={styles.addButtonText}>Dodaj aktivnost</Text>
-      </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={handleAdd}
+          >
+            <Text style={styles.addButtonText}>Dodaj aktivnost</Text>
+          </TouchableOpacity>
+        </>
+      )}
 
       {selectedActivity && (
         <Modal
@@ -353,7 +353,6 @@ const styles = StyleSheet.create({
     fontFamily: "Rubik-Medium",
   },
   label: {
-    
     fontWeight: "600",
     fontFamily: "Rubik",
   },
@@ -382,11 +381,11 @@ const styles = StyleSheet.create({
   },
   dateInput: {
     borderWidth: 1,
-  borderColor: '#aaa',
-  borderRadius: 6,
-  padding: 10,
-  marginBottom: 8,  
-  fontFamily: 'Rubik'
+    borderColor: '#aaa',
+    borderRadius: 6,
+    padding: 10,
+    marginBottom: 8,  
+    fontFamily: 'Rubik'
   },
   addButton: {
     backgroundColor: "#B8651B",

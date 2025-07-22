@@ -1,4 +1,4 @@
-import React, { useState,useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Modal,
   View,
@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import categories from '../../data/searchCategories.json';
+import cities from '../../data/serbianCities.json';
 
 type FilterModalProps = {
   visible: boolean;
@@ -32,12 +34,12 @@ const FilterModal = ({
   const [showDatePicker, setShowDatePicker] = useState(false);
 
   useEffect(() => {
-  if (visible) {
-    setCategory("");
-    setLocation("");
-    setDate(null);
-  }
-}, [visible]);
+    if (visible) {
+      setCategory("");
+      setLocation("");
+      setDate(null);
+    }
+  }, [visible]);
 
   const handleConfirm = () => {
     onApplyFilters({ category, location, date });
@@ -58,51 +60,55 @@ const FilterModal = ({
             <Text style={styles.closeButtonText}>✕</Text>
           </TouchableOpacity>
 
-          <Text style={styles.title}>Izaberi filtere:</Text>
+          <Text style={styles.title}>Izaberi filtere</Text>
 
           <Text style={styles.label}>Kategorija</Text>
           
-          <View style={styles.picker}>
+          <View style={styles.pickerContainer}>
             <Picker
-            
-            selectedValue={category}
-            onValueChange={(value) => setCategory(value)}
-          >
-            <Picker.Item label="Sve" value="" />
-            <Picker.Item label="Hrana" value="Hrana" />
-            <Picker.Item label="Piće" value="Piće" />
-            <Picker.Item label="Muzika" value="Muzika" />
-            <Picker.Item label="Zabava" value="Zabava" />
-            <Picker.Item label="Smeštaj" value="Smeštaj" />
-            <Picker.Item label="Na otvorenom" value="Na otvorenom" />
-            <Picker.Item label="Obrazovanje" value="Obrazovanje" />
-          </Picker>
-
+              selectedValue={category}
+              onValueChange={(value) => setCategory(value)}
+              style={styles.picker}
+              itemStyle={styles.pickerItem}
+            >
+              <Picker.Item label="Sve kategorije" value="" />
+              {categories.map((category, index) => (
+                <Picker.Item key={index} label={category} value={category} />
+              ))}
+            </Picker>
           </View>
           
 
           <Text style={styles.label}>Grad</Text>
-          <TextInput
-            value={location}
-            onChangeText={setLocation}
-            placeholder="Unesi grad..."
-            style={styles.input}
-          />
+          <View style={styles.pickerContainer}>
+            <Picker
+              selectedValue={location}
+              onValueChange={(value) => setLocation(value)}
+              style={styles.picker}
+              itemStyle={styles.pickerItem}
+            >
+              <Picker.Item label="Svi gradovi" value="" />
+              {cities.map((city, index) => (
+                <Picker.Item key={index} label={city} value={city} />
+              ))}
+            </Picker>
+          </View>
 
           <Text style={styles.label}>Datum</Text>
           <TouchableOpacity
             onPress={() => setShowDatePicker(true)}
             style={styles.dateButton}
           >
-            <Text style={!date ? styles.placeholderText : undefined}>
-  {date ? date.toDateString() : "Izaberi datum..."}
-</Text>
+            <Text style={!date ? styles.placeholderText : styles.dateText}>
+              {date ? date.toLocaleDateString('sr-RS') : "Izaberi datum..."}
+            </Text>
           </TouchableOpacity>
           {showDatePicker && (
             <DateTimePicker
               value={date || new Date()}
               mode="date"
-              display="default"
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              minimumDate={new Date()}
               onChange={(event, selectedDate) => {
                 setShowDatePicker(Platform.OS === "ios");
                 if (selectedDate) setDate(selectedDate);
@@ -147,17 +153,23 @@ const styles = StyleSheet.create({
     fontFamily: "Rubik-Medium",
     marginBottom: 16,
   },
-  picker:{
-    height: 40,
+  pickerContainer: {
     borderWidth: 1,
     borderColor: "#ccc",
     borderRadius: 6,
-    justifyContent: "center"
+    marginBottom: 10,
+    overflow: 'hidden',
+  },
+  picker: {
+    height: 50, 
+  },
+  pickerItem: {
+    fontSize: 14, 
   },
   closeButton: {
     position: "absolute",
     top: 10,
-    right: 10,
+    right: 20,
     zIndex: 10,
     padding: 5,
   },
@@ -167,8 +179,9 @@ const styles = StyleSheet.create({
   },
   label: {
     marginTop: 10,
-    marginBottom: 10,
-    fontWeight: "bold",
+    marginBottom: 6, 
+    fontFamily: "Rubik-Medium",
+    fontSize: 14,
   },
   input: {
     borderWidth: 1,
@@ -178,11 +191,14 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   dateButton: {
-    padding: 10,
+    padding: 12,
     borderWidth: 1,
     borderColor: "#ccc",
     borderRadius: 6,
     marginBottom: 16,
+  },
+  dateText: {
+    fontSize: 16,
   },
   applyButton: {
     marginTop: 20,
@@ -194,7 +210,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: "#fff",
     fontFamily: "Rubik-Medium",
-    fontSize: 16,
+    fontSize: 15,
   },
   resetButton: {
     marginTop: 10,
@@ -207,7 +223,7 @@ const styles = StyleSheet.create({
   resetText: {
     color: "#B8651B",
     fontFamily: "Rubik-Medium",
-    fontSize: 14,
+    fontSize: 15,
   },
   buttonRow: {
     flexDirection: "row",
@@ -215,26 +231,26 @@ const styles = StyleSheet.create({
     marginTop: 20,
     gap: 10,
   },
-
   smallButtonPrimary: {
     flex: 1,
     backgroundColor: "#B8651B",
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: "center",
     borderRadius: 8,
   },
-
   smallButtonOutline: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: "center",
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#B8651B",
   },
   placeholderText: {
-  color: "#999",
-},
+    color: "#999",
+    fontSize: 16,
+    fontFamily: "Rubik"
+  },
 });
 
 export default FilterModal;

@@ -9,16 +9,16 @@ type Props = {
 
 const PhotoPicker = ({ imageUri, onPickImage }: Props) => {
   const pickImage = async () => {
-    // Traži dozvolu za galeriju
+    
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
       Alert.alert("Dozvola odbijena", "Morate dati dozvolu za pristup galeriji.");
       return;
     }
 
-    // Otvori galeriju za biranje slike
+    
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images, // OVO JE DOBRO
+      mediaTypes: ImagePicker.MediaTypeOptions.Images, 
       allowsEditing: true,
       quality: 1,
     });
@@ -36,7 +36,7 @@ const PhotoPicker = ({ imageUri, onPickImage }: Props) => {
         ) : (
           <>
             <Image source={require("../../assets/images/profilna.png")} style={styles.img} />
-            <Text style={styles.buttonText}>Izaberi sliku</Text>
+            <Text style={styles.buttonText}>Izaberite sliku</Text>
           </>
         )}
       </TouchableOpacity>

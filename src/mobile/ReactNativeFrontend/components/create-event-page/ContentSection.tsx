@@ -8,6 +8,7 @@ import {
   Alert,
 } from "react-native";
 import { Image } from "react-native";
+
 type Stavka = {
   imeStavke: string;
   kolicinaStavke: string;
@@ -36,19 +37,72 @@ const ContentSection: React.FC<ContentSectionProps> = ({
   setSadrzaj,
   onDeleteSadrzaj,
 }) => {
-  
+  const validateContent = () => {
+    
+    if (sadrzaj.length === 0) {
+      Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
+      return false;
+    }
+
+    
+    for (const item of sadrzaj) {
+      if (!item.tip.trim()) {
+        Alert.alert("Greška", "Molimo unesite tip za sve sadržaje");
+        return false;
+      }
+
+      
+      if (item.stand.length === 0) {
+        Alert.alert("Greška", `Molimo dodajte barem jedan stand za sadržaj: ${item.tip || 'Nepoznat tip'}`);
+        return false;
+      }
+
+      
+      for (const stand of item.stand) {
+        if (!stand.dobavljac.trim()) {
+          Alert.alert("Greška", "Molimo unesite dobavljača za sve standove");
+          return false;
+        }
+
+       
+        if (stand.lokacija.lat === 0 && stand.lokacija.lng === 0) {
+          Alert.alert("Greška", "Molimo unesite validnu lokaciju za sve standove");
+          return false;
+        }
+
+        
+        if (stand.stavke.length === 0) {
+          Alert.alert("Greška", `Molimo dodajte barem jednu stavku za stand: ${stand.dobavljac || 'Nepoznat dobavljač'}`);
+          return false;
+        }
+
+        
+        for (const stavka of stand.stavke) {
+          if (!stavka.imeStavke.trim()) {
+            Alert.alert("Greška", "Molimo unesite ime za sve stavke");
+            return false;
+          }
+          if (!stavka.kolicinaStavke.trim()) {
+            Alert.alert("Greška", "Molimo unesite količinu za sve stavke");
+            return false;
+          }
+        }
+      }
+    }
+
+    return true;
+  };
+
   const addSadrzaj = () => {
     setSadrzaj([...sadrzaj, { tip: "", color: "#B8651B", stand: [] }]);
   };
 
-  
   const updateSadrzajTip = (index: number, tip: string) => {
     const copy = [...sadrzaj];
     copy[index].tip = tip;
     setSadrzaj(copy);
   };
 
-  
   const addStand = (index: number) => {
     const copy = [...sadrzaj];
     copy[index].stand.push({
@@ -59,7 +113,6 @@ const ContentSection: React.FC<ContentSectionProps> = ({
     setSadrzaj(copy);
   };
 
-  
   const updateStandDobavljac = (
     sIndex: number,
     standIndex: number,
@@ -70,7 +123,6 @@ const ContentSection: React.FC<ContentSectionProps> = ({
     setSadrzaj(copy);
   };
 
-  
   const updateStandLokacija = (
     sIndex: number,
     standIndex: number,
@@ -82,7 +134,6 @@ const ContentSection: React.FC<ContentSectionProps> = ({
     setSadrzaj(copy);
   };
 
-  
   const addStavka = (sIndex: number, standIndex: number) => {
     const copy = [...sadrzaj];
     copy[sIndex].stand[standIndex].stavke.push({
@@ -92,7 +143,6 @@ const ContentSection: React.FC<ContentSectionProps> = ({
     setSadrzaj(copy);
   };
 
-  
   const updateStavka = (
     sIndex: number,
     standIndex: number,
