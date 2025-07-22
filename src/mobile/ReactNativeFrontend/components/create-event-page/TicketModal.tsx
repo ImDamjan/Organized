@@ -10,7 +10,6 @@ import {
   Alert,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { ISOStringFormat } from "date-fns";
 
 interface TicketModalProps {
   visible: boolean;
@@ -45,17 +44,12 @@ const TicketModal = ({ visible, onClose, onSave, eventStart, eventEnd }: TicketM
     return `${day}.${month}.${year}.`;
   };
 
-
-
-const formatDateForBackend = (date: Date) => {
-  return date.toISOString();
-};
-
   const handleSave = () => {
     if (isSaving) return;
     setIsSaving(true);
 
-    if (!naziv || !cena || !maxKolicina) {
+    // Provera obaveznih polja
+    if (!naziv || !cena || !opis || !maxKolicina) {
       Alert.alert("Greška", "Molimo popunite sva obavezna polja");
       setIsSaving(false);
       return;
@@ -76,7 +70,7 @@ const formatDateForBackend = (date: Date) => {
       maxKolicina: parseInt(maxKolicina),
     });
 
-    onClose();
+    // Resetovanje forme nakon čuvanja
     setNaziv("");
     setCena("");
     setOpis("");
@@ -84,6 +78,7 @@ const formatDateForBackend = (date: Date) => {
     setVaziDo(new Date());
     setMaxKolicina("");
     setIsSaving(false);
+    onClose();
   };
 
   const onVaziOdChange = (event: any, selectedDate?: Date) => {
@@ -133,9 +128,9 @@ const formatDateForBackend = (date: Date) => {
             placeholder="Unesite cenu"
           />
 
-          <Text style={styles.label}>Opis</Text>
+          <Text style={styles.label}>Opis*</Text>
           <TextInput
-            style={[styles.input, {textAlignVertical: "top", height: 80 }]}
+            style={[styles.input, styles.multilineInput]}
             value={opis}
             onChangeText={setOpis}
             multiline
@@ -177,7 +172,7 @@ const formatDateForBackend = (date: Date) => {
                   mode="date"
                   display="default"
                   onChange={onVaziDoChange}
-                  minimumDate={eventStart}
+                  minimumDate={vaziOd} // Osigurava da datum završetka ne može biti pre datuma početka
                   maximumDate={eventEnd}
                 />
               )}
@@ -240,6 +235,11 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     padding: 10,
     marginBottom: 15,
+  },
+  multilineInput: {
+    textAlignVertical: "top",
+    height: 80,
+    minHeight: 40,
   },
   dateInput: {
     borderWidth: 1,
