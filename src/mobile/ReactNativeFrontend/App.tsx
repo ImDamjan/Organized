@@ -46,7 +46,7 @@ function App() {
     <SafeAreaProvider>
       <NavigationContainer>
       <Stack.Navigator
-        initialRouteName="CreateEvent"
+        initialRouteName="Landing"
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="Account" component={AccountPage} />

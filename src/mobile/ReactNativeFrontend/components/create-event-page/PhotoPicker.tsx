@@ -1,62 +1,74 @@
 import React from "react";
-import {
-  View,
-  Text,
-  Image,
-  TouchableOpacity,
-  StyleSheet,
-} from "react-native";
+import { View, TouchableOpacity, Text, Image, StyleSheet, Alert } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 
 type Props = {
   imageUri: string;
-  onPickImage: () => void;
+  onPickImage: (uri: string) => void;
 };
 
 const PhotoPicker = ({ imageUri, onPickImage }: Props) => {
+  const pickImage = async () => {
+    
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Dozvola odbijena", "Morate dati dozvolu za pristup galeriji.");
+      return;
+    }
+
+    
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images, 
+      allowsEditing: true,
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      onPickImage(result.assets[0].uri);
+    }
+  };
+
   return (
-    <TouchableOpacity style={styles.imageUpload} onPress={onPickImage}>
-      {imageUri ? (
-        <Image source={{ uri: imageUri }} style={styles.image} />
-      ) : (
-        <View style={{ alignItems: "center" }}>
-          <Image
-            source={require("../../assets/images/profilna.png")}
-            style={styles.iconImage}
-            resizeMode="contain"
-          />
-          <Text style={styles.uploadText}>Dodaj fotografiju</Text>
-        </View>
-      )}
-    </TouchableOpacity>
+    <View style={styles.container}>
+      <TouchableOpacity onPress={pickImage} style={[styles.button, styles.buttonContent]}>
+        {imageUri ? (
+          <Image source={{ uri: imageUri }} style={styles.image} />
+        ) : (
+          <>
+            <Image source={require("../../assets/images/profilna.png")} style={styles.img} />
+            <Text style={styles.buttonText}>Izaberite sliku</Text>
+          </>
+        )}
+      </TouchableOpacity>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  imageUpload: {
-    height: 150,
-    borderWidth: 1.5,
+  container: { alignItems: "center", marginVertical: 20 },
+  button: {
+    borderWidth: 2,
     borderStyle: "dashed",
     borderColor: "#B8651B",
-    borderRadius: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 20,
-    marginBottom: 20,
+    width:300,
+    height: 200,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 6,
+    overflow: "hidden"
   },
-  image: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 8,
+  buttonText: { color: "#B8651B", fontWeight: "bold" },
+  image: { width: 300, height: 200, borderRadius: 10 },
+  img:{
+    width: 40,
+    height: 40,
+    resizeMode: "contain"
   },
-  iconImage: {
-    width: 32,
-    height: 32,
-    marginBottom: 6,
-  },
-  uploadText: {
-    fontFamily: "Rubik",
-    color: "#B8651B",
-  },
+  buttonContent: {
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+},
 });
 
 export default PhotoPicker;
