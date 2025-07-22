@@ -5,6 +5,7 @@ import Navbar from "./editEventPage/Navbar";
 import { Link } from "react-router-dom";
 import { getMyEvents } from "../services/api";
 import { useUserContext } from "../UserContext";
+import Footer from "./components/Footer";
 
 const MyEvents = () => {
   const [events, setEvents] = useState<MyEvent[]>([]);
@@ -112,6 +113,9 @@ const MyEvents = () => {
             </>
           )}
         </div>
+      </div>
+      <div>
+        <Footer/>
       </div>
     </div>
   );

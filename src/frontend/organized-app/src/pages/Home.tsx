@@ -9,6 +9,7 @@ import Select from "react-select";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { debounce } from "../services/utilities";
+import Footer from "./components/Footer";
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -177,6 +178,7 @@ const Home = () => {
   }));
 
   return (
+    <div className="full-page">
     <div className="home-wrapper">
       <div className="main-content">
         <Navbar />
@@ -299,7 +301,13 @@ const Home = () => {
           ↑
         </button>
       )}
+      
     </div>
+    <div>
+        <Footer/>
+      </div>
+    </div>
+    
   );
 };
 

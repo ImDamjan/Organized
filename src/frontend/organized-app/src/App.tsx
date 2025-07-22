@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { UserProvider } from "./UserContext";
 import Login from "./pages/Login";
-import Footer from "./pages/components/Footer";
 import Home from "./pages/Home";
 import AddEvent from "./pages/AddEvents";
 import EventDetails from "./pages/EventDetails";
@@ -16,6 +15,7 @@ import ProfilePage from './pages/ProfilePage';
 import TestState from "./pages/TestState";
 
 
+
 function App() {
   const [events, setEvents] = useState<EventType[]>(dummyEvents);
 
@@ -25,11 +25,11 @@ function App() {
     setEvents([...events, { id: newId, ...newEvent }]);
   };
 
+
+
   return (
     <UserProvider>
       <BrowserRouter>
-        <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-          <div style={{ flex: 1 }}>
             <Routes>
               <Route path="/" element={<Home events={events} />} />
               <Route path="/add" element={<AddEvent addEvent={addEvent} />} />
@@ -40,9 +40,6 @@ function App() {
               <Route path="/profil" element={<ProfilePage />} />
               <Route path="/test" element={<TestState />} />
             </Routes>
-          </div>
-          <Footer />
-        </div>
       </BrowserRouter>
     </UserProvider>
   );

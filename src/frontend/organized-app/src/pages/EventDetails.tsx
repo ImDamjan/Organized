@@ -24,6 +24,7 @@ import Navbar from "./editEventPage/Navbar";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import TicketPurchaseModal from "./editEventPage/popups/TicketPurchaseModal";
 import { getEventById } from "../services/api";
+import Footer from "./components/Footer";
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -519,6 +520,9 @@ const EventDetails = () => {
             )}
           </div>
         </div>
+      </div>
+      <div>
+        <Footer/>
       </div>
     </>
   );
