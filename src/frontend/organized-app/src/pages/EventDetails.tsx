@@ -52,7 +52,7 @@ const EventDetails = () => {
       data.datumPocetka = new Date(data.datumPocetka);
       data.datumZavrsetka = new Date(data.datumZavrsetka);
 
-      // Grupisanje rasporeda po danima (raspored: niz dana, svaki dan niz aktivnosti)
+      // 1. Napravi mapu: datum string => niz aktivnosti
       const groupedSchedule: { [key: string]: any[] } = {};
       for (const entry of data.raspored) {
         if (!groupedSchedule[entry.datum]) groupedSchedule[entry.datum] = [];
@@ -61,8 +61,34 @@ const EventDetails = () => {
           aktivnost: entry.aktivnost,
         });
       }
-      data.raspored = Object.values(groupedSchedule);
 
+      // 2. Pravi niz svih dana od pocetka do kraja eventa
+      const days: { label: string; date: Date }[] = [];
+      let current = new Date(data.datumPocetka);
+      let end = new Date(data.datumZavrsetka);
+
+      while (current <= end) {
+        days.push({
+          label: `DAN ${Math.round(
+            (current.getTime() - data.datumPocetka.getTime()) / (1000 * 60 * 60 * 24)
+          ) + 1}`,
+          date: new Date(current),
+        });
+        current.setDate(current.getDate() + 1);
+      }
+
+      // 3. Pravi novi raspored: [{ label, date, aktivnosti }]
+      const noviRaspored = days
+        .map((d) => ({
+          label: d.label,
+          date: d.date,
+          aktivnosti: groupedSchedule[
+            d.date.toISOString().slice(0, 10)
+          ] || [],
+        }))
+        .filter((d) => d.aktivnosti.length > 0); // Samo dani sa aktivnostima
+
+      data.raspored = noviRaspored;
       setEvent(data);
     });
   }, []);
@@ -128,7 +154,7 @@ const EventDetails = () => {
       ? event.galerija.filter(slika => slika && slika !== event.eventImage)
       : [])
   ];
-  console.log("sliderImages:", sliderImages);
+
   return (
     <>
       <Navbar />
@@ -487,15 +513,15 @@ const EventDetails = () => {
                   value={izabraniDan}
                   onChange={(e) => setIzabraniDan(parseInt(e.target.value))}
                 >
-                  {event.raspored.map((_, index) => (
+                  {event.raspored.map((dan, index) => (
                     <option key={index} value={index}>
-                      DAN {index + 1}
+                      {dan.label}
                     </option>
                   ))}
                 </select>
                 <div className="raspored-lista">
                   <ul>
-                    {event.raspored[izabraniDan].map((r, i) => (
+                    {event.raspored[izabraniDan]?.aktivnosti.map((r, i) => (
                       <li key={i}>
                         <b>{r.vreme}</b> - {r.aktivnost}
                       </li>
@@ -504,6 +530,7 @@ const EventDetails = () => {
                 </div>
               </div>
             )}
+
           </div>
         </div>
 
