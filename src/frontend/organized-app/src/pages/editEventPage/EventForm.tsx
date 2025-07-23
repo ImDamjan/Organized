@@ -143,16 +143,7 @@ const EventForm = ({
 
         <div className="form-group">
           <label>Broj posetilaca</label>
-          <input
-            {...register("brojPosetilaca", {
-              valueAsNumber: true,
-              validate: (v) =>
-                v === "" ||
-                (typeof v === "number" && v >= 0) ||
-                "Neispravan broj",
-            })}
-            type="number"
-          />
+          <input type="number" {...register("brojPosetilaca", {})} />
         </div>
       </div>
 

@@ -92,7 +92,6 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
   };
 
   const hasError = errors?.karte?.message ?? false;
-  console.log(hasError);
 
   return (
     <div className="spisakMainWrapper">
