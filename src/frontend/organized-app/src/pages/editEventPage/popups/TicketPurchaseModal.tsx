@@ -39,6 +39,9 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
       minute: "2-digit",
     });
   };
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [shakeReset, setShakeReset] = useState(false);
+
   const [posaljiNaMail, setPosaljiNaMail] = useState(false);
   const [openedDescriptions, setOpenedDescriptions] = useState<{
     [key: string]: boolean;
@@ -281,9 +284,23 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                 }}
               >
                 <button className="pay-button">Plati {ukupanRacun} RSD</button>
-                <button onClick={handleResetCart} className="reset-cart-button">
+                <button
+                  onClick={() => {
+                    if (!confirmReset) {
+                      setConfirmReset(true);
+                      setShakeReset(true);
+                      setTimeout(() => setShakeReset(false), 500); // trajanje tresenja
+                      setTimeout(() => setConfirmReset(false), 1000);
+                    } else {
+                      handleResetCart();
+                      setConfirmReset(false);
+                    }
+                  }}
+                  className={`reset-cart-button ${confirmReset ? "confirm-reset" : ""} ${shakeReset ? "shake" : ""}`}
+                >
                   <img src={KorpaSvg} alt="Isprazni korpu" />
                 </button>
+
               </div>
             </div>
           </div>
