@@ -1,6 +1,7 @@
 import "./SadrzajPopup.css";
 import { CloseIconSvg } from "../../../assets/images";
 import AddButton from "../../components/AddButton";
+import { useFormContext } from "react-hook-form";
 import { useState, useRef, useEffect } from "react";
 import CustomMap from "./CustomMap";
 import {
@@ -13,8 +14,6 @@ import { HexColorPicker } from "react-colorful";
 
 type Props = {
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
-  sadrzaj: Record<string, any>;
-  setSadrzaj: React.Dispatch<React.SetStateAction<Record<string, any>>>;
   selectedAddressPosition: { lat: number; lng: number } | null;
   selectedSadrzajTab?: string | null;
   setSelectedSadrzajTab: React.Dispatch<React.SetStateAction<string | null>>;
@@ -31,8 +30,6 @@ const determineSadrzajImage = (name: string) =>
 
 const SadrzajPopup = ({
   setIsSadrzajOpened,
-  sadrzaj,
-  setSadrzaj,
   selectedAddressPosition,
   selectedSadrzajTab,
   setSelectedSadrzajTab,
@@ -41,6 +38,8 @@ const SadrzajPopup = ({
   const colorPickerRefs = useRef<HTMLDivElement[]>([]);
   const [lastAddedStandId, setLastAddedStandId] = useState<string | null>(null);
   const [openColorPicker, setOpenColorPicker] = useState<string | null>(null);
+  const { watch, setValue, getValues, clearErrors } = useFormContext();
+  const sadrzaj = watch("sadrzaj");
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -76,23 +75,31 @@ const SadrzajPopup = ({
     key: string,
     val: any,
   ) => {
-    setSadrzaj((prev) => ({
-      ...prev,
-      [category]: {
-        ...prev[category],
-        lista: prev[category].lista.map((stand: any, i: number) =>
-          i === idx ? { ...stand, [key]: val } : stand,
-        ),
-      },
-    }));
+    const current = getValues("sadrzaj");
+    const updated = current.map((entry: any) =>
+      entry.name === category
+        ? {
+            ...entry,
+            lista: entry.lista.map((s: any, i: number) =>
+              i === idx ? { ...s, [key]: val } : s,
+            ),
+          }
+        : entry,
+    );
+    setValue("sadrzaj", updated);
   };
 
   const deleteStand = (category: string, idx: number) => {
-    setSadrzaj((prev) => {
-      const updated = [...prev[category].lista];
-      updated.splice(idx, 1);
-      return { ...prev, [category]: { ...prev[category], lista: updated } };
-    });
+    const current = getValues("sadrzaj");
+    const updated = current.map((entry: any) =>
+      entry.name === category
+        ? {
+            ...entry,
+            lista: entry.lista.filter((_: any, i: number) => i !== idx),
+          }
+        : entry,
+    );
+    setValue("sadrzaj", updated);
   };
 
   const updateStavkaInput = (
@@ -100,43 +107,56 @@ const SadrzajPopup = ({
     idx: number,
     key: "newStavkaNaziv" | "newStavkaKolicina",
     val: string,
-  ) => updateField(category, idx, key, val);
+  ) => {
+    const current = getValues("sadrzaj");
+    const updated = [...current];
+    const catIndex = updated.findIndex((c) => c.name === category);
+    if (catIndex === -1) return;
 
-  const addStavka = (category: string, idx: number) => {
-    setSadrzaj((prev) => {
-      const stand = prev[category].lista[idx];
-      if (!stand.newStavkaNaziv?.trim() || !stand.newStavkaKolicina?.trim())
-        return prev;
-      const stavke = [
-        ...stand.stavke,
-        {
-          naziv: stand.newStavkaNaziv.trim(),
-          kolicina: stand.newStavkaKolicina.trim(),
-        },
-      ];
-      const updatedStand = {
-        ...stand,
-        stavke,
-        newStavkaNaziv: "",
-        newStavkaKolicina: "",
-      };
-      return {
-        ...prev,
-        [category]: {
-          ...prev[category],
-          lista: prev[category].lista.map((s: any, i: number) =>
-            i === idx ? updatedStand : s,
-          ),
-        },
-      };
-    });
+    updated[catIndex].lista[idx][key] = val;
+    setValue("sadrzaj", updated);
   };
 
-  const toggleEdit = (category: string, idx: number, toEdit: boolean) =>
-    updateField(category, idx, "isNew", toEdit);
+  const addStavka = (category: string, idx: number) => {
+    const current = getValues("sadrzaj");
+    const updated = [...current];
+    const catIndex = updated.findIndex((c) => c.name === category);
+    if (catIndex === -1) return;
+
+    const stand = updated[catIndex].lista[idx];
+    if (!stand.newStavkaNaziv?.trim() || !stand.newStavkaKolicina?.trim())
+      return;
+
+    const newStavka = {
+      naziv: stand.newStavkaNaziv.trim(),
+      kolicina: stand.newStavkaKolicina.trim(),
+    };
+
+    updated[catIndex].lista[idx].stavke.push(newStavka);
+    updated[catIndex].lista[idx].newStavkaNaziv = "";
+    updated[catIndex].lista[idx].newStavkaKolicina = "";
+
+    setValue("sadrzaj", updated);
+  };
+
+  const toggleEdit = (category: string, idx: number, toEdit: boolean) => {
+    const current = getValues("sadrzaj");
+    const updated = [...current];
+    const catIndex = updated.findIndex((c) => c.name === category);
+    if (catIndex === -1) return;
+
+    updated[catIndex].lista[idx].isNew = toEdit;
+    setValue("sadrzaj", updated);
+  };
 
   const addNewStand = () => {
     if (!selectedSadrzajTab) return;
+
+    const current = getValues("sadrzaj");
+    const updated = [...current];
+    const catIndex = updated.findIndex((c) => c.name === selectedSadrzajTab);
+    if (catIndex === -1) return;
+
     const newId = crypto.randomUUID();
     const newStand = {
       id: newId,
@@ -146,18 +166,17 @@ const SadrzajPopup = ({
       isNew: true,
       marker: selectedAddressPosition ?? { lat: 51.505, lng: -0.09 },
     };
-    setSadrzaj((prev) => {
-      const existing = prev[selectedSadrzajTab];
-      return {
-        ...prev,
-        [selectedSadrzajTab]: {
-          color: existing?.color ?? "#00aaff",
-          lista: [...(existing?.lista ?? []), newStand],
-        },
-      };
-    });
+
+    updated[catIndex].lista.push(newStand);
+    setValue("sadrzaj", updated);
     setLastAddedStandId(newId);
+
+    clearErrors(`sadrzaj.${catIndex}.lista`);
   };
+
+  const selectedSadrzaj = sadrzaj.find(
+    (elem: any) => elem.name === selectedSadrzajTab,
+  );
 
   colorPickerRefs.current = [];
 
@@ -177,79 +196,75 @@ const SadrzajPopup = ({
           onClick={() => setIsSadrzajOpened(false)}
         />
         <div className="tabs">
-          {Object.keys(sadrzaj).map((category) => (
-            <div
-              key={category}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                position: "relative",
-              }}
-            >
-              <button
-                className={`tab ${category === selectedSadrzajTab ? "active" : ""}`}
-                onClick={() => setSelectedSadrzajTab(category)}
-                style={{ borderBottom: `3px solid ${sadrzaj[category].color}` }}
-              >
-                <img
-                  src={determineSadrzajImage(
-                    category.charAt(0).toUpperCase() + category.slice(1),
-                  )}
-                  alt=""
-                  className="tab-icon"
-                />
-                {category.charAt(0).toUpperCase() + category.slice(1)}
-                <div
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setOpenColorPicker((prev) =>
-                      prev === category ? null : category,
-                    );
-                  }}
-                  style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 4,
-                    background: sadrzaj[category].color,
-                    border: "1px solid #ccc",
-                    cursor: "pointer",
-                    marginLeft: 8,
-                  }}
-                />
-              </button>
+          {sadrzaj.map(({ name, color }: any, index: number) => {
+            const isSelected = selectedSadrzajTab === name;
 
-              {openColorPicker === category && (
-                <div
-                  ref={(el) => {
-                    if (el && !colorPickerRefs.current.includes(el))
-                      colorPickerRefs.current.push(el);
-                  }}
-                  className="color-picker-wrapper"
-                >
-                  <HexColorPicker
-                    color={sadrzaj[category].color}
-                    onChange={(newColor) =>
-                      setSadrzaj((prev) => ({
-                        ...prev,
-                        [category]: { ...prev[category], color: newColor },
-                      }))
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div className="scrollableSadrzaj" ref={containerRef}>
-          {selectedSadrzajTab &&
-            sadrzaj[selectedSadrzajTab].lista.map((stand: any, i: number) => (
+            return (
               <div
-                key={stand.id}
-                className="popup-body"
-                data-stand-id={stand.id}
+                key={index}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  position: "relative",
+                }}
               >
+                <button
+                  className={`tab ${isSelected ? "active" : ""}`}
+                  onClick={() => setSelectedSadrzajTab(name)}
+                  style={{ borderBottom: `3px solid ${color}` }}
+                >
+                  <img
+                    src={determineSadrzajImage(name)}
+                    alt=""
+                    className="tab-icon"
+                  />
+                  {name}
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenColorPicker((prev) =>
+                        prev === name ? null : name,
+                      );
+                    }}
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: 4,
+                      background: color,
+                      border: "1px solid #ccc",
+                      cursor: "pointer",
+                      marginLeft: 8,
+                    }}
+                  />
+                </button>
+
+                {openColorPicker === name && (
+                  <div
+                    ref={(el) => {
+                      if (el && !colorPickerRefs.current.includes(el))
+                        colorPickerRefs.current.push(el);
+                    }}
+                    className="color-picker-wrapper"
+                  >
+                    <HexColorPicker
+                      color={color}
+                      onChange={(newColor) => {
+                        const updated = [...sadrzaj];
+                        updated[index].color = newColor;
+                        setValue("sadrzaj", updated);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="scrollableSadrzaj" ref={containerRef}>
+          {selectedSadrzaj &&
+            selectedSadrzaj.lista.map((stand: any, i: number) => (
+              <div key={i} className="popup-body" data-stand-id={i}>
                 <div className="form-left">
                   <label>Naziv štanda</label>
                   {stand.isNew ? (
@@ -258,7 +273,7 @@ const SadrzajPopup = ({
                       value={stand.nazivStand}
                       onChange={(e) =>
                         updateField(
-                          selectedSadrzajTab,
+                          selectedSadrzajTab!,
                           i,
                           "nazivStand",
                           e.target.value,
@@ -276,7 +291,7 @@ const SadrzajPopup = ({
                       value={stand.dobavljac}
                       onChange={(e) =>
                         updateField(
-                          selectedSadrzajTab,
+                          selectedSadrzajTab!,
                           i,
                           "dobavljac",
                           e.target.value,
@@ -296,7 +311,7 @@ const SadrzajPopup = ({
                           value={stand.newStavkaNaziv || ""}
                           onChange={(e) =>
                             updateStavkaInput(
-                              selectedSadrzajTab,
+                              selectedSadrzajTab!,
                               i,
                               "newStavkaNaziv",
                               e.target.value,
@@ -311,7 +326,7 @@ const SadrzajPopup = ({
                           value={stand.newStavkaKolicina || ""}
                           onChange={(e) =>
                             updateStavkaInput(
-                              selectedSadrzajTab,
+                              selectedSadrzajTab!,
                               i,
                               "newStavkaKolicina",
                               e.target.value,
@@ -323,7 +338,7 @@ const SadrzajPopup = ({
                         <label style={{ color: "white" }}>.</label>
                         <AddButton
                           height="37px"
-                          onClick={() => addStavka(selectedSadrzajTab, i)}
+                          onClick={() => addStavka(selectedSadrzajTab!, i)}
                         />
                       </div>
                     </div>
@@ -342,45 +357,53 @@ const SadrzajPopup = ({
                   <CustomMap
                     selectedSadrzajTab={selectedSadrzajTab}
                     selectedAddressPosition={selectedAddressPosition}
-                    markers={Object.entries(sadrzaj).flatMap(
-                      ([tipStanda, entry]) =>
-                        entry.lista.map((s: any) => ({
-                          id: s.id,
-                          nazivStand: s.nazivStand,
-                          position: s.marker,
-                          tipStanda,
-                          color: entry.color,
-                        })),
+                    markers={sadrzaj.flatMap((entry: any) =>
+                      entry.lista.map((s: any) => ({
+                        id: s.id,
+                        nazivStand: s.nazivStand,
+                        position: s.marker,
+                        tipStanda: entry.name,
+                        color: entry.color,
+                      })),
                     )}
-                    editableIds={sadrzaj[selectedSadrzajTab].lista
+                    editableIds={selectedSadrzaj.lista
                       .filter((s: any) => s.isNew)
                       .map((s: any) => s.id)}
                     onMarkerChange={(id, pos) => {
-                      setSadrzaj((prev) => {
-                        let changed = false;
-                        const newData = Object.fromEntries(
-                          Object.entries(prev).map(([cat, entry]) => [
-                            cat,
-                            {
+                      const current = getValues("sadrzaj");
+                      const updated = current.map((entry: any) =>
+                        entry.name === selectedSadrzajTab
+                          ? {
                               ...entry,
-                              lista: entry.lista.map((stand: any) =>
-                                stand.id === id
-                                  ? ((changed = true),
-                                    { ...stand, marker: pos })
-                                  : stand,
+                              lista: entry.lista.map((s: any) =>
+                                s.id === id ? { ...s, marker: pos } : s,
                               ),
-                            },
-                          ]),
-                        );
-                        return changed ? newData : prev;
-                      });
+                            }
+                          : entry,
+                      );
+                      setValue("sadrzaj", updated);
                     }}
                   />
                   <div className="buttons">
                     {stand.isNew ? (
                       <button
                         className="save-button"
-                        onClick={() => toggleEdit(selectedSadrzajTab, i, false)}
+                        onClick={() => {
+                          const current = getValues("sadrzaj");
+                          const cleaned = current.map((entry: any) => ({
+                            ...entry,
+                            lista: entry.lista.map((s: any) => {
+                              const {
+                                newStavkaKolicina,
+                                newStavkaNaziv,
+                                ...rest
+                              } = s;
+                              return rest;
+                            }),
+                          }));
+                          setValue("sadrzaj", cleaned);
+                          toggleEdit(selectedSadrzajTab!, i, false);
+                        }}
                         disabled={!stand.nazivStand.trim()}
                         title={
                           !stand.nazivStand.trim()
@@ -393,14 +416,14 @@ const SadrzajPopup = ({
                     ) : (
                       <button
                         className="edit-button"
-                        onClick={() => toggleEdit(selectedSadrzajTab, i, true)}
+                        onClick={() => toggleEdit(selectedSadrzajTab!, i, true)}
                       >
                         ✏️ Izmeni
                       </button>
                     )}
                     <button
                       className="delete-button"
-                      onClick={() => deleteStand(selectedSadrzajTab, i)}
+                      onClick={() => deleteStand(selectedSadrzajTab!, i)}
                     >
                       🗑️ Obriši
                     </button>

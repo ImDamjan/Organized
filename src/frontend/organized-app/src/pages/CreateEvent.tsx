@@ -12,23 +12,79 @@ import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
 import { handleEventPublish } from "../services/api";
+import ErrorBoundary from "./components/ErrorBoundary";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 
-type KategorijaOption = {
-  label: string;
-  value: string;
-};
+const sadrzajItemSchema = z.object({
+  name: z.string().min(1, "Naziv sadržaja je obavezan"),
+  color: z.string(),
+  lista: z.array(z.any()).min(1, "Mora postojati bar jedan stand u sadržaju"),
+});
 
-type EventFormData = {
-  naziv: string;
-  organizator: string;
-  brojPosetilaca: number | "";
-  startDate: Date | null;
-  endDate: Date | null;
-  adresa: AdresaOption | null;
-  grad: string;
-  kategorije: KategorijaOption[];
-  opis: string;
-};
+export const dogadjajSchema = z.object({
+  naziv: z
+    .string()
+    .min(3, { error: "Naziv mora imati bar 3 karaktera" })
+    .max(100, { error: "Naziv može imati najviše 100 karaktera" }),
+
+  organizator: z
+    .string()
+    .min(3, { error: "Organizator mora imati bar 3 karaktera" })
+    .max(100, { error: "Organizator može imati najviše 100 karaktera" })
+    .optional(),
+
+  brojPosetilaca: z.union([z.number(), z.literal("")]),
+
+  startDate: z.date({
+    error: (issue) =>
+      issue.input === undefined ? "Datum je obavezan" : "Nevažeći datum",
+  }),
+
+  endDate: z.date({
+    error: (issue) =>
+      issue.input === undefined ? "Datum je obavezan" : "Nevažeći datum",
+  }),
+
+  adresa: z
+    .object({
+      label: z.string(),
+      value: z.string(),
+      city: z.string().optional(),
+      position: z.object({
+        lat: z.number(),
+        lng: z.number(),
+      }),
+    })
+    .nullable()
+    .refine((val) => val !== null, { message: "Adresa je obavezna" }),
+
+  grad: z
+    .string()
+    .min(2, { error: "Grad mora imati bar 2 karaktera" })
+    .max(50, { error: "Grad može imati najviše 50 karaktera" }),
+
+  kategorije: z.array(z.any()).optional(),
+
+  opis: z
+    .string()
+    .min(10, { error: "Opis mora imati bar 10 karaktera" })
+    .max(1000, { error: "Opis može imati najviše 1000 karaktera" }),
+
+  sadrzaj: z
+    .array(sadrzajItemSchema)
+    .nonempty({ error: "Sadržaj ne može biti prazan" }),
+
+  karte: z
+    .array(z.any())
+    .min(1, { error: "Mora da postoji makar jedna karta!" }),
+});
+
+const defaultSadrzaj = [
+  { name: "Hrana", color: "#FFB74D", lista: [] },
+  { name: "Piće", color: "#4FC3F7", lista: [] },
+  { name: "Smeštaj", color: "#81C784", lista: [] },
+];
 
 const CreateEvent = () => {
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
@@ -44,19 +100,7 @@ const CreateEvent = () => {
   const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
 
-  const [formData, setFormData] = useState<EventFormData>({
-    naziv: "",
-    organizator: "",
-    brojPosetilaca: "",
-    startDate: null,
-    endDate: null,
-    adresa: null,
-    grad: "",
-    kategorije: [],
-    opis: "",
-  });
-
-  const methods = useForm<EventFormData>({
+  const methods = useForm<Dogadjaj>({
     defaultValues: {
       naziv: "",
       organizator: "",
@@ -67,7 +111,10 @@ const CreateEvent = () => {
       grad: "",
       kategorije: [],
       opis: "",
+      sadrzaj: defaultSadrzaj,
+      karte: [],
     },
+    resolver: zodResolver(dogadjajSchema), // <--- ovde povezuješ Zod šemu sa React Hook Form
   });
 
   const [selectedAddressPosition, setSelectedAddressPosition] = useState<{
@@ -75,26 +122,9 @@ const CreateEvent = () => {
     lng: number;
   } | null>(null);
 
-  const updateFormField = (field: keyof EventFormData, value: any) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
-
   const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
     null,
   );
-
-  const [sadrzaj, setSadrzaj] = useState<
-    Record<string, { color: string; lista: Sadrzaj[] }>
-  >({
-    Hrana: { color: "#FFB74D", lista: [] },
-    Piće: { color: "#4FC3F7", lista: [] },
-    Smeštaj: { color: "#81C784", lista: [] },
-  });
-
-  const [listaKarata, setListaKarata] = useState<Karta[]>([]);
 
   const handlePublish = async () => {
     const formValues = methods.getValues();
@@ -196,22 +226,19 @@ const CreateEvent = () => {
         />
       )}
       {isSadrzajOpened && (
-        <SadrzajPopup
-          sadrzaj={sadrzaj}
-          setSadrzaj={setSadrzaj}
-          setIsSadrzajOpened={setIsSadrzajOpened}
-          selectedAddressPosition={selectedAddressPosition}
-          selectedSadrzajTab={selectedSadrzajTab}
-          setSelectedSadrzajTab={setSelectedSadrzajTab}
-        />
+        <ErrorBoundary>
+          <SadrzajPopup
+            setIsSadrzajOpened={setIsSadrzajOpened}
+            selectedAddressPosition={selectedAddressPosition}
+            selectedSadrzajTab={selectedSadrzajTab}
+            setSelectedSadrzajTab={setSelectedSadrzajTab}
+          />
+        </ErrorBoundary>
       )}
 
       {isKartaPopupOpen && selectedKarta && (
         <KartaPopup
-          listaKarata={listaKarata}
-          karta={selectedKarta}
-          eventStart={formData.startDate!}
-          eventEnd={formData.endDate!}
+          selectedKartaId={selectedKarta.Id}
           onSave={(updated) =>
             setListaKarata((prev) =>
               prev.map((k) => (k.Id === updated.Id ? updated : k)),
@@ -223,7 +250,11 @@ const CreateEvent = () => {
 
       <Navbar />
       <div className="createPageWrapper">
-        <form onSubmit={methods.handleSubmit(handlePublish)}>
+        <form
+          onSubmit={methods.handleSubmit(handlePublish, (errors) =>
+            console.log(errors),
+          )}
+        >
           <div className="headingWrapper">
             <h1 id="eventPageHeading">Kreiraj događaj</h1>
             <button type="submit">Publish</button>
@@ -234,8 +265,6 @@ const CreateEvent = () => {
                 onAddressSelect={(selectedOption: AdresaOption) =>
                   setSelectedAddressPosition(selectedOption?.position)
                 }
-                formData={formData}
-                updateFormField={updateFormField}
               />
             </div>
 
@@ -269,8 +298,6 @@ const CreateEvent = () => {
 
             <div className="spisak-sadrzaja">
               <SpisakSadrzaja
-                sadrzaj={sadrzaj}
-                setSadrzaj={setSadrzaj}
                 setIsSadrzajOpened={setIsSadrzajOpened}
                 setSelectedSadrzajTab={setSelectedSadrzajTab}
                 isAdresaSet={!!methods.watch("adresa")}
@@ -279,25 +306,15 @@ const CreateEvent = () => {
 
             <div className="spisak-karata">
               <SpisakKarata
-                listaKarata={listaKarata}
-                setListaKarata={setListaKarata}
                 onKartaClick={handleKartaClick}
                 isDateSet={
-                  formData.startDate != undefined &&
-                  formData.endDate != undefined
+                  !!methods.watch("startDate") && !!methods.watch("endDate")
                 }
-                datumPocetka={formData.startDate}
-                datumZavrsetka={formData.endDate}
               />
             </div>
 
             <div className="schedule">
-              <Schedule
-                startDate={formData.startDate}
-                endDate={formData.endDate}
-                raspored={raspored}
-                setRaspored={setRaspored}
-              />
+              <Schedule raspored={raspored} setRaspored={setRaspored} />
             </div>
           </div>
         </form>

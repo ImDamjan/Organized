@@ -100,7 +100,6 @@ const EventForm = ({
 
   const selectedStartDate = watch("startDate");
   const selectedEndDate = watch("endDate");
-  const selectedAddress = watch("adresa");
   const selectedGrad = watch("grad");
 
   const handleAddressChange = (selectedOption: AdresaOption | null) => {
@@ -315,17 +314,27 @@ const EventForm = ({
           rules={{ required: "Opis je obavezan" }}
           render={({ field, fieldState }) => (
             <>
-              <MarkdownEditor
-                style={{ height: "140px" }}
-                value={field.value}
-                onChange={field.onChange}
-              />
+              <div
+                style={{
+                  border: fieldState.error ? "1px solid red" : "1px solid #ccc",
+                  borderRadius: "6px",
+                }}
+              >
+                <MarkdownEditor
+                  style={{
+                    height: "140px",
+                    border: "none", // da ne pravi dvostruki border
+                  }}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              </div>
               <div className="error-message">
                 {fieldState.error ? fieldState.error.message : <>&nbsp;</>}
               </div>
             </>
           )}
-        />
+        />{" "}
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import "./KartaPopup.css";
 import { CloseIconSvg, KartaSvg } from "../../../assets/images";
+import { useFormContext, Controller } from "react-hook-form";
 import {
   getEndMinTime,
   getStartMaxTime,
@@ -14,44 +15,22 @@ import {
 
 type Props = {
   listaKarata: Karta[];
-  karta: Karta;
+  selectedKartaId: string;
   onClose: () => void;
-  onSave: (updated: Karta) => void;
-  eventStart: Date;
-  eventEnd: Date;
+  onSelectKarta: (id: string) => void;
 };
 
-const KartaPopup = ({
-  listaKarata,
-  karta,
-  onClose,
-  onSave,
-  eventStart,
-  eventEnd,
-}: Props) => {
-  const [selectedId, setSelectedId] = useState(karta.Id);
-  const [editMode, setEditMode] = useState(false);
-  const [naziv, setNazivKarte] = useState(karta.naziv);
-  const [vremeOd, setVremeOd] = useState<Date | null>(() => {
-    return karta.vaziOd ? new Date(karta.vaziOd) : null;
-  });
-
-  const [vremeDo, setVremeDo] = useState<Date | null>(
-    karta.vaziDo ? new Date(karta.vaziDo) : null,
-  );
-  const [cena, setCena] = useState(karta.cena);
-  const [opis, setOpis] = useState(karta.opis || "");
+const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
+  const { control, watch } = useFormContext();
   const ref = useRef<HTMLDivElement>(null);
+  const listaKarata = watch("karte");
+  const eventStart = watch("startDate");
+  const eventEnd = watch("endDate");
 
-  useEffect(() => {
-    const selected = listaKarata.find((k) => k.Id === selectedId) || karta;
-    setNazivKarte(selected.naziv);
-    setVremeOd(selected.vaziOd ? new Date(selected.vaziOd) : null);
-    setVremeDo(selected.vaziDo ? new Date(selected.vaziDo) : null);
-    setCena(selected.cena);
-    setOpis(selected.opis || "");
-    setEditMode(false);
-  }, [selectedId, karta]);
+  const kartaIndex = listaKarata.findIndex((k) => k.Id === selectedKartaId);
+  if (kartaIndex === -1) return null;
+
+  const [editMode, setEditMode] = useState(false);
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -59,21 +38,7 @@ const KartaPopup = ({
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
-  }, []);
-
-  const handleSave = () => {
-    if (vremeOd && vremeDo) {
-      onSave({
-        Id: selectedId,
-        naziv,
-        vaziOd: vremeOd,
-        vaziDo: vremeDo,
-        cena,
-        opis,
-      });
-    }
-    setEditMode(false);
-  };
+  }, [onClose]);
 
   return (
     <div className="karta-popup-wrapper">
@@ -90,9 +55,12 @@ const KartaPopup = ({
               <div
                 key={k.Id}
                 className={`karta-button ${
-                  selectedId === k.Id ? "selected" : ""
+                  selectedKartaId === k.Id ? "selected" : ""
                 }`}
-                onClick={() => setSelectedId(k.Id)}
+                onClick={() => {
+                  onSelectKarta(k.Id);
+                  setEditMode(false);
+                }}
               >
                 <img src={KartaSvg} alt="karta" />
                 <span>{k.naziv}</span>
@@ -106,70 +74,116 @@ const KartaPopup = ({
                 <div className="kartaFormWrapper">
                   <label>
                     Naziv karte
-                    <input
-                      value={naziv}
-                      onChange={(e) => setNazivKarte(e.target.value)}
+                    <Controller
+                      control={control}
+                      name={`karte.${kartaIndex}.naziv`}
+                      defaultValue={listaKarata[kartaIndex].naziv || ""}
+                      render={({ field }) => <input {...field} />}
                     />
                   </label>
 
                   <div className="karta-time-cena-row">
                     <label>
                       Vreme važenja od
-                      <DatePicker
-                        selected={vremeOd}
-                        onChange={(d) => setVremeOd(d)}
-                        showTimeSelect
-                        timeFormat="HH:mm"
-                        timeIntervals={15}
-                        dateFormat="dd.MM.yyyy HH:mm"
-                        placeholderText="Izaberi vreme od"
-                        minDate={eventStart}
-                        maxDate={getStartMaxDate(eventStart, eventEnd)}
-                        minTime={getStartMinTime(vremeOd, eventStart)}
-                        maxTime={getStartMaxTime(vremeOd, vremeDo)}
+                      <Controller
+                        control={control}
+                        name={`karte.${kartaIndex}.vaziOd`}
+                        defaultValue={listaKarata[kartaIndex].vaziOd || null}
+                        render={({ field }) => (
+                          <DatePicker
+                            {...field}
+                            selected={
+                              field.value ? new Date(field.value) : null
+                            }
+                            onChange={(date) => field.onChange(date)}
+                            showTimeSelect
+                            timeFormat="HH:mm"
+                            timeIntervals={15}
+                            dateFormat="dd.MM.yyyy HH:mm"
+                            placeholderText="Izaberi vreme od"
+                            minDate={eventStart}
+                            maxDate={getStartMaxDate(eventStart, eventEnd)}
+                            minTime={getStartMinTime(field.value, eventStart)}
+                            maxTime={getStartMaxTime(
+                              field.value,
+                              watch(`karte.${kartaIndex}.vaziDo`),
+                            )}
+                          />
+                        )}
                       />
                     </label>
 
                     <label>
                       Vreme važenja do
-                      <DatePicker
-                        selected={vremeDo}
-                        onChange={(d) => setVremeDo(d)}
-                        showTimeSelect
-                        timeFormat="HH:mm"
-                        timeIntervals={15}
-                        dateFormat="dd.MM.yyyy HH:mm"
-                        placeholderText="Izaberi vreme do"
-                        minDate={getEndMinDate(eventStart, vremeOd)}
-                        maxDate={eventEnd}
-                        minTime={getEndMinTime(vremeDo, vremeOd)}
-                        maxTime={getEndMaxTime(vremeDo, eventEnd)}
+                      <Controller
+                        control={control}
+                        name={`karte.${kartaIndex}.vaziDo`}
+                        defaultValue={listaKarata[kartaIndex].vaziDo || null}
+                        render={({ field }) => (
+                          <DatePicker
+                            {...field}
+                            selected={
+                              field.value ? new Date(field.value) : null
+                            }
+                            onChange={(date) => field.onChange(date)}
+                            showTimeSelect
+                            timeFormat="HH:mm"
+                            timeIntervals={15}
+                            dateFormat="dd.MM.yyyy HH:mm"
+                            placeholderText="Izaberi vreme do"
+                            minDate={getEndMinDate(
+                              eventStart,
+                              watch(`karte.${kartaIndex}.vaziOd`),
+                            )}
+                            maxDate={eventEnd}
+                            minTime={getEndMinTime(
+                              field.value,
+                              watch(`karte.${kartaIndex}.vaziOd`),
+                            )}
+                            maxTime={getEndMaxTime(field.value, eventEnd)}
+                          />
+                        )}
                       />
                     </label>
 
                     <label>
                       Cena
                       <div className="karta-price-field">
-                        <input
-                          type="number"
-                          value={cena}
-                          onFocus={(e) => e.target.select()}
-                          onChange={(e) => setCena(Number(e.target.value))}
+                        <Controller
+                          control={control}
+                          name={`karte.${kartaIndex}.cena`}
+                          defaultValue={listaKarata[kartaIndex].cena || 0}
+                          render={({ field }) => (
+                            <input
+                              {...field}
+                              type="number"
+                              onFocus={(e) => e.target.select()}
+                              onChange={(e) =>
+                                field.onChange(Number(e.target.value))
+                              }
+                            />
+                          )}
                         />
                         <span>RSD</span>
                       </div>
                     </label>
                   </div>
+
                   <label className="karta-opis-wrapper">
                     Opis
-                    <textarea
-                      value={opis}
-                      onChange={(e) => setOpis(e.target.value)}
+                    <Controller
+                      control={control}
+                      name={`karte.${kartaIndex}.opis`}
+                      defaultValue={listaKarata[kartaIndex].opis || ""}
+                      render={({ field }) => <textarea {...field} />}
                     />
                   </label>
                 </div>
 
-                <button className="karta-save-button" onClick={handleSave}>
+                <button
+                  className="karta-save-button"
+                  onClick={() => setEditMode(false)}
+                >
                   Sačuvaj
                 </button>
               </>
@@ -178,41 +192,55 @@ const KartaPopup = ({
                 <div className="kartaFormWrapper">
                   <label>
                     Naziv karte
-                    <h1 className="karta-stand-title">{naziv}</h1>
+                    <h1 className="karta-stand-title">
+                      {listaKarata[kartaIndex].naziv}
+                    </h1>
                   </label>
 
                   <div className="karta-time-cena-row">
                     <label>
                       Vreme važenja od
                       <h1 className="karta-stand-title">
-                        {vremeOd?.toLocaleString("sr-RS", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }) || "-"}
+                        {listaKarata[kartaIndex].vaziOd
+                          ? new Date(
+                              listaKarata[kartaIndex].vaziOd,
+                            ).toLocaleString("sr-RS", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "-"}
                       </h1>
                     </label>
                     <label>
                       Vreme važenja do
                       <h1 className="karta-stand-title">
-                        {vremeDo?.toLocaleString("sr-RS", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }) || "-"}
+                        {listaKarata[kartaIndex].vaziDo
+                          ? new Date(
+                              listaKarata[kartaIndex].vaziDo,
+                            ).toLocaleString("sr-RS", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "-"}
                       </h1>
                     </label>
                     <label>
                       Cena
-                      <h1 className="karta-stand-title">{cena} RSD</h1>
+                      <h1 className="karta-stand-title">
+                        {listaKarata[kartaIndex].cena} RSD
+                      </h1>
                     </label>
                   </div>
 
                   <label className="karta-opis-wrapper">
                     Opis
-                    <h1 className="karta-stand-title">{opis || "-"}</h1>
+                    <h1 className="karta-stand-title">
+                      {listaKarata[kartaIndex].opis || "-"}
+                    </h1>
                   </label>
                 </div>
                 <button
@@ -229,4 +257,5 @@ const KartaPopup = ({
     </div>
   );
 };
+
 export default KartaPopup;
