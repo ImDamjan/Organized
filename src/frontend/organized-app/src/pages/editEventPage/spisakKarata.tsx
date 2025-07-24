@@ -7,15 +7,6 @@ import { KartaSvg } from "../../assets/images";
 import EmptyMessage from "./EmptyMessage";
 import { ObjectId } from "bson";
 
-type Karta = {
-  Id: string;
-  naziv: string;
-  cena: number;
-  vaziOd: string;
-  vaziDo: string;
-  opis: string;
-};
-
 type Props = {
   isDateSet: boolean;
   onKartaClick: (k: Karta) => void;
@@ -27,14 +18,14 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
     watch,
     setValue,
     formState: { errors },
-  } = useFormContext();
-  const datumPocetka = watch("startDate");
-  const datumZavrsetka = watch("endDate");
-  const listaKarata = watch("karte") as Karta[] | undefined;
+  } = useFormContext<FinalPayload>();
+  const datumPocetka = watch("form.datumPocetka");
+  const datumZavrsetka = watch("form.datumZavrsetka");
+  const listaKarata = watch("form.karte") as Karta[] | undefined;
 
   const { fields, append, remove } = useFieldArray({
     control,
-    name: "karte",
+    name: "form.karte",
   });
 
   const [inputValue, setInputValue] = useState("");
@@ -42,31 +33,6 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
 
   useEffect(() => {
     if (!listaKarata || listaKarata.length === 0) return;
-
-    const updatedLista = listaKarata.map((karta) => {
-      // Samo ako je potrebno, izbegni update ako su datumi već isti
-      if (karta.vaziOd === datumPocetka && karta.vaziDo === datumZavrsetka)
-        return karta;
-
-      return {
-        ...karta,
-        vaziOd: datumPocetka,
-        vaziDo: datumZavrsetka,
-      };
-    });
-
-    // Proveri da li se zaista nešto promenilo da ne bi nepotrebno setovao vrednost
-    const changed = updatedLista.some(
-      (karta, i) =>
-        karta.vaziOd !== listaKarata[i].vaziOd ||
-        karta.vaziDo !== listaKarata[i].vaziDo,
-    );
-    if (changed) {
-      setValue("listaKarata", updatedLista, {
-        shouldValidate: false,
-        shouldDirty: true,
-      });
-    }
   }, [datumPocetka, datumZavrsetka, listaKarata, setValue]);
 
   const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -91,7 +57,7 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
     remove(index);
   };
 
-  const hasError = errors?.karte?.message ?? false;
+  const hasError = errors?.form?.karte?.message ?? false;
 
   return (
     <div className="spisakMainWrapper">

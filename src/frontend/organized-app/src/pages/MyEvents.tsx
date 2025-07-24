@@ -83,7 +83,7 @@ const MyEvents = () => {
                     <tr key={event.eventId}>
                       <td className="event-name-myevents">{event.eventName}</td>
                       <td className="event-date-myevents">
-                        {new Date(event.endDate).toLocaleString()}
+                        {new Date(event.datumZavrsetka).toLocaleString()}
                       </td>
                       <td>
                         <span

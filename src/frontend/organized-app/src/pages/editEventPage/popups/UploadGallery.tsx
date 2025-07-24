@@ -1,41 +1,24 @@
 import React from "react";
 import ImageUploading from "react-images-uploading";
-import "./UploadGallery.css";
 import type { ImageListType } from "react-images-uploading";
+import "./UploadGallery.css";
+import { useFormContext } from "react-hook-form";
 
 type Props = {
   setIsShown: React.Dispatch<React.SetStateAction<boolean>>;
   maxImages?: number;
-  images: StoredImage[];
-  setImages: React.Dispatch<React.SetStateAction<StoredImage[]>>;
 };
 
-const fileToDataUrl = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
+const UploadGallery = ({ setIsShown, maxImages = 4 }: Props) => {
+  const { setValue, watch } = useFormContext<FinalPayload>();
+  const galleryFiles: File[] = watch("images.gallery") || [];
 
-const UploadGallery = ({
-  setIsShown,
-  maxImages = 4,
-  images,
-  setImages,
-}: Props) => {
   const onChange = async (imageList: ImageListType) => {
-    const imagesWithUrls = await Promise.all(
-      imageList.map(async (img) => {
-        if (!img.file) return null;
-        return {
-          file: img.file,
-          data_url: await fileToDataUrl(img.file),
-        };
-      }),
-    );
+    const filesOnly = imageList
+      .map((img) => img.file)
+      .filter((file): file is File => !!file);
 
-    setImages(imagesWithUrls.filter((img): img is StoredImage => img !== null));
+    setValue("images.gallery", filesOnly);
   };
 
   const handleWrapperClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -55,7 +38,10 @@ const UploadGallery = ({
         <h2>Dodaj fotografije</h2>
         <ImageUploading
           multiple
-          value={images.map((img) => ({ data_url: img.data_url }))}
+          value={galleryFiles.map((file) => ({
+            file,
+            data_url: URL.createObjectURL(file),
+          }))}
           onChange={onChange}
           maxNumber={maxImages}
           dataURLKey="data_url"

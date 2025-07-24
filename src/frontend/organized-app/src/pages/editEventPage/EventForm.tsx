@@ -24,18 +24,15 @@ const categoriesOptions = [
   { label: "Ostalo", value: "ostalo" },
 ];
 
-const EventForm = ({
-  onAddressSelect,
-}: {
-  onAddressSelect: (selectedOption: AdresaOption | null) => void;
-}) => {
+const EventForm = () => {
   const {
     register,
     control,
     setValue,
     watch,
+    getValues,
     formState: { errors },
-  } = useFormContext<EventFormData>();
+  } = useFormContext<FinalPayload>();
 
   const [addressOptionsCache, setAddressOptionsCache] = useState<
     Record<string, AdresaOption[]>
@@ -65,7 +62,6 @@ const EventForm = ({
 
       const options = data.map((item: any) => ({
         label: item.display_name,
-        value: item.display_name,
         city:
           item.address.city ||
           item.address.town ||
@@ -73,7 +69,7 @@ const EventForm = ({
           item.address.municipality ||
           item.address.county ||
           "",
-        position: {
+        koordinateAdrese: {
           lat: parseFloat(item.lat),
           lng: parseFloat(item.lon),
         },
@@ -98,14 +94,13 @@ const EventForm = ({
     [addressOptionsCache],
   );
 
-  const selectedStartDate = watch("startDate");
-  const selectedEndDate = watch("endDate");
-  const selectedGrad = watch("grad");
+  const selectedStartDate = watch("form.datumPocetka");
+  const selectedEndDate = watch("form.datumZavrsetka");
+  const selectedGrad = watch("form.grad");
 
   const handleAddressChange = (selectedOption: AdresaOption | null) => {
-    setValue("adresa", selectedOption);
-    setValue("grad", selectedOption?.city || "");
-    onAddressSelect(selectedOption);
+    setValue("form.adresa", [selectedOption || []]);
+    setValue("form.grad", selectedOption?.city || "");
   };
 
   return (
@@ -113,13 +108,15 @@ const EventForm = ({
       <div className="form-group">
         <label>Naziv događaja</label>
         <input
-          {...register("naziv", { required: "Naziv je obavezno polje" })}
+          {...register("form.name", { required: "Naziv je obavezno polje" })}
           type="text"
-          className={errors.naziv ? "input-error" : ""}
-          style={{ border: errors.naziv ? "1px solid red" : "1px solid #ccc" }}
+          className={errors.form?.name ? "input-error" : ""}
+          style={{
+            border: errors.form?.name ? "1px solid red" : "1px solid #ccc",
+          }}
         />
         <div className="error-message">
-          {errors.naziv ? errors.naziv.message : <>&nbsp;</>}
+          {errors.form?.name ? errors.form.name.message : <>&nbsp;</>}
         </div>
       </div>
 
@@ -127,23 +124,32 @@ const EventForm = ({
         <div className="form-group">
           <label>Organizator</label>
           <input
-            {...register("organizator", {
+            {...register("form.organizator", {
               required: "Organizator je obavezno polje",
             })}
             type="text"
             style={{
-              border: errors.naziv ? "1px solid red" : "1px solid #ccc",
+              border: errors.form?.organizator
+                ? "1px solid red"
+                : "1px solid #ccc",
             }}
-            className={errors.organizator ? "input-error" : ""}
+            className={errors.form?.organizator ? "input-error" : ""}
           />
           <div className="error-message">
-            {errors.organizator ? errors.organizator.message : <>&nbsp;</>}
+            {errors.form?.organizator ? (
+              errors.form.organizator.message
+            ) : (
+              <>&nbsp;</>
+            )}
           </div>
         </div>
 
         <div className="form-group">
           <label>Broj posetilaca</label>
-          <input type="number" {...register("brojPosetilaca", {})} />
+          <input
+            type="number"
+            {...register("form.maxPosetilaca", { valueAsNumber: true })}
+          />
         </div>
       </div>
 
@@ -152,11 +158,13 @@ const EventForm = ({
           <label>Datum početka</label>
           <Controller
             control={control}
-            name="startDate"
+            name="form.datumPocetka"
             rules={{ required: "Datum početka je obavezan" }}
             render={({ field }) => (
               <DatePicker
-                wrapperClassName={errors.startDate ? "datePickerError" : ""}
+                wrapperClassName={
+                  errors.form?.datumPocetka ? "datePickerError" : ""
+                }
                 selected={field.value}
                 onChange={(date) => {
                   if (selectedEndDate && date && date > selectedEndDate) {
@@ -171,7 +179,7 @@ const EventForm = ({
                 dateFormat="dd.MM.yyyy HH:mm"
                 placeholderText="Izaberite datum i vreme"
                 className={
-                  errors.startDate
+                  errors.form?.datumPocetka
                     ? "custom-datepicker-input error"
                     : "custom-datepicker-input"
                 }
@@ -183,7 +191,11 @@ const EventForm = ({
             )}
           />
           <div className="error-message">
-            {errors.startDate ? errors.startDate.message : <>&nbsp;</>}
+            {errors.form?.datumPocetka ? (
+              errors.form.datumPocetka.message
+            ) : (
+              <>&nbsp;</>
+            )}
           </div>
         </div>
 
@@ -191,11 +203,13 @@ const EventForm = ({
           <label>Datum završetka</label>
           <Controller
             control={control}
-            name="endDate"
+            name="form.datumZavrsetka"
             rules={{ required: "Datum završetka je obavezan" }}
             render={({ field }) => (
               <DatePicker
-                wrapperClassName={errors.endDate ? "datePickerError" : ""}
+                wrapperClassName={
+                  errors.form?.datumZavrsetka ? "datePickerError" : ""
+                }
                 selected={field.value}
                 onChange={field.onChange}
                 showTimeSelect
@@ -204,7 +218,7 @@ const EventForm = ({
                 dateFormat="dd.MM.yyyy HH:mm"
                 placeholderText="Izaberite datum i vreme"
                 className={
-                  errors.endDate
+                  errors.form?.datumZavrsetka
                     ? "custom-datepicker-input error"
                     : "custom-datepicker-input"
                 }
@@ -215,7 +229,11 @@ const EventForm = ({
             )}
           />
           <div className="error-message">
-            {errors.endDate ? errors.endDate.message : <>&nbsp;</>}
+            {errors.form?.datumZavrsetka ? (
+              errors.form?.datumZavrsetka.message
+            ) : (
+              <>&nbsp;</>
+            )}
           </div>
         </div>
       </div>
@@ -224,38 +242,51 @@ const EventForm = ({
         <label>Adresa</label>
         <Controller
           control={control}
-          name="adresa"
+          name="form.adresa"
           rules={{ required: "Adresa je obavezna" }}
-          render={({ field, fieldState }) => (
-            <>
-              <AsyncSelect
-                cacheOptions
-                defaultOptions
-                loadOptions={debouncedLoadOptions}
-                value={field.value}
-                onChange={(val) => {
-                  field.onChange(val);
-                  handleAddressChange(val);
-                }}
-                isClearable
-                placeholder="Unesite adresu"
-                classNamePrefix="react-select"
-                styles={{
-                  control: (provided) => ({
-                    ...provided,
-                    borderColor: fieldState.error
-                      ? "red"
-                      : provided.borderColor,
-                  }),
-                }}
-              />
+          render={({ field, fieldState }) => {
+            const selectedAddress =
+              field.value && field.value.length > 0 ? field.value[0] : null;
+            return (
+              <>
+                <AsyncSelect
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={debouncedLoadOptions}
+                  value={selectedAddress} // single object or null
+                  onChange={(val) => {
+                    if (!val) {
+                      // Clear the array and city when no selection
+                      setValue("form.adresa", []);
+                      setValue("form.grad", "");
+                      field.onChange([]); // update RHF state to empty array
+                    } else {
+                      // Set array with single selected object
+                      setValue("form.adresa", [val]);
+                      setValue("form.grad", val.city || "");
+                      field.onChange([val]); // update RHF state with array of one item
+                    }
+                  }}
+                  isClearable
+                  placeholder="Unesite adresu"
+                  classNamePrefix="react-select"
+                  styles={{
+                    control: (provided) => ({
+                      ...provided,
+                      borderColor: fieldState.error
+                        ? "red"
+                        : provided.borderColor,
+                    }),
+                  }}
+                />
 
-              <div className="error-message">
-                {fieldState.error ? fieldState.error.message : <>&nbsp;</>}
-              </div>
-            </>
-          )}
-        />
+                <div className="error-message">
+                  {fieldState.error ? fieldState.error.message : <>&nbsp;</>}
+                </div>
+              </>
+            );
+          }}
+        />{" "}
       </div>
 
       <div className="form-row">
@@ -280,18 +311,20 @@ const EventForm = ({
         <label>Kategorije</label>
         <Controller
           control={control}
-          name="kategorije"
+          name="form.kategorije"
           render={({ field }) => (
             <Select
               options={categoriesOptions}
               isMulti
-              value={field.value}
-              onChange={(val) => field.onChange(val || [])}
+              value={categoriesOptions.filter((opt) =>
+                field.value?.includes(opt.value),
+              )}
+              onChange={(val) => field.onChange(val.map((v) => v.value))}
               placeholder="Izaberite kategorije"
               classNamePrefix="react-select"
             />
           )}
-        />
+        />{" "}
         <div className="error-message">
           <>&nbsp;</>
         </div>
@@ -301,7 +334,7 @@ const EventForm = ({
         <label>Opis</label>
         <Controller
           control={control}
-          name="opis"
+          name="form.opis"
           rules={{ required: "Opis je obavezan" }}
           render={({ field, fieldState }) => (
             <>

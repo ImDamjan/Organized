@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import "./KartaPopup.css";
@@ -21,11 +21,11 @@ type Props = {
 };
 
 const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
-  const { control, watch } = useFormContext();
+  const { control, watch } = useFormContext<FinalPayload>();
   const ref = useRef<HTMLDivElement>(null);
-  const listaKarata = watch("karte");
-  const eventStart = watch("startDate");
-  const eventEnd = watch("endDate");
+  const listaKarata = watch("form.karte");
+  const eventStart = watch("form.datumPocetka");
+  const eventEnd = watch("form.datumZavrsetka");
 
   const kartaIndex = listaKarata.findIndex((k) => k.Id === selectedKartaId);
   if (kartaIndex === -1) return null;
@@ -76,7 +76,7 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                     Naziv karte
                     <Controller
                       control={control}
-                      name={`karte.${kartaIndex}.naziv`}
+                      name={`form.karte.${kartaIndex}.naziv`}
                       defaultValue={listaKarata[kartaIndex].naziv || ""}
                       render={({ field }) => <input {...field} />}
                     />
@@ -87,7 +87,7 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                       Vreme važenja od
                       <Controller
                         control={control}
-                        name={`karte.${kartaIndex}.vaziOd`}
+                        name={`form.karte.${kartaIndex}.vaziOd`}
                         defaultValue={listaKarata[kartaIndex].vaziOd || null}
                         render={({ field }) => (
                           <DatePicker
@@ -106,7 +106,7 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                             minTime={getStartMinTime(field.value, eventStart)}
                             maxTime={getStartMaxTime(
                               field.value,
-                              watch(`karte.${kartaIndex}.vaziDo`),
+                              watch(`form.karte.${kartaIndex}.vaziDo`),
                             )}
                           />
                         )}
@@ -117,7 +117,7 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                       Vreme važenja do
                       <Controller
                         control={control}
-                        name={`karte.${kartaIndex}.vaziDo`}
+                        name={`form.karte.${kartaIndex}.vaziDo`}
                         defaultValue={listaKarata[kartaIndex].vaziDo || null}
                         render={({ field }) => (
                           <DatePicker
@@ -133,12 +133,12 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                             placeholderText="Izaberi vreme do"
                             minDate={getEndMinDate(
                               eventStart,
-                              watch(`karte.${kartaIndex}.vaziOd`),
+                              watch(`form.karte.${kartaIndex}.vaziOd`),
                             )}
                             maxDate={eventEnd}
                             minTime={getEndMinTime(
                               field.value,
-                              watch(`karte.${kartaIndex}.vaziOd`),
+                              watch(`form.karte.${kartaIndex}.vaziOd`),
                             )}
                             maxTime={getEndMaxTime(field.value, eventEnd)}
                           />
@@ -151,7 +151,7 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                       <div className="karta-price-field">
                         <Controller
                           control={control}
-                          name={`karte.${kartaIndex}.cena`}
+                          name={`form.karte.${kartaIndex}.cena`}
                           defaultValue={listaKarata[kartaIndex].cena || 0}
                           render={({ field }) => (
                             <input
@@ -173,7 +173,7 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                     Opis
                     <Controller
                       control={control}
-                      name={`karte.${kartaIndex}.opis`}
+                      name={`form.karte.${kartaIndex}.opis`}
                       defaultValue={listaKarata[kartaIndex].opis || ""}
                       render={({ field }) => <textarea {...field} />}
                     />

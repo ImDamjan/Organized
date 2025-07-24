@@ -27,9 +27,8 @@ const UploadImage = ({
   const {
     setValue,
     formState: { errors },
-    setError,
     clearErrors,
-  } = useFormContext();
+  } = useFormContext<FinalPayload>();
 
   const handleClickWrapper = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).id === "uploadImageWrapper") {
@@ -57,7 +56,7 @@ const UploadImage = ({
     }
 
     setDroppedFiles([file]);
-    clearErrors("eventImage");
+    clearErrors("images.eventImage");
   };
 
   useEffect(() => {
@@ -99,8 +98,8 @@ const UploadImage = ({
       });
 
       setUploadedBlob(blob);
-      setValue("eventImage", blob, { shouldValidate: true });
-      clearErrors("eventImage");
+      setValue("images.eventImage", blob, { shouldValidate: true });
+      clearErrors("images.eventImage");
 
       croppieInstance.current.destroy();
       croppieInstance.current = null;
@@ -125,7 +124,7 @@ const UploadImage = ({
         <h2>Upload image</h2>
         <div
           className={`upload-drop-area ${
-            errors.eventImage ? "error-border" : ""
+            errors.images?.eventImage ? "error-border" : ""
           }`}
         >
           {droppedFiles.length > 0 ? (
@@ -134,8 +133,10 @@ const UploadImage = ({
             <p>Prevuci sliku ovde</p>
           )}
         </div>
-        {errors.eventImage && (
-          <div className="error-message">{errors.eventImage.message}</div>
+        {errors.images?.eventImage && (
+          <div className="error-message">
+            {errors.images?.eventImage.message}
+          </div>
         )}
         {droppedFiles.length > 0 && (
           <div className="upload-actions">

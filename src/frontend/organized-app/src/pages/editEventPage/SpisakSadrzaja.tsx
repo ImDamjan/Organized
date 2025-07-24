@@ -11,12 +11,12 @@ import {
   DeleteSadrzajSvg,
 } from "../../assets/images";
 
-const determineSadrzajImage = (name: string) =>
-  name === "Smeštaj"
+const determineSadrzajImage = (tip: string) =>
+  tip === "Smeštaj"
     ? TipSmestajSvg
-    : name === "Hrana"
+    : tip === "Hrana"
       ? TipHranaSvg
-      : name === "Piće"
+      : tip === "Piće"
         ? TipPiceSvg
         : TipNewSvg;
 
@@ -33,36 +33,29 @@ const SpisakSadrzaja = ({
 }: Props) => {
   const {
     control,
-    watch,
     formState: { errors },
-  } = useFormContext();
+  } = useFormContext<FinalPayload>();
+
   const { fields, append, remove } = useFieldArray({
     control,
-    name: "sadrzaj",
+    name: "form.sadrzaj",
   });
 
-  const sadrzaj = watch("sadrzaj");
-
-  // Funkcija proverava da li postoji greška na sadrzaj[index].lista
   const hasError = (index: number) => {
-    return Boolean(errors.sadrzaj?.[index]?.lista?.message);
+    return Boolean(errors.form?.sadrzaj?.[index]?.stand?.message);
   };
 
   const [isAdding, setIsAdding] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-  const handleAdd = () => {
-    if (inputValue.trim()) {
-      append({ name: inputValue.trim(), color: "#00aaff", lista: [] });
-      setInputValue("");
-      setIsAdding(false);
-    }
-  };
-
   const handleKeyDownAdd = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      handleAdd();
+      if (inputValue.trim()) {
+        append({ tip: inputValue.trim(), color: "#00aaff", stand: [] });
+        setInputValue("");
+        setIsAdding(false);
+      }
     } else if (e.key === "Escape") {
       setIsAdding(false);
       setInputValue("");
@@ -73,7 +66,9 @@ const SpisakSadrzaja = ({
     <div className="spisakMainWrapper">
       <h1>Dodatni sadržaj</h1>
       <div
-        className={`spisakWrapper ${fields.length === 0 && !isAdding ? "empty" : ""}`}
+        className={`spisakWrapper ${
+          fields.length === 0 && !isAdding ? "empty" : ""
+        }`}
       >
         {!isAdresaSet ? (
           <EmptyMessage svg="lokacija">
@@ -87,17 +82,17 @@ const SpisakSadrzaja = ({
               key={field.id}
               className={`sadrzajElem ${hasError(index) ? "error-border" : ""}`}
               onClick={() => {
-                setSelectedSadrzajTab(field.name);
+                setSelectedSadrzajTab(field.tip);
                 setIsSadrzajOpened(true);
               }}
             >
               <div className="smallerWrapper">
                 <div className="svgElem">
-                  <img src={determineSadrzajImage(field.name)} alt="ikona" />
+                  <img src={determineSadrzajImage(field.tip)} alt="ikona" />
                 </div>
                 <Controller
                   control={control}
-                  name={`sadrzaj.${index}.name`}
+                  name={`form.sadrzaj.${index}.tip`}
                   render={({ field: controllerField }) =>
                     editingIndex === index ? (
                       <input
