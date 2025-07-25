@@ -164,7 +164,7 @@ const EventsPage = () => {
       <View style={styles.buttonContainer}>
          
     <TouchableOpacity 
-      style={styles.buttonContainer}
+      style={styles.createButton}
       onPress={() => navigation.navigate('MyEvents')}
     >
       <Text style={styles.createButtonText}>Moji događaji</Text>
