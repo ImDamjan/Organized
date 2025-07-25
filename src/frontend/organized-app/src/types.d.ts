@@ -18,6 +18,7 @@ type Karta = {
   vaziOd: Date;
   vaziDo: Date;
   opis: string;
+  maxKolicina: number;
 };
 
 type MyEvent = {

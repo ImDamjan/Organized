@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFieldArray, useFormContext, Controller } from "react-hook-form";
 import "./spisakSadrzaja.css";
 import AddButton from "../components/AddButton";
@@ -9,6 +9,7 @@ import {
   TipHranaSvg,
   TipSmestajSvg,
   DeleteSadrzajSvg,
+  PenIcon,
 } from "../../assets/images";
 
 const determineSadrzajImage = (tip: string) =>
@@ -34,9 +35,10 @@ const SpisakSadrzaja = ({
   const {
     control,
     formState: { errors },
+    trigger,
   } = useFormContext<FinalPayload>();
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: "form.sadrzaj",
   });
@@ -52,6 +54,12 @@ const SpisakSadrzaja = ({
   const handleKeyDownAdd = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       if (inputValue.trim()) {
+        const isDuplicate = fields.some(
+          (field) => field.tip === inputValue.trim(),
+        );
+        if (isDuplicate) {
+          return;
+        }
         append({ tip: inputValue.trim(), color: "#00aaff", stand: [] });
         setInputValue("");
         setIsAdding(false);
@@ -64,7 +72,12 @@ const SpisakSadrzaja = ({
 
   return (
     <div className="spisakMainWrapper">
-      <h1>Dodatni sadržaj</h1>
+      <div className="topWrapperSadrzaj">
+        <h1>Dodatni sadržaj</h1>
+        <div className="error-message">
+          {errors.form?.sadrzaj?.root?.message || <>&nbsp;</>}
+        </div>
+      </div>
       <div
         className={`spisakWrapper ${
           fields.length === 0 && !isAdding ? "empty" : ""
@@ -81,9 +94,11 @@ const SpisakSadrzaja = ({
             <div
               key={field.id}
               className={`sadrzajElem ${hasError(index) ? "error-border" : ""}`}
-              onClick={() => {
-                setSelectedSadrzajTab(field.tip);
-                setIsSadrzajOpened(true);
+              onClick={(e) => {
+                if (!(e.target instanceof HTMLInputElement)) {
+                  setSelectedSadrzajTab(field.tip);
+                  setIsSadrzajOpened(true);
+                }
               }}
             >
               <div className="smallerWrapper">
@@ -103,33 +118,48 @@ const SpisakSadrzaja = ({
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === "Escape") {
                             e.preventDefault();
+                            const updatedField = {
+                              ...field,
+                              tip: controllerField.value,
+                            };
+                            replace(
+                              fields.map((f, idx) =>
+                                idx === index ? updatedField : f,
+                              ),
+                            );
+
                             setEditingIndex(null);
                           }
                         }}
                       />
                     ) : (
-                      <h2
-                        className="sadrzajText"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingIndex(index);
-                        }}
-                      >
+                      <h2 className="sadrzajText">
                         {controllerField.value || "Bez naziva"}
                       </h2>
                     )
                   }
                 />
               </div>
-              <img
-                src={DeleteSadrzajSvg}
-                alt="deleteElem"
-                className="deleteIcon"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  remove(index);
-                }}
-              />
+              <div className="optionsWrapper">
+                <img
+                  src={PenIcon}
+                  alt="editElem"
+                  className="editIcon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEditingIndex(index);
+                  }}
+                />
+                <img
+                  src={DeleteSadrzajSvg}
+                  alt="deleteElem"
+                  className="deleteIcon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    remove(index);
+                  }}
+                />
+              </div>
             </div>
           ))
         )}

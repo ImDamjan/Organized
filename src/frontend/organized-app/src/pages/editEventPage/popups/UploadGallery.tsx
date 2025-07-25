@@ -56,14 +56,15 @@ const UploadGallery = ({ setIsShown, maxImages = 4 }: Props) => {
             dragProps,
           }) => (
             <div className="upload__image-wrapper">
-              <button
-                className="upload-btn"
-                style={isDragging ? { color: "red" } : undefined}
-                onClick={onImageUpload}
-                {...dragProps}
-              >
-                Klikni ili prevuci slike
-              </button>
+              {galleryFiles.length < maxImages && (
+                <div
+                  className="upload-dropzone"
+                  onClick={onImageUpload}
+                  {...dragProps}
+                >
+                  <p>Prevuci slike ovde ili klikni</p>
+                </div>
+              )}
               {imageList.length > 0 && (
                 <button className="remove-all-btn" onClick={onImageRemoveAll}>
                   Ukloni sve

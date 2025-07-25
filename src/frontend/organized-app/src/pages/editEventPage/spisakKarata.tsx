@@ -44,6 +44,7 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
         vaziOd: datumPocetka,
         vaziDo: datumZavrsetka,
         opis: "",
+        maxKolicina: watch("form.maxPosetilaca", 0),
       };
 
       append(novaKarta);

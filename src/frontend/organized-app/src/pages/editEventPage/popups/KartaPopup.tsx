@@ -23,7 +23,7 @@ type Props = {
 const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
   const { control, watch } = useFormContext<FinalPayload>();
   const ref = useRef<HTMLDivElement>(null);
-  const listaKarata = watch("form.karte");
+  const listaKarata = watch("form.karte", []);
   const eventStart = watch("form.datumPocetka");
   const eventEnd = watch("form.datumZavrsetka");
 
@@ -72,15 +72,17 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
             {editMode ? (
               <>
                 <div className="kartaFormWrapper">
-                  <label>
-                    Naziv karte
-                    <Controller
-                      control={control}
-                      name={`form.karte.${kartaIndex}.naziv`}
-                      defaultValue={listaKarata[kartaIndex].naziv || ""}
-                      render={({ field }) => <input {...field} />}
-                    />
-                  </label>
+                  <div className="topWrapper">
+                    <label id="nazivLabel">
+                      Naziv karte
+                      <Controller
+                        control={control}
+                        name={`form.karte.${kartaIndex}.naziv`}
+                        defaultValue={listaKarata[kartaIndex].naziv || ""}
+                        render={({ field }) => <input {...field} />}
+                      />
+                    </label>
+                  </div>
 
                   <div className="karta-time-cena-row">
                     <label>
@@ -102,7 +104,10 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                             dateFormat="dd.MM.yyyy HH:mm"
                             placeholderText="Izaberi vreme od"
                             minDate={eventStart}
-                            maxDate={getStartMaxDate(eventStart, eventEnd)}
+                            maxDate={getStartMaxDate(
+                              eventEnd,
+                              watch(`form.karte.${kartaIndex}.vaziDo`),
+                            )}
                             minTime={getStartMinTime(field.value, eventStart)}
                             maxTime={getStartMaxTime(
                               field.value,
@@ -146,6 +151,24 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                       />
                     </label>
 
+                    <label id="kolicinaLabel">
+                      Max Količina
+                      <Controller
+                        control={control}
+                        name={`form.karte.${kartaIndex}.maxKolicina`}
+                        defaultValue={watch("form.maxPosetilaca") || 0}
+                        render={({ field }) => (
+                          <input
+                            {...field}
+                            type="number"
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) =>
+                              field.onChange(Number(e.target.value))
+                            }
+                          />
+                        )}
+                      />
+                    </label>
                     <label>
                       Cena
                       <div className="karta-price-field">
@@ -226,6 +249,12 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                               minute: "2-digit",
                             })
                           : "-"}
+                      </h1>
+                    </label>
+                    <label>
+                      Max Količina
+                      <h1 className="karta-stand-title">
+                        {listaKarata[kartaIndex].maxKolicina}
                       </h1>
                     </label>
                     <label>

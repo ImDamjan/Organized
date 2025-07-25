@@ -27,6 +27,9 @@ const Schedule = () => {
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
   const [newTime, setNewTime] = useState("");
   const [newText, setNewText] = useState("");
+  const [editMode, setEditMode] = useState(false);
+  const [editDayId, setEditDayId] = useState<number | null>(null);
+  const [editIndex, setEditIndex] = useState<number | null>(null);
 
   const generateDays = (start: Date, end: Date): Day[] => {
     const daysArray: Day[] = [];
@@ -83,10 +86,29 @@ const Schedule = () => {
     const day = days.find((d) => d.id === dayId);
     if (!day) return;
 
-    const updatedRaspored = [
-      ...raspored,
-      { vreme: newTime.trim(), aktivnost: newText.trim(), datum: day.date },
-    ];
+    const updatedRaspored =
+      editMode && editDayId === dayId && editIndex !== null
+        ? raspored.map((item, idx) => {
+            return idx === editIndex
+              ? {
+                  vreme: newTime.trim(),
+                  aktivnost: newText.trim(),
+                  datum: day.date,
+                }
+              : item;
+          })
+        : [
+            ...raspored,
+            {
+              vreme: newTime.trim(),
+              aktivnost: newText.trim(),
+              datum: day.date,
+            },
+          ];
+
+    setEditMode(false);
+    setEditDayId(null);
+    setEditIndex(null);
 
     setValue("form.raspored", updatedRaspored, {
       shouldValidate: true,
@@ -148,7 +170,22 @@ const Schedule = () => {
                     )}
                     {day.schedule.map((item, idx) => (
                       <li key={idx}>
-                        <strong>{item.vreme}</strong> • {item.aktivnost}
+                        <div>
+                          <strong>{item.vreme}</strong> • {item.aktivnost}
+                        </div>
+                        <button
+                          className="edit-button"
+                          type="button"
+                          onClick={() => {
+                            setNewTime(item.vreme);
+                            setNewText(item.aktivnost);
+                            setEditMode(true);
+                            setEditDayId(day.id);
+                            setEditIndex(idx);
+                          }}
+                        >
+                          ✏️
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -167,6 +204,7 @@ const Schedule = () => {
                     />
                     <AddButton
                       height="40px"
+                      isEdit={editMode}
                       onClick={() => addScheduleItem(day.id)}
                     />
                   </div>

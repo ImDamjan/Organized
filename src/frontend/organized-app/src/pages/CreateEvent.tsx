@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { FormProvider, useForm } from "react-hook-form";
 import "./CreateEvent.css";
 import EventForm from "./editEventPage/EventForm";
@@ -75,13 +76,9 @@ export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
     sadrzaj: z
       .array(sadrzajItemSchema)
       .optional()
-      .default([])
-      .refine(
-        (arr) => arr.length === 0 || arr.every((item) => item.stand.length > 0),
-        {
-          message: "Ako postoji sadržaj, mora imati bar jedan stand",
-        },
-      ),
+      .refine((items) => items.every((item) => item.stand.length > 0), {
+        message: "Svaki sadržaj mora imati barem jedan štand.",
+      }),
 
     karte: z
       .array(z.any())
@@ -110,11 +107,11 @@ const CreateEvent = () => {
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [isGalleryShown, setIsGalleryShown] = useState(false);
-  const [images, setImages] = useState<File[]>([]);
 
   const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
 
+  const navigate = useNavigate();
   const methods = useForm<FinalPayload>({
     defaultValues: {
       form: {
@@ -131,6 +128,7 @@ const CreateEvent = () => {
     resolver: zodResolver(dogadjajSchema),
   });
 
+  console.log(methods.formState.errors);
   const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
     null,
   );
@@ -158,6 +156,9 @@ const CreateEvent = () => {
 
       const result = await response.json();
       console.log("Uspešno kreiran događaj:", result);
+
+      // Navigate to 'myEvents' page after successful publish
+      navigate("/myEvents");
     } catch (error) {
       console.error("Greška prilikom slanja događaja:", error);
     }
@@ -182,17 +183,9 @@ const CreateEvent = () => {
     formState: { errors },
   } = methods;
 
-  console.log(methods.getValues());
-
   return (
     <FormProvider {...methods}>
-      {isGalleryShown && (
-        <UploadGallery
-          images={images}
-          setImages={setImages}
-          setIsShown={setIsGalleryShown}
-        />
-      )}
+      {isGalleryShown && <UploadGallery setIsShown={setIsGalleryShown} />}
       {isSadrzajOpened && (
         <ErrorBoundary>
           <SadrzajPopup
@@ -257,6 +250,7 @@ const CreateEvent = () => {
                 </div>{" "}
               </div>
               <button
+                type="button"
                 className="gallery-button"
                 onClick={() => setIsGalleryShown(true)}
               >

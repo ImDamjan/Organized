@@ -36,7 +36,7 @@ const SadrzajPopup = ({
   const colorPickerRefs = useRef<HTMLDivElement[]>([]);
   const [lastAddedStandId, setLastAddedStandId] = useState<string | null>(null);
   const [openColorPicker, setOpenColorPicker] = useState<string | null>(null);
-  const { watch, setValue, getValues, clearErrors } =
+  const { watch, setValue, getValues, trigger } =
     useFormContext<FinalPayload>();
   const sadrzaj = watch("form.sadrzaj");
   const adresa = watch("form.adresa");
@@ -171,7 +171,7 @@ const SadrzajPopup = ({
     setValue("form.sadrzaj", updated);
     setLastAddedStandId(newId);
 
-    clearErrors(`form.sadrzaj.${catIndex}.stand`);
+    trigger(`form.sadrzaj[${catIndex}].stand`);
   };
 
   const selectedSadrzaj = sadrzaj.find(
