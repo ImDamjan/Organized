@@ -12,6 +12,7 @@ import LabeledInput from "../components/register-page/LabeledInput";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
+import { API_URL } from "../config";
 
 function ForgotPasswordPage() {
   const navigation =
@@ -21,7 +22,7 @@ function ForgotPasswordPage() {
 
   const handleResetPassword = async () => {
   try {
-    const response = await fetch("http://192.168.1.9:5081/users/forgot-password", {
+    const response = await fetch(`${API_URL}/users/forgot-password`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
