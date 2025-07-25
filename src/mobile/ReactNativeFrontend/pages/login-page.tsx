@@ -14,6 +14,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { API_URL } from "../config";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Login">;
 
@@ -39,7 +40,7 @@ function LoginPage() {
 
     
 
-    const response = await fetch("http://192.168.1.5:5081/users/login", {
+    const response = await fetch(`${API_URL}/users/login`, {
       method: "POST",
       mode: 'cors',
       headers: { "Content-Type": "application/json" },
