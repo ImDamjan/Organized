@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
+import { API_URL } from "../../config";
 
 export type EventCardProps = {
   event: {
@@ -8,7 +9,7 @@ export type EventCardProps = {
     dateTime: string;
     status: string;
     views: number;
-    image?: string; // dodato za sliku
+    image?: string;
   };
 };
 
@@ -17,7 +18,7 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
     <View style={styles.card}>
       {event.image ? (
         <Image
-          source={{ uri: `http://192.168.1.5:5081/${event.image}` }} 
+          source={{ uri: `${API_URL}/${event.image}` }} 
           style={styles.image}
           resizeMode="cover"
         />
@@ -53,7 +54,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 10,
-    alignItems: "center", // da poravna vertikalno sliku i tekst
+    alignItems: "center",
   },
   image: {
     width: 80,
