@@ -1,0 +1,158 @@
+import React, { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, View, ActivityIndicator, Text } from "react-native";
+import SmallHeader from "../components/events-page/SmallHeader";
+import EventHeader from "../components/event-content-page/EventHeader";
+import EventDescription from "../components/event-content-page/EventDescription";
+import EventTags from "../components/event-content-page/EventTags";
+import EventOrganizer from "../components/event-content-page/EventOrganizer";
+import EventMap from "../components/event-content-page/EventMap";
+import EventSchedule from "../components/event-content-page/EventSchedule";
+import EventCategories from "../components/event-content-page/EventCategories";
+import ParticipateButton from "../components/event-content-page/ParticipateButton";
+import { RouteProp } from '@react-navigation/native';
+import { SafeAreaView } from "react-native-safe-area-context";
+import axios from 'axios';
+import { API_URL } from "../config";
+
+type RootStackParamList = {
+  EventContent: { eventId: string }; 
+};
+
+type EventContentRouteProp = RouteProp<RootStackParamList, 'EventContent'>;
+
+type Props = {
+  route: EventContentRouteProp;
+};
+
+type EventData = {
+  id: string;
+  name: string;
+  eventImage: string;
+  opis: string;
+  kategorije: string[];
+  raspored: Array<{
+    vreme: string;
+    aktivnost: string;
+    datum: string;
+  }>;
+  adresa: Array<{
+    label: string;
+    koordinateAdrese: {
+      lat: number;
+      lng: number;
+    };
+  }>;
+  owner: {
+    name: string;
+    profilePicture: string;
+  };
+  galerija: string[];
+  maxPosetilaca: number;
+  brojPrijavljenih: number;
+  grad: string;
+  drzava: string;
+  datumPocetka: string;
+  datumZavrsetka: string;
+};
+
+const EventContentPage: React.FC<Props> = ({ route }) => {
+  const { eventId } = route.params;
+  console.log('Primljen eventId:', eventId);
+  const [event, setEvent] = useState<EventData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchEventData = async () => {
+      try {
+        const response = await axios.get(`${API_URL}/Events/${eventId}`);
+        setEvent(response.data);
+      } catch (err) {
+        setError('Failed to fetch event data');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEventData();
+  }, [eventId]);
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ActivityIndicator size="large" color="#0000ff" />
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text>{error}</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (!event) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text>Event not found</Text>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <ScrollView style={styles.container}>
+        <SmallHeader />
+        <EventHeader 
+          event={{
+            id: event.id,
+            name: event.name,
+            image: event.eventImage,
+            maxAttendees: event.maxPosetilaca,
+            registeredAttendees: event.brojPrijavljenih,
+            startDate: event.datumPocetka,
+            endDate: event.datumZavrsetka,
+            city: event.grad,
+            country: event.drzava,
+            gallery: event.galerija || []
+          }} 
+        />
+        <EventDescription description={event.opis} />
+        <EventCategories categories={event.kategorije} />
+        <EventOrganizer 
+          name={event.owner?.name || 'Unknown organizer'} 
+          image={event.owner?.profilePicture || ''} 
+        />
+        <EventMap 
+          address={event.adresa?.[0]?.label || ''} 
+          location={{
+            latitude: event.adresa?.[0]?.koordinateAdrese?.lat || 0,
+            longitude: event.adresa?.[0]?.koordinateAdrese?.lng || 0
+          }} 
+        />
+        <EventSchedule 
+          schedule={event.raspored?.map(item => ({
+            time: item.vreme,
+            activity: item.aktivnost,
+            date: item.datum
+          })) || []} 
+        />
+        <ParticipateButton eventId={event.id} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#FAF4EF",
+    paddingHorizontal: 16,
+    marginTop: -15
+  },
+});
+
+export default EventContentPage;

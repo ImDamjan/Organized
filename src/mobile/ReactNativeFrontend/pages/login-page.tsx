@@ -13,11 +13,14 @@ import PasswordInput from "../components/register-page/PasswordInput";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { API_URL } from "../config";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Login">;
 
-export default function LoginPage() {
+function LoginPage() {
   const navigation = useNavigation<NavigationProp>();
+
 
   const [form, setForm] = useState({
     email: "",
@@ -28,16 +31,47 @@ export default function LoginPage() {
     setForm({ ...form, [key]: value });
   };
 
-  const handleSubmit = () => {
-    // ovde ide tvoja logika za prijavu
-  };
+  const handleSubmit = async () => {
+  try {
+    const loginDto = {
+      email: form.email,
+      lozinka: form.lozinka,
+    };
+
+    
+
+    const response = await fetch(`${API_URL}/users/login`, {
+      method: "POST",
+      mode: 'cors',
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(loginDto),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      alert("Greška pri prijavi: " + errorText);
+      return;
+    }
+
+    const data = await response.json();
+await AsyncStorage.setItem("token", data.token);
+    
+
+    navigation.reset({
+  index: 0,
+  routes: [{ name: "Events" }],
+});
+  } catch (error: any) {
+    alert("Došlo je do greške: " + error.message);
+  }
+};
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>
       <SafeAreaProvider>
         <SafeAreaView style={styles.container}>
           <Header />
-          <Text style={styles.heading}>Dobrodošao nazad, prijavi se...</Text>
+          <Text style={styles.heading}>Dobro došao nazad, prijavi se...</Text>
 
           <LabeledInput
             label="Email"
@@ -123,3 +157,5 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 });
+
+export default LoginPage;

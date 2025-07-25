@@ -1,0 +1,525 @@
+{
+  "name": "Protestna šetnja od Čačka do Kragujevca",
+  "image": "/slika.jpg",
+  "galerija": ["/protest2.jpeg", "/protest2.jpeg","/protest2.jpeg", "/protest2.jpeg"],
+  "maxPosetilaca": 1000,
+  "organizator":"Pera peric",
+  "profilnaSlika":"/slika.jpg",
+  
+  "adresa": [
+    {
+      "label": "Srpskih vladara, Aleksinac, Nisava, Serbia",
+      "koordinateAdrese": {
+        "lat": 43.547901,
+        "lng": 21.704005
+      }
+    }
+  ],
+  "opis": "**Poziv na mirnu protestnu šetnju od Čačka do Kragujevca**\n\nZabrinuti zbog trenutne situacije i želeći da doprinesemo boljoj budućnosti, pozivamo sve građane, studente i porodice da nam se pridruže u ovoj **mirnoj i simboličnoj šetnji slobode**.\n\n## 🧭 Plan događaja\n\nOkupljanje je planirano na parkingu ispred Doma kulture u Čačku, odakle ćemo se kretati magistralnim putem ka Kragujevcu. Šetnja je podeljena u više etapa sa pauzama i osveženjem.\n\n**Učesnicima će biti obezbeđeno:**\n\n- 🍞 Hrana i voda na kontrolnim tačkama\n- 🚑 Prva pomoć i medicinska podrška duž cele rute\n- 🎶 Druželjubiva atmosfera uz muziku i motivacione govore\n\n## 🧾 Zašto šetamo?\n\nNaš cilj je da:\n\n- **Skrenemo pažnju** na nepravde u lokalnim zajednicama\n- **Podignemo svest** o značaju građanskog aktivizma\n- **Pokažemo jedinstvo** i solidarnost među ljudima različitih generacija\n\n---\n\nPridružite se! Svaki korak je korak ka promeni. 👣\nVidimo se u subotu!",
+  "datumPocetka": {
+    "$date": "2025-07-12T11:30:00.411Z"
+  },
+  "datumZavrsetka": {
+    "$date": "2025-07-15T11:30:00.000Z"
+  },
+  "grad": "Aleksinac",
+  "drzava": "Srbija",
+  "kategorije": ["na_otvorenom", "zabava","obrazovanje","zdravlje", "tehnologija", "putovanje"],
+  "raspored": [
+    {
+      "vreme": "13:00",
+      "aktivnost": "asd",
+      "datum": "2025-07-12"
+    },
+    {
+      "vreme": "13:58",
+      "aktivnost": "asd",
+      "datum": "2025-07-12"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:57",
+      "aktivnost": "dsa",
+      "datum": "2025-07-13"
+    },
+    {
+      "vreme": "15:22",
+      "aktivnost": "dsa",
+      "datum": "2025-07-14"
+    }
+  ],
+  "sadrzaj": [
+    {
+      "tip": "Hrana",
+      "color": "#FFB74D",
+      "stand": [
+        {
+          "standName": "Pekara Jevtic",
+          "dobavljac": "hrana",
+          "lokacija": {
+            "lat": 43.5379011,
+            "lng": 21.7040051
+          },
+          "stavke": [
+            {
+              "imeStavke": "Sendvici",
+              "kolicinaStavke": "200"
+            },
+            {
+              "imeStavke": "Kifle",
+              "kolicinaStavke": "50"
+            },
+            {
+              "imeStavke": "Krofne",
+              "kolicinaStavke": "90"
+            },
+            {
+              "imeStavke": "Sunce",
+              "kolicinaStavke": "50"
+            },
+            {
+              "imeStavke": "Kroasani",
+              "kolicinaStavke": "100"
+            },
+            {
+              "imeStavke": "Mafini",
+              "kolicinaStavke": "140"
+            },
+            {
+              "imeStavke": "Zuzu",
+              "kolicinaStavke": "10kg"
+            },
+            {
+              "imeStavke": "Rol virsle",
+              "kolicinaStavke": "110"
+            },
+            {
+              "imeStavke": "Kragujevcanke",
+              "kolicinaStavke": "40"
+            },
+            {
+              "imeStavke": "Djevreci",
+              "kolicinaStavke": "220"
+            },
+            {
+              "imeStavke": "Pite",
+              "kolicinaStavke": "160"
+            }
+          ]
+        },
+        {
+          "standName": "Mljacko",
+          "dobavljac": "hrana2",
+          "lokacija": {
+            "lat": 47.547901,
+            "lng": 32.704005
+          },
+          "stavke": [
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "as"
+            },
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "sd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tip": "Piće",
+      "color": "#4FC3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5279011,
+            "lng": 21.7540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Smeštaj",
+      "color": "#81C784",
+      "stand": [
+        {
+          "standName": "Lux apartmani",
+          "dobavljac": "as",
+          "lokacija": {
+            "lat": 45.54825261602426,
+            "lng": 21.704789400100708
+          },
+          "stavke": [
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "as"
+            },
+            {
+              "imeStavke": "as",
+              "kolicinaStavke": "sa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tip": "Piaće",
+      "color": "#4FC3A7",
+      "stand": [
+      {
+        "standName": "dgfhptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.1279011,
+            "lng": 21.8540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pisće",
+      "color": "#aFa3F7",
+      "stand": [
+      {
+        "standName": "Triptihhgdffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5979011,
+            "lng": 21.9540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćwe",
+      "color": "#4Fa3F7",
+      "stand": [
+      {
+        "standName": "Trdghftih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.9279011,
+            "lng": 21.7940051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćed",
+      "color": "#4FA3F7",
+      "stand": [
+      {
+        "standName": "Triptigdfhaffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5479011,
+            "lng": 21.4540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćef",
+      "color": "#4FC3Fa",
+      "stand": [
+      {
+        "standName": "Triptfgdih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.8279011,
+            "lng": 21.7540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćge",
+      "color": "#4FC3FD",
+      "stand": [
+      {
+        "standName": "Trife",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5879011,
+            "lng": 21.8540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćhe",
+      "color": "#4FF7F7",
+      "stand": [
+      {
+        "standName": "h caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5879011,
+            "lng": 21.7740051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćje",
+      "color": "#4FF1D7",
+      "stand": [
+      {
+        "standName": "ptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5779011,
+            "lng": 21.7540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćke",
+      "color": "#46C3F7",
+      "stand": [
+      {
+        "standName": "Triptiffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5779011,
+            "lng": 21.7740051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+
+    {
+      "tip": "Pćle",
+      "color": "#4F63F7",
+      "stand": [
+      {
+        "standName": "Triptih cfe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5679011,
+            "lng": 21.7640051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćqe",
+      "color": "#4F13C7",
+      "stand": [
+      {
+        "standName": "Trh caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.1579011,
+            "lng": 21.4540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pćee",
+      "color": "#4Fa3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5279011,
+            "lng": 21.7540051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pirće",
+      "color": "#4FC3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5779011,
+            "lng": 21.7740051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pitće",
+      "color": "#4FC3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.5279011,
+            "lng": 21.7240051
+        },
+        "stavke":[]
+      }
+      ]
+    },
+    {
+      "tip": "Pićye",
+      "color": "#4FC3F7",
+      "stand": [
+      {
+        "standName": "Triptih caffe",
+        "dobavljac": "as",
+        "lokacija": {
+            "lat": 43.1279011,
+            "lng": 21.7640051
+        },
+        "stavke":[]
+      }
+      ]
+    }
+  ],
+  "karte": [{
+    "_id": "64b8a73d9a1b2c3d4e5f6",
+    "naziv": "Vip",
+    "cena": 2000.00,
+    "opis": "Ulaznica za VIP zonu, besplatno pice.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 26
+  },
+  {
+    "_id": "64b8a7c2f3d9a1c3d4e5f6",
+    "naziv": "Standard",
+    "cena": 500.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 1000,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano":432
+  },
+  {
+    "_id": "64b8a7c2f3d9a1b2c3d4e5f6",
+    "naziv": "Karta",
+    "cena": 1500.00,
+    "opis": "Obicna ulaznica.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 5000,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 1245
+  },
+  {
+    "_id": "64bc2e5f6",
+    "naziv": "Klasik",
+    "cena": 1000.00,
+    "opis": "Ulaznica za standardnu zonu.Ulaznica za standardnu zonu.Ulaznica za standardnu zonu.Ulaznica za standardnu zonu.Ulaznica za standardnu zonu.Ulaznica za standardnu zonu.Ulaznica za standardnu zonu.Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a7c2ef6",
+    "naziv": "Klasik",
+    "cena": 1000.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "64b8a72e5f6",
+    "naziv": "Klasik",
+    "cena": 1000.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  },
+  {
+    "_id": "648a7c2e5f6",
+    "naziv": "Klasik",
+    "cena": 1000.00,
+    "opis": "Ulaznica za standardnu zonu.",
+    "eventId": "64b8a7c2f3d9a1b2c3d4e5f7",
+    "maxKolicina": 100,
+    "vaziOd": "2025-07-20T18:00:00Z",
+    "vaziDo": "2025-07-20T21:00:00Z",
+    "trenutnoRezervisano": 0
+  }
+  
+],
+  "brojPrijavljenih": 0
+}

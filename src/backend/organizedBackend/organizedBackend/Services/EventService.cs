@@ -1,5 +1,6 @@
 ﻿using MongoDB.Driver;
 using organizedBackend.DTOs;
+using organizedBackend.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
@@ -10,8 +11,8 @@ public class EventService : IEventService
 
     public EventService(IMongoClient mongoClient)
     {
-        var database = mongoClient.GetDatabase("testBaza");
-        _eventsCollection = database.GetCollection<Event>("events");
+        var database = mongoClient.GetDatabase(Environment.GetEnvironmentVariable("MONGO_DATABASE_NAME"));
+        _eventsCollection = database.GetCollection<Event>(Environment.GetEnvironmentVariable("MONGO_EVENTS_COLLECTION"));
     }
 
     public async Task<List<Event>> GetAllAsync()
@@ -43,38 +44,48 @@ public class EventService : IEventService
 
     public async Task<List<FilteredEventDto>> GetFilteredEventsAsync(EventFiltersDto filter)
     {
-        var builder = Builders<Event>.Filter;
-        var filters = new List<FilterDefinition<Event>>();
+        var filterBuilder = Builders<Event>.Filter;
+        var filterDefinition = filterBuilder.Empty;
 
         if (filter.Categories != null && filter.Categories.Count > 0)
-            filters.Add(builder.All(e => e.Kategorije, filter.Categories));
-
-        if (!string.IsNullOrWhiteSpace(filter.City))
-            filters.Add(builder.Eq(e => e.Grad, filter.City));
-
-        if (filter.Date != default)
         {
-            var day = filter.Date.Date;
-            filters.Add(builder.Lte(e => e.DatumPocetka, day));
-            filters.Add(builder.Gte(e => e.DatumZavrsetka, day));
+            filterDefinition &= filterBuilder.All(e => e.Kategorije, filter.Categories);
+        }
+
+        if (filter.Cities != null && filter.Cities.Count > 0)
+        {
+            filterDefinition &= filterBuilder.In(e => e.Grad, filter.Cities);
+        }
+
+        if (filter.DatumOd.HasValue && filter.DatumDo.HasValue)
+        {
+            filterDefinition &= filterBuilder.And(
+                filterBuilder.Lte(e => e.DatumPocetka, filter.DatumDo.Value),
+                filterBuilder.Gte(e => e.DatumZavrsetka, filter.DatumOd.Value)
+            );
+        }
+        else if (filter.DatumOd.HasValue)
+        {
+            filterDefinition &= filterBuilder.Gte(e => e.DatumZavrsetka, filter.DatumOd.Value);
+        }
+        else if (filter.DatumDo.HasValue)
+        {
+            filterDefinition &= filterBuilder.Lte(e => e.DatumPocetka, filter.DatumDo.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(filter.SearchValue))
         {
             var regex = new MongoDB.Bson.BsonRegularExpression(filter.SearchValue, "i");
-            filters.Add(builder.Or(
-                builder.Regex(e => e.Name, regex),
-                builder.Regex(e => e.Opis, regex),
-                builder.Regex(e => e.Grad, regex)
-            ));
+            filterDefinition &= filterBuilder.Or(
+                filterBuilder.Regex(e => e.Name, regex),
+                filterBuilder.Regex(e => e.Opis, regex),
+                filterBuilder.Regex(e => e.Grad, regex)
+            );
         }
-
-        var combinedFilter = filters.Count > 0 ? builder.And(filters) : builder.Empty;
-
 
         int skip = (filter.PageNumber - 1) * filter.PageSize;
         var events = await _eventsCollection
-            .Find(combinedFilter)
+            .Find(filterDefinition)
             .Skip(skip)
             .Limit(filter.PageSize)
             .ToListAsync();
@@ -90,5 +101,53 @@ public class EventService : IEventService
             DatumPocetka = e.DatumPocetka,
             Kategorije = e.Kategorije ?? new List<string>()
         }).ToList();
+    }
+
+    public async Task<List<MyEventDto>> GetEventsForUserByEmailAsync(string email)
+    {
+        // Get userId from email
+        var db = _eventsCollection.Database;
+        var usersCollection = db.GetCollection<User>(Environment.GetEnvironmentVariable("MONGO_USERS_COLLECTION"));
+        var user = await usersCollection.Find(u => u.Email == email).FirstOrDefaultAsync();
+        if (user == null)
+            return new List<MyEventDto>();
+
+        var userId = user.Id;
+
+        // Get tickets for userId
+        var ticketsCollection = db.GetCollection<Ticket>(Environment.GetEnvironmentVariable("MONGO_TICKETS_COLLECTION"));
+        var tickets = await ticketsCollection.Find(t => t.UserId == userId).ToListAsync();
+
+        var eventIds = tickets.Select(t => t.EventId).Distinct().ToList();
+        var events = await _eventsCollection.Find(e => eventIds.Contains(e.Id)).ToListAsync();
+        var today = DateTime.UtcNow;
+
+        return events.Select(e => new MyEventDto
+        {
+            EventId = e.Id,
+            EventName = e.Name,
+            EndDate = e.DatumZavrsetka,
+            IsActive = e.DatumZavrsetka > today,
+            RegisteredCount = e.BrojPrijavljenih
+        }).ToList();
+    }
+
+    public async Task<List<MyEventDto>> GetEventsByOwnerIdAsync(string ownerId)
+    {
+        var events = await _eventsCollection.Find(e => e.OwnerId == ownerId).ToListAsync();
+        return events.Select(e => new MyEventDto
+        {
+            EventId = e.Id,
+            EventName = e.Name,
+            EndDate = e.DatumZavrsetka,
+            IsActive = e.DatumZavrsetka > DateTime.UtcNow,
+            RegisteredCount = e.BrojPrijavljenih
+        }).ToList();
+    }
+
+    public async Task<IEnumerable<string>> GetAllCitiesAsync()
+    {
+        var cities = await _eventsCollection.DistinctAsync<string>("Grad", FilterDefinition<Event>.Empty);
+        return await cities.ToListAsync();
     }
 }

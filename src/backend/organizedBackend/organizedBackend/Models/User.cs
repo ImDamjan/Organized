@@ -6,7 +6,7 @@ public class User
 {
     [BsonId]
     [BsonRepresentation(BsonType.ObjectId)]
-    public string Id { get; set; } = string.Empty;
+    public string? Id { get; set; } = ObjectId.GenerateNewId().ToString();
 
     [BsonElement("ime")]
     public string Ime { get; set; } = string.Empty;
@@ -41,9 +41,11 @@ public class User
     [BsonElement("profilna")]
     public string Profilna { get; set; } = string.Empty;
 
-    [BsonElement("karte")]
-    public List<ObjectId> Karte { get; set; } = new();
+    [BsonElement("passwordResetToken")]
+    public string PasswordResetToken { get; set; } = string.Empty;
 
-    [BsonElement("events")]
-    public List<ObjectId> Events { get; set; } = new();
+    [BsonElement("resettokenExpires")]
+    [BsonIgnoreIfNull]
+    public DateTime? ResetTokenExpires { get; set; }
+
 }

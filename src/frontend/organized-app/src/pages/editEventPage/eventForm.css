@@ -1,0 +1,90 @@
+* {
+  box-sizing: border-box;
+}
+
+.event-form {
+  background-color: #fcf5e9;
+  max-width: 800px;
+  font-family: sans-serif;
+  color: #333;
+}
+
+.form-group{
+  all:unset;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.row > .form-group{
+  flex: 1;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0;
+}
+
+label {
+  font-weight: 500;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="date"],
+textarea {
+  padding: 0.5rem;
+  font-size: 1rem;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  color: black;
+  width: 100%;
+}
+
+.form-row {
+  display: flex;
+  margin-bottom:0;
+  flex-grow:1;
+}
+
+.opis-wrapper {
+  flex-grow: 5;
+}
+
+.opis-wrapper textarea{
+  height: 100%;
+  resize:none;
+}
+
+.form-tags {
+  display: flex;
+  gap: 0.5rem;
+
+
+.tag-btn {
+  background-color: white;
+  border: 1px solid #c58a21;
+  color: #c58a21;
+  padding: 0.4rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.custom-datepicker-input {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 1rem;
+  border: 1.5px solid #ccc;
+  border-radius: 5px;
+  outline-offset: 2px;
+  outline-color: #007bff;
+  box-sizing: border-box;
+}
+
+.custom-datepicker-input:focus {
+  border-color: #007bff;
+}
+

@@ -12,6 +12,7 @@ import LabeledInput from "../components/register-page/LabeledInput";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
+import { API_URL } from "../config";
 
 function ForgotPasswordPage() {
   const navigation =
@@ -19,9 +20,29 @@ function ForgotPasswordPage() {
 
   const [email, setEmail] = useState("");
 
-  const handleResetPassword = () => {
-    console.log("Zahtev za reset lozinke poslat za:", email);
-  };
+  const handleResetPassword = async () => {
+  try {
+    const response = await fetch(`${API_URL}/users/forgot-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email }),
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      alert("Poslat je email za reset lozinke.");
+      navigation.navigate("ResetPassword", { email });
+    } else {
+      alert(data.greska || data.poruka || "Greška pri slanju zahteva.");
+    }
+  } catch (error) {
+    alert("Greška pri konekciji sa serverom.");
+    console.error(error);
+  }
+};
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>

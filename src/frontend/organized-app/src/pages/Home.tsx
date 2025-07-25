@@ -1,87 +1,313 @@
-import React from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import "./Home.css";
 import { FaSearch, FaRegCalendarAlt } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import Navbar from "./editEventPage/Navbar";
+import { getFilteredEvents, getCitiesFilter } from "../services/api";
+import { categories } from "../data/filterData";
+import Select from "react-select";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import { debounce } from "../services/utilities";
+import Footer from "./components/Footer";
 
-const Home = ({ events }: any) => {
+const url = import.meta.env.VITE_API_URL;
+
+const Home = () => {
+  const navigate = useNavigate();
+  const [events, setEvents] = useState([]);
+  const [searchValue, setSearchValue] = useState("");
+  const [availableCities, setAvailableCities] = useState([]);
+  const [selectedCities, setSelectedCities] = useState([]);
+  const [category, setCategory] = useState([]);
+  const [datumOd, setDatumOd] = useState(null);
+  const [datumDo, setDatumDo] = useState(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageSize] = useState(3);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  const latestRequestId = useRef(0);
+  const observer = useRef(null);
+
+  const fetchEvents = useCallback(
+    (page, filters, reset = false) => {
+      setIsLoading(true);
+      latestRequestId.current += 1;
+      const currentRequestId = latestRequestId.current;
+
+      const adjustedDatumDo = filters.datumDo
+        ? new Date(
+            filters.datumDo.getFullYear(),
+            filters.datumDo.getMonth(),
+            filters.datumDo.getDate() + 1,
+          )
+        : undefined;
+
+      const params = {
+        searchValue: filters.searchValue,
+        cities:
+          filters.selectedCities.length > 0
+            ? filters.selectedCities.map((c) => c.value)
+            : [],
+        categories:
+          filters.category.length > 0
+            ? filters.category.map((c) => c.value)
+            : [],
+        datumOd: filters.datumOd ? new Date(filters.datumOd) : undefined,
+        datumDo: adjustedDatumDo,
+        pageNumber: page,
+        pageSize,
+      };
+
+      getFilteredEvents(params)
+        .then((res) => res.json())
+        .then((data) => {
+          if (currentRequestId !== latestRequestId.current) return;
+
+          const newEvents = Array.isArray(data) ? data : data.events || [];
+          if (reset) {
+            setEvents(newEvents);
+          } else {
+            setEvents((prev) => {
+              const existingIds = new Set(prev.map((e) => e.id));
+              const uniqueNewEvents = newEvents.filter(
+                (e) => !existingIds.has(e.id),
+              );
+              return [...prev, ...uniqueNewEvents];
+            });
+          }
+          setHasMore(newEvents.length === pageSize);
+          setIsLoading(false);
+        })
+        .catch((err) => {
+          if (currentRequestId !== latestRequestId.current) return;
+          console.error("Failed to fetch events:", err);
+          setIsLoading(false);
+        });
+    },
+    [pageSize],
+  );
+
+  const debouncedFetch = useRef(
+    debounce((filters) => {
+      setPageNumber(1);
+      setHasMore(true);
+      fetchEvents(1, filters, true);
+    }, 300),
+  ).current;
+
+  useEffect(() => {
+    const filters = {
+      searchValue,
+      selectedCities,
+      category,
+      datumOd,
+      datumDo,
+    };
+    debouncedFetch(filters);
+  }, [searchValue, selectedCities, category, datumOd, datumDo, debouncedFetch]);
+
+  const lastEventRef = useCallback(
+    (node) => {
+      if (isLoading) return;
+      if (observer.current) observer.current.disconnect();
+
+      observer.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasMore) {
+          const filters = {
+            searchValue,
+            selectedCities,
+            category,
+            datumOd,
+            datumDo,
+          };
+          const nextPage = pageNumber + 1;
+          setPageNumber(nextPage);
+          fetchEvents(nextPage, filters, false);
+        }
+      });
+
+      if (node) observer.current.observe(node);
+    },
+    [
+      isLoading,
+      hasMore,
+      pageNumber,
+      searchValue,
+      selectedCities,
+      category,
+      datumOd,
+      datumDo,
+      fetchEvents,
+    ],
+  );
+
+  useEffect(() => {
+    getCitiesFilter()
+      .then((data) => data.json())
+      .then((cities) => setAvailableCities(cities));
+
+    const root = document.getElementById("root");
+    if (!root) return;
+
+    const handleScroll = () => {
+      setShowScrollTop(root.scrollTop > 300);
+    };
+
+    root.addEventListener("scroll", handleScroll);
+    return () => root.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const root = document.getElementById("root");
+    if (root) {
+      root.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const categoryOptions = categories.map((cat) => ({
+    label: cat,
+    value: cat.toLowerCase().replace(/\s+/g, "_"),
+  }));
+
+  const cityOptions = availableCities.map((city) => ({
+    label: city,
+    value: city.replace(/\s+/g, "_"),
+  }));
+
   return (
+    <div className="full-page">
     <div className="home-wrapper">
-      {/* Header */}
-      <header className="header">
-        <div className="header-left">
-          <img src="/OrganizedLogo.png" alt="Logo" className="logo-img" />
-          <span className="logo-text">ORGANIZED</span>
-        </div>
-
-        <nav className="nav-links">
-          <a href="#">Početna</a>
-          <a href="#">Dešavanja</a>
-          <a href="#">O nama</a>
-          <Link to="/login" className="login-button">
-            Prijavi se
-          </Link>
-        </nav>
-      </header>
-
-      {/* Naslov */}
-      <h1 className="title">Sva dešavanja</h1>
-
-      <div className="home-container">
-        {/* Search bar */}
-        <div className="search-bar-wrapper">
-          <div className="search-bar-container">
-            <input
-              type="text"
-              placeholder="Pretraži željeni događaj..."
-              className="search-input"
-            />
-            <button className="search-btn-inside">
-              Pretraži <FaSearch style={{ marginLeft: "8px" }} />
-            </button>
-          </div>
-        </div>
-
-        {/* Filteri */}
-        <div className="filters-wrapper">
-          <select>
-            <option>Kategorija</option>
-          </select>
-
-          <div className="date-input-wrapper">
-            <input type="date" />
-          </div>
-
-          <input type="text" placeholder="Mesto" />
-        </div>
-      </div>
-
-      {/* Event grid */}
-      <div className="event-grid">
-        {events.map((event) => (
-          <div className="event-card" key={event.id}>
-            <img src={event.image} alt="Event" />
-            <div className="event-info">
-              <p className="event-date">
-                <FaRegCalendarAlt className="icon" />
-                {event.date}
-              </p>
-              <h2>{event.title}</h2>
-              <p className="event-location">
-                {event.participants} – {event.location}
-              </p>
-              <p className="event-description">{event.description}</p>
-              <p className="event-category">
-                Kategorija: <span>{event.category}</span>
-              </p>
-              <div>
-                <span className="category-button">{event.category}</span>
-                <span className="category-button">{event.placeType}</span>
+      <div className="main-content">
+        <Navbar />
+        <div className="main-wrapper">
+          <h1 className="title">Sva dešavanja</h1>
+          <div className="home-container">
+            <div className="search-bar-wrapper">
+              <div className="search-bar-container">
+                <input
+                  type="text"
+                  placeholder="Pretraži željeni događaj..."
+                  className="search-input"
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                />
+                <FaSearch style={{ marginLeft: "8px" }} />
               </div>
             </div>
+
+            <div className="filters-wrapper">
+              <Select
+                styles={{ control: (base) => ({ ...base, height: "100%" }) }}
+                options={categoryOptions}
+                value={category}
+                isSearchable={false}
+                onChange={(selected) => setCategory(selected || [])}
+                placeholder="Izaberite kategorije"
+                isClearable
+                isMulti
+                classNamePrefix="react-select"
+              />
+
+              <Select
+                styles={{ control: (base) => ({ ...base, height: "100%" }) }}
+                options={cityOptions}
+                value={selectedCities}
+                isSearchable={false}
+                onChange={(selected) => setSelectedCities(selected || [])}
+                placeholder="Izaberite gradove"
+                isClearable
+                isMulti
+                classNamePrefix="react-select"
+              />
+
+              <DatePicker
+                selected={datumOd}
+                onChange={(date) => setDatumOd(date)}
+                dateFormat="yyyy-MM-dd"
+                placeholderText="Datum od"
+                className="filter-date"
+                isClearable
+              />
+
+              <DatePicker
+                selected={datumDo}
+                onChange={(date) => setDatumDo(date)}
+                dateFormat="yyyy-MM-dd"
+                placeholderText="Datum do"
+                className="filter-date"
+                isClearable
+              />
+            </div>
+
+            <div className="event-grid">
+              {events.map((event, index) => {
+                const isLast = index === events.length - 1;
+                return (
+                  <div
+                    className="event-card"
+                    key={event.id || `${event.name}-${index}`}
+                    ref={isLast ? lastEventRef : null}
+                    onClick={() => navigate(`/event/${event.id}`)}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <img src={`${url}/${event.image}`} alt="Event" />
+                    <div className="event-info">
+                      <p className="event-date">
+                        <FaRegCalendarAlt className="icon" />
+                        {new Date(event.datumPocetka).toLocaleDateString(
+                          "sr-RS",
+                          {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          },
+                        )}
+                      </p>
+                      <h2>{event.name}</h2>
+                      <p className="event-location">
+                        {event.brojPrijavljenih} ljudi prijavljeno –{" "}
+                        {event.grad}
+                      </p>
+                      <p className="event-description">
+                        {event.opis.length > 100
+                          ? `${event.opis.slice(0, 100)}...`
+                          : event.opis}
+                      </p>
+                      <div>
+                        {event.kategorije?.map((k, i) => (
+                          <span key={i} className="category-button">
+                            {k}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              {!isLoading && events.length === 0 && <p>Nema rezultata.</p>}
+              {isLoading && <p>Učitavanje...</p>}
+            </div>
           </div>
-        ))}
+        </div>
+      </div>
+
+      {showScrollTop && (
+        <button className="scroll-to-top" onClick={scrollToTop}>
+          ↑
+        </button>
+      )}
+      
+    </div>
+    <div>
+        <Footer/>
       </div>
     </div>
+    
   );
 };
 

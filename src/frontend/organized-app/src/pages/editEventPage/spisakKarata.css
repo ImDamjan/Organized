@@ -1,0 +1,59 @@
+.spisakMainWrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.spisakMainWrapper h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.spisakWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+  width: 100%;
+  max-height: 234px;
+  overflow-y: auto;
+}
+.sadrzajElem {
+  border: 1px solid black;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px;
+  padding-right: 20px;
+  background: white;
+  height: 50px;
+  align-items: center;
+  border-radius: 5px;
+}
+.smallerWrapper {
+  display: flex;
+  gap: 5px;
+}
+.svgElem {
+  height: 40px;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kartaDetails {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.kartaCena {
+  font-size: 12px;
+  font-weight: bold;
+  color: #333;
+}
+
+.sadrzajInput {
+  width: 80% !important;
+}

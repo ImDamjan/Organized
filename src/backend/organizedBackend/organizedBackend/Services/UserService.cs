@@ -2,6 +2,7 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
 using organizedBackend.DTOs;
+using organizedBackend.Interfaces;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -10,13 +11,15 @@ public class UserService : IUserService
 {
     private readonly IMongoCollection<User> _users;
     private readonly IConfiguration _config;
+    private readonly IEmailService _emailService;
 
-    public UserService(IConfiguration config)
+    public UserService(IConfiguration config,IEmailService emailService)
     {
         var client = new MongoClient(config.GetConnectionString("MongoDb"));
-        var db = client.GetDatabase("testBaza");
-        _users = db.GetCollection<User>("users");
+        var db = client.GetDatabase(Environment.GetEnvironmentVariable("MONGO_DATABASE_NAME"));
+        _users = db.GetCollection<User>(Environment.GetEnvironmentVariable("MONGO_USERS_COLLECTION"));
         _config = config;
+        _emailService = emailService;
     }
 
     public async Task<string> RegisterAsync(RegisterDto dto)
@@ -39,22 +42,32 @@ public class UserService : IUserService
             LozinkaSalt = salt,
             Profilna = dto.Profilna,
             IsPosetilac = dto.IsPosetilac,
-            Karte = new List<ObjectId>(),
-            Events = new List<ObjectId>()
         };
 
-
         await _users.InsertOneAsync(user);
+
+        var email = new EmailDto
+        {
+            To = user.Email,
+            Subject = "Uspesna registracija",
+            Body = $@"
+                <h2>Zdravo {user.Ime}!</h2>
+                <p>Uspešno si se registrovao/la na OrganizedApp.</p>
+                <p>Hvala ti što koristiš našu platformu!</p>"
+        };
+
+        await _emailService.SendEmailAsync(email);
         return GenerateJwt(user);
     }
 
-    public async Task<string> LoginAsync(LoginDto dto)
+    public async Task<(string token, bool isPosetilac)> LoginAsync(LoginDto dto)
     {
         var user = await _users.Find(u => u.Email == dto.Email).FirstOrDefaultAsync();
         if (user == null || !PasswordHelper.VerifyPasswordHash(dto.Lozinka, user.LozinkaHash, user.LozinkaSalt))
             throw new Exception("Pogrešan email ili lozinka.");
 
-        return GenerateJwt(user);
+        var token = GenerateJwt(user);
+        return (token, user.IsPosetilac);
     }
 
     private string GenerateJwt(User user)
@@ -78,4 +91,68 @@ public class UserService : IUserService
         var token = tokenHandler.CreateToken(tokenDescriptor);
         return tokenHandler.WriteToken(token);
     }
+
+
+    public async Task SendResetPasswordTokenAsync(string email)
+    {
+        var user = await _users.Find(u => u.Email == email).FirstOrDefaultAsync();
+        if (user == null)
+            throw new Exception("Korisnik sa datim email-om ne postoji.");
+
+        string resetToken = Guid.NewGuid().ToString();
+        user.PasswordResetToken = resetToken;
+        user.ResetTokenExpires = DateTime.UtcNow.AddHours(1);
+
+        await _users.ReplaceOneAsync(u => u.Id == user.Id, user);
+
+        var emailDto = new EmailDto
+        {
+            To = user.Email,
+            Subject = "Resetovanje lozinke - OrganizedApp",
+            Body = $@"
+            <h2>Zdravo {user.Ime}!</h2>
+            <p>Primili smo zahtev za reset lozinke.</p>
+            <p><b>{resetToken}</b></p>"
+        };
+
+        await _emailService.SendEmailAsync(emailDto);
+    }
+
+
+    public async Task ResetPasswordAsync(ResetPasswordDto dto)
+    {
+        var user = await _users.Find(u =>
+            u.PasswordResetToken == dto.Token &&
+            u.ResetTokenExpires > DateTime.UtcNow).FirstOrDefaultAsync();
+
+        if (user==null) 
+            throw new Exception("Nevazeci token");
+
+        PasswordHelper.CreatePasswordHash(dto.NewPassword, out byte[] hash, out byte[] salt);
+        user.LozinkaHash = hash;
+        user.LozinkaSalt = salt;
+        user.PasswordResetToken = null;
+        user.ResetTokenExpires = null;
+
+        await _users.ReplaceOneAsync(u => u.Id == user.Id, user);
+
+        var email = new EmailDto
+        {
+            To = user.Email,
+            Subject = "Uspesno promenjena lozinka",
+            Body = $@"
+                <h2>Zdravo {user.Ime}!</h2>
+                <p>Uspešno si promenio lozinku na OrganizedApp.</p>
+                <p>Hvala ti što koristiš našu platformu!</p>"
+        };
+
+        await _emailService.SendEmailAsync(email);
+    }
+
+
+    public async Task<List<User>> GetAllUsersAsync()
+    {
+        return await _users.Find(_ => true).ToListAsync();
+    }
+
 }

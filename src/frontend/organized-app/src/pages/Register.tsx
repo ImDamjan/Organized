@@ -13,15 +13,18 @@ const Register: React.FC = () => {
     drzava: "",
     email: "",
     lozinka: "",
+    potvrdiLozinku: "",
     uloga: "posetilac",
   });
 
   const [errors, setErrors] = useState({
     email: "",
     lozinka: "",
+    potvrdiLozinku: "",
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -34,6 +37,7 @@ const Register: React.FC = () => {
   const validate = () => {
     let emailError = "";
     let lozinkaError = "";
+    let potvrdiLozinkuError ="";
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(formData.email)) {
@@ -44,9 +48,14 @@ const Register: React.FC = () => {
       lozinkaError = "Lozinka mora imati najmanje 6 karaktera";
     }
 
-    setErrors({ email: emailError, lozinka: lozinkaError });
+    if (formData.potvrdiLozinku !== formData.lozinka) {
+      potvrdiLozinkuError = "Lozinke se ne poklapaju";
+    }
 
-    return !(emailError || lozinkaError);
+
+    setErrors({ email: emailError, lozinka: lozinkaError, potvrdiLozinku: potvrdiLozinkuError });
+
+    return !(emailError || lozinkaError || potvrdiLozinkuError);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -65,13 +74,16 @@ const Register: React.FC = () => {
         drzava: "",
         email: "",
         lozinka: "",
+        potvrdiLozinku: "",
         uloga: "posetilac",
       });
 
-      setErrors({ email: "", lozinka: "" });
+      setErrors({ email: "", lozinka: "", potvrdiLozinku: "", });
       setShowPassword(false);
     }
   };
+
+  
 
   return (
     <div className="register-container">
@@ -85,6 +97,7 @@ const Register: React.FC = () => {
             <input
               type="text"
               name="ime"
+              className="form-field"
               value={formData.ime}
               onChange={handleChange}
               required
@@ -95,6 +108,7 @@ const Register: React.FC = () => {
             <input
               type="text"
               name="prezime"
+              className="form-field"
               value={formData.prezime}
               onChange={handleChange}
               required
@@ -107,6 +121,7 @@ const Register: React.FC = () => {
           <input
             type="text"
             name="telefon"
+            className="form-field"
             value={formData.telefon}
             onChange={handleChange}
             required
@@ -118,6 +133,7 @@ const Register: React.FC = () => {
           <input
             type="text"
             name="adresa"
+            className="form-field"
             value={formData.adresa}
             onChange={handleChange}
             required
@@ -130,6 +146,7 @@ const Register: React.FC = () => {
             <input
               type="text"
               name="grad"
+              className="form-field"
               value={formData.grad}
               onChange={handleChange}
               required
@@ -140,6 +157,7 @@ const Register: React.FC = () => {
             <input
               type="text"
               name="drzava"
+              className="form-field"
               value={formData.drzava}
               onChange={handleChange}
               required
@@ -152,19 +170,22 @@ const Register: React.FC = () => {
           <input
             type="email"
             name="email"
+            className="form-field"
             value={formData.email}
             onChange={handleChange}
             required
           />
           {errors.email && <span className="error">{errors.email}</span>}
         </div>
-
+                  {/* Lozinka */}
+          {/* Lozinka + Potvrda lozinke sa jednim dugmetom */}
         <div className="form-group password-group">
           <label>Lozinka</label>
           <div className="password-wrapper">
             <input
               type={showPassword ? "text" : "password"}
               name="lozinka"
+              className="form-field"
               value={formData.lozinka}
               onChange={handleChange}
               required
@@ -180,6 +201,24 @@ const Register: React.FC = () => {
           </div>
           {errors.lozinka && <span className="error">{errors.lozinka}</span>}
         </div>
+
+        <div className="form-group password-group">
+          <label>Potvrdi lozinku</label>
+          <div className="password-wrapper">
+            <input
+              type={showPassword ? "text" : "password"}
+              name="potvrdiLozinku"
+              className="form-field"
+              value={formData.potvrdiLozinku}
+              onChange={handleChange}
+              required
+            />
+            
+          </div>
+          {errors.potvrdiLozinku && <span className="error">{errors.potvrdiLozinku}</span>}
+        </div>
+
+
 
         <div className="radio-group">
           <label className="radio-label">

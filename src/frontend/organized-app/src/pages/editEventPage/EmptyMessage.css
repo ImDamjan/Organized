@@ -1,0 +1,44 @@
+.emptyMessageWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 20px;
+  color: #a85e1a;
+  background-color: #fff7e6;
+  border: 2px dashed #c47220;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 18px;
+  user-select: none;
+  height: 200px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgb(196 114 32 / 0.3);
+  margin-top: 10px;
+}
+
+.emptyMessageWrapper img {
+  flex-grow: 2;
+  min-width: 0;
+  min-height: 0;
+}
+
+.emptyIcon {
+  font-size: 50px;
+  margin-bottom: 16px;
+  color: #c47220;
+}
+
+.emptyMessage {
+  all: unset;
+  flex-grow: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.plusSign {
+  font-weight: 700;
+  color: #c47220;
+  font-size: 24px;
+}

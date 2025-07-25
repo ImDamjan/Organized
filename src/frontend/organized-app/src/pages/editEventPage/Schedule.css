@@ -1,0 +1,87 @@
+.schedule-container {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #fdf4e6;
+  border-radius: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  max-height: 256px;
+  gap: 10px;
+}
+
+.schedule-container h1 {
+  line-height: 20px;
+  margin: 0;
+  margin-bottom: 5px;
+  margin-left: 1rem;
+  font-size: 24px;
+  width: 100%;
+  text-align: left;
+}
+
+.days-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-grow: 1;
+  overflow-y: auto;
+}
+
+.day-folder {
+  background-color: #c47220;
+  border-radius: 8px;
+  color: white;
+  box-shadow: 0 2px 8px rgb(196 114 32 / 0.3);
+}
+
+.day-header {
+  font-weight: 700;
+  font-size: 20px;
+  padding: 5px 10px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.schedule-list {
+  background: #fff7e6;
+  padding: 12px 12px;
+  list-style: none;
+  margin: 0;
+  color: #5a4b33;
+  font-size: 16px;
+  border-top: 1px solid #e3cda3;
+}
+
+.empty-message {
+  font-style: italic;
+  color: #a97c22;
+}
+
+.input-group {
+  display: flex;
+  gap: 8px;
+  padding: 10px 2px;
+  background: #fff7e6;
+  border-top: 1px solid #e3cda3;
+}
+
+.input-group input {
+  flex: 1;
+  border: 1px solid #cba14c;
+  border-radius: 6px;
+  font-size: 14px;
+  height: 38px;
+}
+
+.input-group input::placeholder {
+  color: #b7862b;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #a85e1a;
+  box-shadow: 0 0 4px #a85e1a;
+}

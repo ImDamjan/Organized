@@ -11,14 +11,15 @@
   padding: 40px;
   border-radius: 8px;
   width: 400px;
-  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
   font-family: sans-serif;
 }
 
 .logo {
   display: block;
-  margin: 0 auto 10px;
-  width: 50px;
+  margin: 0 auto 0px;
+  width: 180px;
+  height: auto;
 }
 
 h1 {
@@ -31,7 +32,7 @@ h1 {
 
 .form-row {
   display: flex;
-  gap: 57px; 
+  gap: 57px;
   margin-bottom: 15px;
 }
 
@@ -44,9 +45,13 @@ h1 {
 
 .form-group label {
   margin-bottom: 5px;
-  font-weight: bold;
-  color: #222;
   font-size: 14px;
+  font-weight: 600;
+  color: #444;
+}
+
+.form-group textarea {
+  background: white;
 }
 
 input[type="text"],
@@ -68,15 +73,16 @@ input[type="password"] {
 
 .radio-label {
   font-size: 14px;
-  color: #222;
+  color: #555;
   display: flex;
   align-items: center;
-  font-weight: bold; 
+  font-weight: bold;
 }
 
 .radio-label input[type="radio"] {
   accent-color: #b7671b;
   margin-right: 5px;
+  margin-bottom: 4px;
 }
 
 .submit-btn {
@@ -98,7 +104,7 @@ input[type="password"] {
   text-align: center;
   margin-top: 15px;
   font-size: 14px;
-  color: #222; 
+  color: #222;
 }
 
 .login-link a {
@@ -109,10 +115,9 @@ input[type="password"] {
 }
 
 .login-link a:hover {
-  color: #a4550f; 
+  color: #a4550f;
   text-decoration: underline;
 }
-
 
 .error {
   color: red;
@@ -124,25 +129,52 @@ input[type="password"] {
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
+  
 }
 
 .password-wrapper input {
   width: 100%;
   padding-right: 40px; /* prostor za dugme */
+  box-sizing: border-box;
 }
 
 .toggle-password {
   position: absolute;
   right: 10px;
-  background: none;
+  top: 42%;
+  transform: translateY(-50%);
+  background: #b7671b !important;
   border: none;
   cursor: pointer;
   font-size: 18px;
-  color: #b7671b;
-  padding: 0;
+  border-radius: 6px 6px 6px 6px;
+  color: white !important;
+  padding: 3px;
+  max-width: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 .toggle-password:focus {
   outline: none;
   box-shadow: none;
   background: none;
+}
+.form-field {
+  width: 100%;
+  max-width: 400px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+
+.form-field:focus {
+  border: 1px solid #b7671b;
+  outline: none;
+  box-shadow: 0 0 4px rgba(183, 103, 27, 0.5);
 }

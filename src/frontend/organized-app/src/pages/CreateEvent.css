@@ -1,0 +1,188 @@
+.create-event-container {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  gap: 24px;
+  background-color: #fdf4e6;
+  box-sizing: border-box;
+  height: calc(100vh - 200px);
+
+  /* Step 1: Full desktop layout */
+  grid-template-areas:
+    "form form form form form upload upload upload schedule schedule schedule"
+    "form form form form form upload upload upload schedule schedule schedule"
+    "form form form form form upload upload upload schedule schedule schedule"
+    "form form form form form upload upload upload schedule schedule schedule"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards"
+    "form form form form form content content content cards cards cards";
+}
+
+/* === Area assignments === */
+.event-form {
+  grid-area: form;
+}
+
+.uploadBoxWrapper {
+  grid-area: upload;
+}
+
+.schedule {
+  grid-area: schedule;
+}
+
+.spisak-sadrzaja {
+  grid-area: content;
+}
+
+.spisak-karata {
+  grid-area: cards;
+}
+
+/* === Shared flex layout === */
+.schedule,
+.spisak-sadrzaja,
+.spisak-karata,
+.uploadBoxWrapper,
+.upload-box {
+  display: flex;
+  justify-content: center;
+}
+
+.spisak-sadrzaja,
+.spisak-karata {
+  align-items: flex-start !important;
+}
+
+/* === Upload box === */
+.upload-box {
+  width: 100%;
+  max-width: 300px;
+  border: 2px dashed #a05a00;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #a05a00;
+  background-color: #fff;
+  font-family: sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  aspect-ratio: 3/2;
+  min-width: 222px;
+}
+
+.uploaded-preview {
+  width: 100%;
+  justify-content: center;
+  color: #a05a00;
+  background-color: #fff;
+  font-family: sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  aspect-ratio: 3/2;
+  min-width: 222px;
+}
+
+.upload-box:hover {
+  background-color: #fff7f0;
+}
+
+/* === Upload wrapper === */
+.uploadBoxWrapper {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* === Heading === */
+.headingWrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.headingWrapper button {
+  all: unset;
+  background-color: #c47220;
+  color: white;
+  font-weight: 600;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  height: 30px;
+}
+
+/* === Page wrapper === */
+.createPageWrapper {
+  padding: 0 10%;
+}
+
+#eventPageHeading {
+  text-align: left;
+}
+
+/* === Gallery button === */
+.gallery-button {
+  padding: 10px 16px;
+  background-color: #c47220;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  font-size: 14px;
+}
+
+.gallery-button:hover {
+  background-color: #a85e1a;
+}
+
+/* === STEP 2: Intermediate layout (≤1100px) === */
+
+@media (max-width: 1100px) {
+  .create-event-container {
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "form form form form form upload upload upload"
+      "form form form form form upload upload upload"
+      "form form form form form upload upload upload"
+      "form form form form form upload upload upload"
+      "form form form form form cards cards cards"
+      "form form form form form cards cards cards"
+      "form form form form form cards cards cards"
+      "form form form form form cards cards cards"
+      "schedule schedule schedule schedule schedule content content content"
+      "schedule schedule schedule schedule schedule content content content"
+      "schedule schedule schedule schedule schedule content content content"
+      "schedule schedule schedule schedule schedule content content content";
+  }
+}
+/* === STEP 3: Mobile layout (≤768px) === */
+@media (max-width: 768px) {
+  .create-event-container {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas:
+      "form"
+      "upload"
+      "schedule"
+      "content"
+      "cards";
+    height: auto;
+  }
+
+  .upload-box {
+    max-width: 100%;
+    height: auto;
+  }
+}
