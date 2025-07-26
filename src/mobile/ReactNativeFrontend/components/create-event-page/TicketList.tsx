@@ -28,10 +28,26 @@ interface TicketListProps {
 
 const TicketList = ({ karte, setKarte, eventStart, eventEnd }: TicketListProps) => {
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const handleAddTicket = (newTicket: TicketType) => {
     setKarte((prev) => [...prev, newTicket]);
     setModalVisible(false);
+  };
+
+  const handleUpdateTicket = (updatedTicket: TicketType) => {
+    if (editingIndex !== null) {
+      setKarte(prev => prev.map((ticket, index) => 
+        index === editingIndex ? updatedTicket : ticket
+      ));
+      setModalVisible(false);
+      setEditingIndex(null);
+    }
+  };
+
+  const handleEditTicket = (index: number) => {
+    setEditingIndex(index);
+    setModalVisible(true);
   };
 
   const handleDeleteTicket = (index: number) => {
@@ -46,13 +62,14 @@ const TicketList = ({ karte, setKarte, eventStart, eventEnd }: TicketListProps) 
     <View style={styles.container}>
       <Text style={styles.title}>Spisak karata</Text>
       
-      
-      
       <FlatList
         data={karte}
         keyExtractor={(_, index) => index.toString()}
         renderItem={({ item, index }) => (
-          <View style={styles.ticketItem}>
+          <TouchableOpacity 
+            style={styles.ticketItem}
+            onPress={() => handleEditTicket(index)}
+          >
             <View style={styles.row}>
               <Text style={styles.name}>{item.naziv}</Text>
               <Text style={styles.price}>{item.cena} RSD</Text>
@@ -75,7 +92,8 @@ const TicketList = ({ karte, setKarte, eventStart, eventEnd }: TicketListProps) 
 
             <TouchableOpacity
               style={styles.deleteButton}
-              onPress={() =>
+              onPress={(e) => {
+                e.stopPropagation();
                 Alert.alert(
                   "Brisanje karte",
                   "Da li želite da zaista obrišete ovu kartu?",
@@ -87,22 +105,25 @@ const TicketList = ({ karte, setKarte, eventStart, eventEnd }: TicketListProps) 
                       onPress: () => handleDeleteTicket(index),
                     },
                   ]
-                )
-              }
+                );
+              }}
             >
               <Image
                 source={require("../../assets/images/delete-icon.png")}
                 style={styles.image}
               />
             </TouchableOpacity>
-          </View>
+          </TouchableOpacity>
         )}
         scrollEnabled={false}
       />
 
       <View style={styles.cnt}>
         <TouchableOpacity
-          onPress={() => setModalVisible(true)}
+          onPress={() => {
+            setEditingIndex(null);
+            setModalVisible(true);
+          }}
           style={styles.addButton}
         >
           <Text style={styles.addButtonText}>+</Text>
@@ -111,10 +132,14 @@ const TicketList = ({ karte, setKarte, eventStart, eventEnd }: TicketListProps) 
 
       <TicketModal
         visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        onSave={handleAddTicket}
+        onClose={() => {
+          setModalVisible(false);
+          setEditingIndex(null);
+        }}
+        onSave={editingIndex !== null ? handleUpdateTicket : handleAddTicket}
         eventStart={eventStart}
         eventEnd={eventEnd}
+        initialTicket={editingIndex !== null ? karte[editingIndex] : null}
       />
     </View>
   );
@@ -130,12 +155,6 @@ const styles = StyleSheet.create({
     fontFamily: "Rubik-Semibold",
     marginBottom: 13,
     textAlign: "center",
-  },
-  warningText: {
-    color: "#ff0000",
-    textAlign: "center",
-    marginBottom: 10,
-    fontFamily: "Rubik",
   },
   ticketItem: {
     borderWidth: 1,
@@ -206,7 +225,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   deleteButton: {
-    position: "absolute",
+    position: 'absolute',
     bottom: 14,
     right: 14,
     width: 30,

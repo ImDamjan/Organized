@@ -1,5 +1,8 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { RootStackParamList } from "../../navigation/types";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { API_URL } from "../../config";
 
 export type EventCardProps = {
@@ -14,6 +17,12 @@ export type EventCardProps = {
 };
 
 const EventCard: React.FC<EventCardProps> = ({ event }) => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  const handleEdit = () => {
+    navigation.navigate("EditEvent", { eventId: event.id });
+  };
+
   return (
     <View style={styles.card}>
       {event.image ? (
@@ -36,7 +45,7 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
         </Text>
         <Text style={styles.views}>{event.views} pregleda</Text>
       </View>
-      <TouchableOpacity style={styles.button}>
+      <TouchableOpacity style={styles.button} onPress={handleEdit}>
         <Text style={styles.buttonText}>Uredi</Text>
       </TouchableOpacity>
     </View>
