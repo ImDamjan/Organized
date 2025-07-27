@@ -162,7 +162,6 @@ body {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   transition: border-color 0.2s;
   box-sizing: border-box;
-  box-shadow: 0 0 4px rgba(183, 103, 27, 0.5);
 }
 
 .filters-wrapper select:focus,
@@ -178,10 +177,12 @@ body {
 }
 
 .date-input-wrapper input[type="date"] {
-  width: 100%;
-  padding-left: 36px;
-  border-radius: 12px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-right: 14px;
 }
+
 
 /* Event Grid */
 .event-grid {
@@ -243,6 +244,7 @@ body {
   color: #444;
   margin-bottom: 10px;
   line-height: 1.4;
+  min-height: 40px;
 }
 
 .event-category {
@@ -260,6 +262,7 @@ body {
   color: #9b4800;
   font-size: 13px;
   margin-right: 10px;
+  margin-bottom: 5px;
 }
 
 /* Ikonice */
@@ -376,7 +379,7 @@ body {
 .scroll-to-top {
   position: fixed;
   aspect-ratio: 1;
-  bottom: 30px;
+  bottom: 90px;
   right: 30px;
   z-index: 999;
   background-color: #9b4800;
