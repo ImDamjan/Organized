@@ -13,6 +13,9 @@ import CreateEvent from "./pages/CreateEvent";
 import MyEvents from "./pages/MyEvents";
 import ProfilePage from './pages/ProfilePage';
 import TestState from "./pages/TestState";
+import AboutPage from './pages/ONama';
+
+
 
 
 
@@ -39,6 +42,7 @@ function App() {
               <Route path="/myEvents" element={<MyEvents />} />
               <Route path="/profil" element={<ProfilePage />} />
               <Route path="/test" element={<TestState />} />
+              <Route path="/o-nama" element={<AboutPage />} />
             </Routes>
       </BrowserRouter>
     </UserProvider>
