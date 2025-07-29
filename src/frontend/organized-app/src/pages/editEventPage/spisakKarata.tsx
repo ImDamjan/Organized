@@ -62,7 +62,10 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
 
   return (
     <div className="spisakMainWrapper">
-      <h1>Spisak karata</h1>
+      <div className="topWrapperSadrzaj">
+        <h1>Spisak karata</h1>
+        <div className="error-message">&nbsp;</div>
+      </div>
       <div
         className={`spisakWrapper ${
           (!listaKarata || listaKarata.length === 0) && !isAdding ? "empty" : ""

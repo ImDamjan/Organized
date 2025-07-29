@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useFieldArray, useFormContext, Controller } from "react-hook-form";
 import "./spisakSadrzaja.css";
 import AddButton from "../components/AddButton";
@@ -35,6 +35,7 @@ const SpisakSadrzaja = ({
   const {
     control,
     formState: { errors },
+    register,
     trigger,
   } = useFormContext<FinalPayload>();
 
@@ -42,31 +43,38 @@ const SpisakSadrzaja = ({
     control,
     name: "form.sadrzaj",
   });
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isDuplicate, setIsDuplicate] = useState(false);
 
   const hasError = (index: number) => {
     return Boolean(errors.form?.sadrzaj?.[index]?.stand?.message);
   };
 
   const [isAdding, setIsAdding] = useState(false);
-  const [inputValue, setInputValue] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const handleKeyDownAdd = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const inputValue = inputRef.current?.value || "";
     if (e.key === "Enter") {
       if (inputValue.trim()) {
+        setIsDuplicate(false);
         const isDuplicate = fields.some(
           (field) => field.tip === inputValue.trim(),
         );
         if (isDuplicate) {
+          setIsDuplicate(true);
           return;
         }
-        append({ tip: inputValue.trim(), color: "#00aaff", stand: [] });
-        setInputValue("");
+        append({
+          tip: inputValue.trim(),
+          color: "#00aaff",
+          stand: [],
+        });
+        trigger("form.sadrzaj");
         setIsAdding(false);
       }
     } else if (e.key === "Escape") {
       setIsAdding(false);
-      setInputValue("");
     }
   };
 
@@ -75,7 +83,7 @@ const SpisakSadrzaja = ({
       <div className="topWrapperSadrzaj">
         <h1>Dodatni sadržaj</h1>
         <div className="error-message">
-          {errors.form?.sadrzaj?.root?.message || <>&nbsp;</>}
+          {isDuplicate ? "Naziv sadržaja mora da se razlikuje!" : <>&nbsp;</>}
         </div>
       </div>
       <div
@@ -111,7 +119,7 @@ const SpisakSadrzaja = ({
                   render={({ field: controllerField }) =>
                     editingIndex === index ? (
                       <input
-                        {...controllerField}
+                        {...register(`form.sadrzaj.${index}.tip`)}
                         className="sadrzajInput"
                         autoFocus
                         onBlur={() => setEditingIndex(null)}
@@ -120,7 +128,7 @@ const SpisakSadrzaja = ({
                             e.preventDefault();
                             const updatedField = {
                               ...field,
-                              tip: controllerField.value,
+                              tip: getValues(`form.sadrzaj.${index}.tip`),
                             };
                             replace(
                               fields.map((f, idx) =>
@@ -171,10 +179,9 @@ const SpisakSadrzaja = ({
                 <img src={TipNewSvg} alt="ikona" />
               </div>
               <input
+                ref={inputRef}
                 type="text"
                 placeholder="Unesi naziv..."
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDownAdd}
                 className="sadrzajInput"
                 autoFocus
@@ -186,7 +193,7 @@ const SpisakSadrzaja = ({
               className="deleteIcon"
               onClick={() => {
                 setIsAdding(false);
-                setInputValue("");
+                setIsDuplicate(false);
               }}
             />
           </div>
@@ -196,7 +203,6 @@ const SpisakSadrzaja = ({
         <AddButton
           onClick={() => {
             setIsAdding(true);
-            setInputValue("");
           }}
         />
       )}

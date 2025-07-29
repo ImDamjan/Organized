@@ -132,7 +132,10 @@ const Schedule = () => {
   if (!startDate || !endDate) {
     return (
       <div className="schedule-container">
-        <h1>Raspored</h1>
+        <div className="topWrapperSadrzaj">
+          <h1>Raspored</h1>
+          <div className="error-message">&nbsp;</div>
+        </div>
         <EmptyMessage svg="datum">
           Morate uneti početni i završni datum da biste napravili raspored!
         </EmptyMessage>

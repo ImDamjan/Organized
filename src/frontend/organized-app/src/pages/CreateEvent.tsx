@@ -17,10 +17,41 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+const standSchema = z
+  .object({
+    isNew: z.boolean().optional(),
+    nazivStanda: z
+      .string()
+      .min(3, "Naziv štanda mora imati bar 3 karaktera")
+      .max(100, "Naziv štanda može imati najviše 100 karaktera"),
+    dobavljac: z
+      .string()
+      .refine((val) => val.trim() === "" || val.length >= 3, {
+        message: "Dobavljač mora biti prazan ili imati bar 3 karaktera",
+      })
+      .optional(),
+    stavke: z.array(
+      z.object({
+        imeStavke: z
+          .string()
+          .min(3, "Ime stavke mora imati bar 3 karaktera")
+          .max(100, "Ime stavke može imati najviše 100 karaktera"),
+        kolicinaStavke: z
+          .string()
+          .min(1, "Količina mora biti navedena")
+          .max(100, "Količina može imati najviše 100 karaktera"),
+      }),
+    ),
+  })
+  .refine((data) => !data.isNew, {
+    message: "Štand mora biti sačuvan!",
+    path: ["isNew"], // Stavi grešku tamo gde korisnik vidi
+  });
+
 const sadrzajItemSchema = z.object({
   tip: z.string().min(1, "Naziv sadržaja je obavezan"),
   color: z.string(),
-  stand: z.array(z.any()).min(1, "Mora postojati bar jedan stand u sadržaju"),
+  stand: z.array(standSchema),
 });
 
 export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
@@ -73,12 +104,21 @@ export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
       .min(10, { error: "Opis mora imati bar 10 karaktera" })
       .max(1000, { error: "Opis može imati najviše 1000 karaktera" }),
 
-    sadrzaj: z
-      .array(sadrzajItemSchema)
-      .optional()
-      .refine((items) => items.every((item) => item.stand.length > 0), {
-        message: "Svaki sadržaj mora imati barem jedan štand.",
-      }),
+    sadrzaj: z.array(sadrzajItemSchema).refine(
+      (items) => {
+        const seen = new Set();
+        return items.every((item) => {
+          if (seen.has(item.tip)) {
+            return false;
+          }
+          seen.add(item.tip);
+          return true;
+        });
+      },
+      {
+        message: "Duplikat sadržaja nije dozvoljen.",
+      },
+    ),
 
     karte: z
       .array(z.any())
@@ -128,7 +168,6 @@ const CreateEvent = () => {
     resolver: zodResolver(dogadjajSchema),
   });
 
-  console.log(methods.formState.errors);
   const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
     null,
   );
@@ -210,10 +249,12 @@ const CreateEvent = () => {
 
       <Navbar />
       <div className="createPageWrapper">
-        <form onSubmit={methods.handleSubmit(handlePublish)}>
+        <form>
           <div className="headingWrapper">
             <h1 id="eventPageHeading">Kreiraj događaj</h1>
-            <button type="submit">Publish</button>
+            <button type="button" onClick={methods.handleSubmit(handlePublish)}>
+              Publish
+            </button>
           </div>
           <div className="create-event-container">
             <div className="event-form">

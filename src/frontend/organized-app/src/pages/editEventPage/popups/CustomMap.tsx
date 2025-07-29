@@ -16,6 +16,7 @@ import {
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import { hexToCSSFilter } from "hex-to-css-filter";
 
 type MarkerData = {
@@ -23,7 +24,7 @@ type MarkerData = {
   nazivStand: string;
   position: { lat: number; lng: number };
   tipStanda: string;
-  color: string; // per-marker color
+  color: string;
 };
 
 type CustomMapProps = {
@@ -72,18 +73,17 @@ const svgMap: Record<string, string> = {
 
 const CustomMap = ({
   markers,
-  onMarkerChange,
   editableIds,
   selectedAddressPosition,
 }: CustomMapProps) => {
   const [isTiles, setIsTiles] = useState(true);
+  const { getValues, setValue } = useFormContext<FinalPayload>();
 
   const defaultCenter = selectedAddressPosition ?? { lat: 51.505, lng: -0.09 };
 
   const getCustomIcon = (tip: string, isEditable: boolean, color: string) => {
     const svgUrl = svgMap[tip] || TipNewSvg;
 
-    // Always apply filter to icon
     let imgFilter = "none";
     try {
       imgFilter = hexToCSSFilter(color).filter;
@@ -95,6 +95,22 @@ const CustomMap = ({
     const borderColor = isEditable ? color : null;
 
     return createDivIcon(svgUrl, borderColor, imgFilter);
+  };
+
+  const handleMarkerChange = (
+    id: string,
+    newPosition: { lat: number; lng: number },
+  ) => {
+    const currentMarkers = getValues("form.sadrzaj");
+    const updatedMarkers = currentMarkers.map((entry: any) => {
+      return {
+        ...entry,
+        stand: entry.stand.map((stand: any) =>
+          stand.id === id ? { ...stand, lokacija: newPosition } : stand,
+        ),
+      };
+    });
+    setValue("form.sadrzaj", updatedMarkers);
   };
 
   return (
@@ -137,7 +153,7 @@ const CustomMap = ({
               eventHandlers={{
                 dragend: (e) => {
                   const { lat, lng } = e.target.getLatLng();
-                  onMarkerChange(marker.id, { lat, lng });
+                  handleMarkerChange(marker.id, { lat, lng });
                 },
               }}
             >
