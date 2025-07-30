@@ -177,6 +177,11 @@ const Home = () => {
     value: city.replace(/\s+/g, "_"),
   }));
 
+  const formatirajKategoriju = (tekst: string) => {
+    const s = tekst.replace(/_/g, " ").toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+
   return (
     <div className="full-page">
     <div className="home-wrapper">
@@ -258,7 +263,7 @@ const Home = () => {
                       <p className="event-date">
                         <FaRegCalendarAlt className="icon" />
                         {new Date(event.datumPocetka).toLocaleDateString(
-                          "sr-RS",
+                          "sr-Latn-RS",
                           {
                             year: "numeric",
                             month: "long",
@@ -268,20 +273,22 @@ const Home = () => {
                           },
                         )}
                       </p>
-                      <h2>{event.name}</h2>
+                      <h2>{event.name.length > 38
+                          ? `${event.name.slice(0, 38)}...`
+                          : event.name}</h2>
                       <p className="event-location">
                         {event.brojPrijavljenih} ljudi prijavljeno –{" "}
                         {event.grad}
                       </p>
                       <p className="event-description">
-                        {event.opis.length > 100
-                          ? `${event.opis.slice(0, 100)}...`
+                        {event.opis.length > 95
+                          ? `${event.opis.slice(0, 95)}...`
                           : event.opis}
                       </p>
                       <div>
                         {event.kategorije?.map((k, i) => (
                           <span key={i} className="category-button">
-                            {k}
+                            {formatirajKategoriju(k)}
                           </span>
                         ))}
                       </div>

@@ -1,52 +1,59 @@
 import React from "react";
-import { View, Text, StyleSheet, Image } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 
 interface EventMapProps {
   address: string;
-  location: string;
-  map?: any; 
+  location: {
+    latitude: number;
+    longitude: number;
+  };
 }
 
-const EventMap: React.FC<EventMapProps> = ({ location, address, map }) => {
+const EventMap: React.FC<EventMapProps> = ({ location, address }) => {
   return (
-  <View style={styles.container}>
-    {map && (
-      <View style={styles.mapContainer}>
-        <Image source={map} style={styles.map} />
-        <Text style={styles.location}>
-  {address}, {location}
-</Text>
+    <View style={styles.container}>
+      <View style={styles.mapPlaceholder}>
+        <Text style={styles.mapText}>Mapa lokacije</Text>
+        <Text style={styles.coordinates}>
+          Koordinate: {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}
+        </Text>
       </View>
-    )}
-  </View>
-);
+      <Text style={styles.address}>{address}</Text>
+    </View>
+  );
 };
 
 const styles = StyleSheet.create({
   container: {
-    padding: 2,
-    borderRadius: 10,
     marginVertical: 20,
   },
-  mapContainer: {
-  position: "relative",
-  },
-  location: {
-  position: "absolute",
-  bottom: 8,
-  left: 12,
-  color: "#333333",
-  fontSize: 14,
-  fontFamily: "Rubik-Medium",
-  borderRadius: 6,
-  overflow: "hidden",
-},
-  map: {
+  mapPlaceholder: {
     width: "100%",
     height: 160,
-    borderColor: '#333333',
-    borderWidth : 0.5,
+    backgroundColor: "#f0f0f0",
+    justifyContent: "center",
+    alignItems: "center",
     borderRadius: 8,
+    borderWidth: 0.5,
+    borderColor: "#333333",
+    marginBottom: 8,
+  },
+  mapText: {
+    fontSize: 16,
+    fontFamily: "Rubik-Medium",
+    color: "#333333",
+  },
+  coordinates: {
+    fontSize: 12,
+    fontFamily: "Rubik-Light",
+    color: "#666666",
+    marginTop: 4,
+  },
+  address: {
+    fontSize: 14,
+    fontFamily: "Rubik-Medium",
+    color: "#333333",
+    paddingHorizontal: 4,
   },
 });
 
