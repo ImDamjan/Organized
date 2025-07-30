@@ -198,6 +198,35 @@
   font-size: 1.125rem;
   margin: 0;
 }
+.filter-options-myevents {
+  margin: 20px 0;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.filter-dropdown-myevents {
+  padding: 8px 12px;
+  font-size: 16px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background-color: white; /* bela pozadina */
+  color: black;            /* crni tekst */
+  cursor: pointer;
+  min-width: 200px;
+  transition: border-color 0.3s ease;
+}
+
+.filter-dropdown-myevents option {
+  background-color: white; /* bela pozadina opcija */
+  color: black;            /* crni tekst opcija */
+}
+
+.filter-dropdown-myevents:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+}
+
 
 /* Responsive design */
 @media (max-width: 768px) {
