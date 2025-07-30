@@ -41,11 +41,7 @@ const Navbar = () => {
       await logout();
       setIsLoggedIn(false);
       setShowDropdown(false);
-      if (location.pathname === "/myEvents") {
-        setTimeout(() => {
-          navigate("/");
-        }, 300);
-      }
+      navigate("/");
     } catch (err) {
       console.error("Greška pri odjavi:", err);
     }
@@ -119,6 +115,9 @@ const Navbar = () => {
                 />
                 {showDropdown && (
                   <div className="dropdown-menu">
+                    <button onClick={() => navigate("/profil")}>
+                      Profilna
+                    </button>
                     <button onClick={handleLogout}>Odjavi se</button>
                   </div>
                 )}

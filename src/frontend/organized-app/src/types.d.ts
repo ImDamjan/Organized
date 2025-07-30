@@ -12,12 +12,13 @@ type Sadrzaj = {
 };
 
 type Karta = {
-  id: string;
+  Id: string;
   naziv: string;
   cena: number;
-  vaziOd: string;
-  vaziDo: string;
+  vaziOd: Date;
+  vaziDo: Date;
   opis: string;
+  maxKolicina: number;
 };
 
 type MyEvent = {
@@ -42,9 +43,10 @@ type EventFormData = {
 
 type AdresaOption = {
   label: string;
-  value: string;
-  city: string;
-  position: { lat: number; lng: number };
+  koordinateAdrese: {
+    lat: number;
+    lng: number;
+  };
 };
 
 type KategorijaOption = {
@@ -72,8 +74,6 @@ type StoredImage = {
 type Dogadjaj = {
   name: string;
   maxPosetilaca: number;
-  eventImage: string;
-  galerija: String[];
   adresa: {
     label: string;
     koordinateAdrese: { lat: number; lng: number };
@@ -104,4 +104,50 @@ type Dogadjaj = {
 type IncomingDogadjaj = Dogadjaj & {
   brojPrijavljenih: number;
   owner: { name: string; profilna: string };
+  eventImage: string;
+  galerija: String[];
+};
+
+type SadrzajPayloadItem = {
+  tip: string;
+  color: string;
+  stand: {
+    dobavljac: string;
+    lokacija: { lat: number; lng: number };
+    nazivStanda: string;
+    stavke: {
+      imeStavke: string;
+      kolicinaStavke: number;
+    }[];
+  }[];
+};
+
+type AdresaPayloadItem = {
+  label: string;
+  koordinateAdrese: {
+    lat: number;
+    lng: number;
+  };
+};
+
+type FinalPayload = {
+  form: {
+    name: string;
+    organizator: string;
+    maxPosetilaca: number;
+    adresa: AdresaPayloadItem[];
+    opis: string;
+    datumPocetka: Date;
+    datumZavrsetka: Date;
+    grad: string;
+    drzava: string;
+    kategorije: (string | { value: string })[];
+    raspored: { vreme: string; aktivnost: string; datum: string }[];
+    karte: any[];
+    sadrzaj: SadrzajPayloadItem[];
+  };
+  images: {
+    eventImage: Blob;
+    gallery: File[];
+  };
 };

@@ -9,6 +9,7 @@ import {
 type emptyMessageTypes = {
   children: string;
   svg: svgOptions;
+  hasError?: boolean;
 };
 type svgOptions = "datum" | "lokacija" | "karta" | "plus";
 
@@ -27,9 +28,9 @@ const getIcon = (svg: svgOptions) => {
   }
 };
 
-const EmptyMessage = ({ children, svg }: emptyMessageTypes) => {
+const EmptyMessage = ({ children, svg, hasError }: emptyMessageTypes) => {
   return (
-    <div className="emptyMessageWrapper">
+    <div className={`emptyMessageWrapper ${hasError ? "messageError" : ""}`}>
       {getIcon(svg)}
       <p className="emptyMessage">{children}</p>
     </div>

@@ -248,6 +248,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
                   <TextInput
                     placeholder="Količina"
                     value={stavka.kolicinaStavke}
+                    keyboardType="numeric"
                     onChangeText={(v) =>
                       updateStavka(i, si, svi, "kolicinaStavke", v)
                     }

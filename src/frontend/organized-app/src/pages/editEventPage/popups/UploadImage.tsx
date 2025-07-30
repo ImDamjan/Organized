@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import Croppie from "croppie";
 import "croppie/croppie.css";
 import "./UploadImage.css";
@@ -22,6 +23,12 @@ const UploadImage = ({
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
   const croppieInstance = useRef<Croppie | null>(null);
   const croppieContainerRef = useRef<HTMLDivElement>(null);
+
+  const {
+    setValue,
+    formState: { errors },
+    clearErrors,
+  } = useFormContext<FinalPayload>();
 
   const handleClickWrapper = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).id === "uploadImageWrapper") {
@@ -49,6 +56,7 @@ const UploadImage = ({
     }
 
     setDroppedFiles([file]);
+    clearErrors("images.eventImage");
   };
 
   useEffect(() => {
@@ -58,18 +66,18 @@ const UploadImage = ({
     reader.onload = () => {
       if (croppieInstance.current) croppieInstance.current.destroy();
 
-      const croppie = new Croppie(croppieContainerRef.current, {
+      const croppie = new Croppie(croppieContainerRef.current!, {
         showZoomer: true,
         enableOrientation: true,
         mouseWheelZoom: true,
         viewport: {
           width: isProfileAvatar ? 180 : 300,
           height: isProfileAvatar ? 180 : 200,
-          type: isProfileAvatar ? "circle" : "square"
+          type: isProfileAvatar ? "circle" : "square",
         },
         boundary: {
           width: isProfileAvatar ? 240 : 400,
-          height: isProfileAvatar ? 240 : 300
+          height: isProfileAvatar ? 240 : 300,
         },
       });
 
@@ -89,7 +97,9 @@ const UploadImage = ({
         size: "viewport",
       });
 
-      setUploadedBlob(blob); // Save blob to parent state
+      setUploadedBlob(blob);
+      setValue("images.eventImage", blob, { shouldValidate: true });
+      clearErrors("images.eventImage");
 
       croppieInstance.current.destroy();
       croppieInstance.current = null;
@@ -112,13 +122,22 @@ const UploadImage = ({
     >
       <div className="upload-content" onClick={(e) => e.stopPropagation()}>
         <h2>Upload image</h2>
-        <div className="upload-drop-area">
+        <div
+          className={`upload-drop-area ${
+            errors.images?.eventImage ? "error-border" : ""
+          }`}
+        >
           {droppedFiles.length > 0 ? (
             <div ref={croppieContainerRef}></div>
           ) : (
             <p>Prevuci sliku ovde</p>
           )}
         </div>
+        {errors.images?.eventImage && (
+          <div className="error-message">
+            {errors.images?.eventImage.message}
+          </div>
+        )}
         {droppedFiles.length > 0 && (
           <div className="upload-actions">
             <button onClick={handleSave}>Save</button>

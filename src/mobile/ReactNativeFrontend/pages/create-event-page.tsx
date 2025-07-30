@@ -55,6 +55,18 @@ const CreateEventPage = () => {
 
   const navigation = useNavigation<NavigationProp>();
 
+  // State za modal karata
+  const [editTicketModalVisible, setEditTicketModalVisible] = useState(false);
+  const [currentTicketIndex, setCurrentTicketIndex] = useState<number | null>(null);
+  const [editedTicket, setEditedTicket] = useState<TicketType>({
+    naziv: "",
+    cena: 0,
+    opis: "",
+    vaziOd: new Date(),
+    vaziDo: new Date(),
+    maxKolicina: 0,
+  });
+
   const [kategorijaInput, setKategorijaInput] = useState("");
   const [kategorijeList, setKategorijeList] = useState<string[]>([]);
 
@@ -123,6 +135,37 @@ const CreateEventPage = () => {
     navigation.goBack();
   };
 
+  // Funkcije za modal karata
+  const openEditTicketModal = (index: number) => {
+    setCurrentTicketIndex(index);
+    setEditedTicket(karte[index]);
+    setEditTicketModalVisible(true);
+  };
+
+  const handleTicketChange = (field: keyof TicketType, value: any) => {
+    setEditedTicket(prev => ({ ...prev, [field]: value }));
+  };
+
+  const saveTicketChanges = () => {
+    // Validacija obaveznih polja
+    if (!editedTicket.naziv || !editedTicket.opis || isNaN(editedTicket.cena) || 
+        isNaN(editedTicket.maxKolicina) || !editedTicket.vaziOd || !editedTicket.vaziDo) {
+      Alert.alert("Greška", "Molimo popunite sva obavezna polja");
+      return;
+    }
+
+    if (currentTicketIndex !== null) {
+      const updatedTickets = [...karte];
+      updatedTickets[currentTicketIndex] = editedTicket;
+      setKarte(updatedTickets);
+    }
+    setEditTicketModalVisible(false);
+  };
+
+  const cancelTicketEdit = () => {
+    setEditTicketModalVisible(false);
+  };
+
   const handleSubmit = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
@@ -147,7 +190,6 @@ const CreateEventPage = () => {
       { field: form.adresa, message: "Molimo unesite adresu događaja." },
       { field: form.grad, message: "Molimo unesite grad događaja." },
       { field: form.drzava, message: "Molimo unesite državu događaja." },
-      
     ];
 
     const missingField = requiredFields.find((item) => !item.field);
@@ -384,7 +426,7 @@ const CreateEventPage = () => {
             value={tempStartDate}
             mode="date"
             display="default"
-            minimumDate={new Date()} // Samo budući datumi
+            minimumDate={new Date()}
             onChange={(event, selectedDate) => {
               setShowStartDatePicker(false);
               if (event.type === "set" && selectedDate) {
@@ -537,9 +579,92 @@ const CreateEventPage = () => {
               setKarte={setKarte}
               eventStart={new Date(form.datumPocetka)}
               eventEnd={new Date(form.datumZavrsetka)}
+            
             />
           </>
         )}
+
+        {/* Modal za editovanje karata */}
+        <Modal
+          visible={editTicketModalVisible}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={cancelTicketEdit}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContainer}>
+              <Text style={styles.modalTitle}>Izmeni karticu</Text>
+              
+              <Text style={styles.label}>Naziv karte*</Text>
+              <TextInput
+                style={styles.input}
+                value={editedTicket.naziv}
+                onChangeText={(v) => handleTicketChange("naziv", v)}
+                placeholder="Unesite naziv"
+              />
+
+              <Text style={styles.label}>Cena (RSD)*</Text>
+              <TextInput
+                style={styles.input}
+                value={editedTicket.cena.toString()}
+                onChangeText={(v) => handleTicketChange("cena", Number(v))}
+                keyboardType="numeric"
+                placeholder="Unesite cenu"
+              />
+
+              <Text style={styles.label}>Opis*</Text>
+              <TextInput
+                style={[styles.input, { height: 80, textAlignVertical: "top" }]}
+                multiline
+                value={editedTicket.opis}
+                onChangeText={(v) => handleTicketChange("opis", v)}
+                placeholder="Unesite opis"
+              />
+
+              <Text style={styles.label}>Važi od*</Text>
+              <DateTimePicker
+                value={editedTicket.vaziOd}
+                mode="date"
+                display="default"
+                minimumDate={new Date(form.datumPocetka || new Date())}
+                onChange={(event, date) => date && handleTicketChange("vaziOd", date)}
+              />
+
+              <Text style={styles.label}>Važi do*</Text>
+              <DateTimePicker
+                value={editedTicket.vaziDo}
+                mode="date"
+                display="default"
+                minimumDate={new Date(editedTicket.vaziOd || form.datumPocetka || new Date())}
+                onChange={(event, date) => date && handleTicketChange("vaziDo", date)}
+              />
+
+              <Text style={styles.label}>Maksimalna količina*</Text>
+              <TextInput
+                style={styles.input}
+                value={editedTicket.maxKolicina.toString()}
+                onChangeText={(v) => handleTicketChange("maxKolicina", Number(v))}
+                keyboardType="numeric"
+                placeholder="Unesite količinu"
+              />
+
+              <View style={styles.modalButtonContainer}>
+                <TouchableOpacity
+                  style={[styles.modalButton, styles.cancelButton]}
+                  onPress={cancelTicketEdit}
+                >
+                  <Text style={styles.modalButtonText}>Otkaži</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalButton, styles.saveButton]}
+                  onPress={saveTicketChanges}
+                >
+                  <Text style={styles.modalButtonText}>Sačuvaj</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
 
         {isSubmitting && (
           <View style={styles.loadingContainer}>
@@ -685,6 +810,49 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 16,
     fontFamily: "Rubik",
+  },
+  // Stilovi za modal
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+  },
+  modalContainer: {
+    width: "90%",
+    backgroundColor: "white",
+    borderRadius: 10,
+    padding: 20,
+    maxHeight: "80%",
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    marginBottom: 20,
+    textAlign: "center",
+    color: "#333",
+  },
+  modalButtonContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 20,
+  },
+  modalButton: {
+    padding: 12,
+    borderRadius: 5,
+    width: "48%",
+    alignItems: "center",
+  },
+  cancelButton: {
+    backgroundColor: "#ccc",
+  },
+  saveButton: {
+    backgroundColor: "#B8651B",
+  },
+  modalButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 16,
   },
 });
 

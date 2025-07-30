@@ -14,7 +14,7 @@ import { RootStackParamList } from "../navigation/types";
 import axios from "axios";
 import { API_URL } from "../config";
 
-// Komponente
+
 import SmallHeader from "../components/events-page/SmallHeader";
 import SearchBar from "../components/events-page/SearchBar";
 import FilterModal from "../components/events-page/FilterModal";
@@ -162,13 +162,17 @@ const EventsPage = () => {
       )}
 
       <View style={styles.buttonContainer}>
-        <TouchableOpacity
-          style={styles.createButton}
-          onPress={() => navigation.navigate("CreateEvent")}
-        >
-          <Text style={styles.createButtonText}>Kreiraj događaj</Text>
-        </TouchableOpacity>
+         
+    <TouchableOpacity 
+      style={styles.createButton}
+      onPress={() => navigation.navigate('MyEvents')}
+    >
+      <Text style={styles.createButtonText}>Moji događaji</Text>
+    </TouchableOpacity>
       </View>
+
+   
+
     </SafeAreaView>
   );
 };

@@ -11,6 +11,7 @@ import ResetPasswordPage from "./pages/reset-password-page";
 import AccountPage from "./pages/account-page";
 import MyEventsPage from "./pages/my-events-page";
 import CreateEventPage from "./pages/create-event-page";
+import EditEventPage from "./pages/edit-event-page";
 import ContentItemDetailsPage from "./pages/content-item-details-page";
 import { RootStackParamList } from "./navigation/types";
 import { useFonts } from "expo-font";
@@ -59,6 +60,7 @@ function App() {
         <Stack.Screen name="ResetPassword" component={ResetPasswordPage}></Stack.Screen>
         <Stack.Screen name="MyEvents" component={MyEventsPage}></Stack.Screen>
         <Stack.Screen name="CreateEvent" component={CreateEventPage}></Stack.Screen>
+        <Stack.Screen name="EditEvent" component={EditEventPage} />
         <Stack.Screen name="ContentItemDetails" component={ContentItemDetailsPage} />
       </Stack.Navigator>
     </NavigationContainer>

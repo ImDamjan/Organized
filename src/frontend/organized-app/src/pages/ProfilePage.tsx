@@ -1,11 +1,10 @@
 import React, { useRef, useState, useEffect } from "react";
 import "./ProfilePage.css";
-import Wallet from './components/Wallet';
-import './components/Wallet.css'
+import Wallet from "./components/Wallet";
+import "./components/Wallet.css";
 import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
-import UploadImage from "./editEventPage/popups/UploadImage";
-
+import UploadProfileImage from "./editEventPage/popups/UploadProfileImage";
 
 const ProfilePage = () => {
   const [user, setUser] = useState<any>(null);
@@ -27,8 +26,9 @@ const ProfilePage = () => {
 
   useEffect(() => {
     fetch("/profil.json")
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
+        console.log(data);
         setUser(data);
         setEditUser(data);
         setAvatarPreview(data.profilna || "");
@@ -44,16 +44,19 @@ const ProfilePage = () => {
     return () => URL.revokeObjectURL(url);
   }, [uploadedBlob]);
 
-  if (!user || !editUser) return (
-    <>
-      <Navbar />
-      <div className="profile-container">
-        <div className="profile-content" style={{ justifyContent: "center" }}>
-          <div style={{ padding: "48px", fontSize: 22 }}>Učitavanje profila...</div>
+  if (!user || !editUser)
+    return (
+      <>
+        <Navbar />
+        <div className="profile-container">
+          <div className="profile-content" style={{ justifyContent: "center" }}>
+            <div style={{ padding: "48px", fontSize: 22 }}>
+              Učitavanje profila...
+            </div>
+          </div>
         </div>
-      </div>
-    </>
-  );
+      </>
+    );
 
   const handleEdit = () => {
     setEditUser(user);
@@ -89,7 +92,9 @@ const ProfilePage = () => {
     if (isEditing && (newPassword || confirmPassword)) {
       if (newPassword !== confirmPassword) {
         if (confirmPasswordRef.current) {
-          confirmPasswordRef.current.setCustomValidity("Lozinke se ne poklapaju!");
+          confirmPasswordRef.current.setCustomValidity(
+            "Lozinke se ne poklapaju!",
+          );
           confirmPasswordRef.current.reportValidity();
         }
         return;
@@ -139,7 +144,8 @@ const ProfilePage = () => {
                     value={isEditing ? editUser.ime : user.ime}
                     onChange={isEditing ? handleChange : undefined}
                     disabled={!isEditing}
-                    autoComplete="off" />
+                    autoComplete="off"
+                  />
                 </div>
                 <div className="profile-field">
                   <label>Prezime</label>
@@ -149,7 +155,8 @@ const ProfilePage = () => {
                     value={isEditing ? editUser.prezime : user.prezime}
                     onChange={isEditing ? handleChange : undefined}
                     disabled={!isEditing}
-                    autoComplete="off" />
+                    autoComplete="off"
+                  />
                 </div>
               </div>
               {/* Email */}
@@ -178,7 +185,8 @@ const ProfilePage = () => {
                     value={isEditing ? editUser.adresa : user.adresa}
                     onChange={isEditing ? handleChange : undefined}
                     disabled={!isEditing}
-                    autoComplete="off" />
+                    autoComplete="off"
+                  />
                 </div>
               </div>
               {/* Grad | Država */}
@@ -191,7 +199,8 @@ const ProfilePage = () => {
                     value={isEditing ? editUser.grad : user.grad}
                     onChange={isEditing ? handleChange : undefined}
                     disabled={!isEditing}
-                    autoComplete="off" />
+                    autoComplete="off"
+                  />
                 </div>
                 <div className="profile-field">
                   <label>Država</label>
@@ -201,7 +210,8 @@ const ProfilePage = () => {
                     value={isEditing ? editUser.drzava : user.drzava}
                     onChange={isEditing ? handleChange : undefined}
                     disabled={!isEditing}
-                    autoComplete="off" />
+                    autoComplete="off"
+                  />
                 </div>
               </div>
               {/* Broj telefona */}
@@ -222,16 +232,14 @@ const ProfilePage = () => {
               {/* Lozinka */}
               <div className="profile-row">
                 <div className="profile-field" style={{ flex: 1 }}>
-                  <label>
-                    {isEditing ? "Nova lozinka" : "Lozinka"}
-                  </label>
+                  <label>{isEditing ? "Nova lozinka" : "Lozinka"}</label>
                   <div className="password-wrapper">
                     {isEditing ? (
                       <input
                         type={showPassword ? "text" : "password"}
                         name="newPassword"
                         value={newPassword}
-                        onChange={e => setNewPassword(e.target.value)}
+                        onChange={(e) => setNewPassword(e.target.value)}
                         autoComplete="new-password"
                         className="form-field"
                       />
@@ -245,7 +253,7 @@ const ProfilePage = () => {
                         className="form-field"
                       />
                     )}
-                    {(
+                    {
                       <button
                         type="button"
                         className="toggle-password"
@@ -255,7 +263,7 @@ const ProfilePage = () => {
                       >
                         {showPassword ? <FiEyeOff /> : <FiEye />}
                       </button>
-                    )}
+                    }
                   </div>
                 </div>
               </div>
@@ -271,7 +279,7 @@ const ProfilePage = () => {
                         name="confirmPassword"
                         className="form-field"
                         value={confirmPassword}
-                        onChange={e => setConfirmPassword(e.target.value)}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
                         autoComplete="new-password"
                       />
                     </div>
@@ -287,8 +295,16 @@ const ProfilePage = () => {
                 </button>
               ) : (
                 <>
-                  <button type="button" onClick={handleConfirm}>Potvrdi</button>
-                  <button className="otkazi-btn" type="button" onClick={handleCancel}>Otkaži</button>
+                  <button type="button" onClick={handleConfirm}>
+                    Potvrdi
+                  </button>
+                  <button
+                    className="otkazi-btn"
+                    type="button"
+                    onClick={handleCancel}
+                  >
+                    Otkaži
+                  </button>
                 </>
               )}
             </div>
@@ -301,9 +317,11 @@ const ProfilePage = () => {
               onClick={() => isEditing && setIsUploadShown(true)}
             >
               <img
-                src={avatarPreview
-                  ? avatarPreview
-                  : "/profilneSlike/default-user.png"}
+                src={
+                  avatarPreview
+                    ? avatarPreview
+                    : "/profilneSlike/default-user.png"
+                }
                 alt="Profilna"
                 className="profile-avatar-img"
                 style={{ objectFit: "cover" }}
@@ -322,10 +340,7 @@ const ProfilePage = () => {
               >
                 Novčanik
               </button>
-              <button
-                type="button"
-                hidden={isEditing}
-              >
+              <button type="button" hidden={isEditing}>
                 Moje karte
               </button>
             </div>
@@ -336,7 +351,10 @@ const ProfilePage = () => {
           <div
             style={{
               position: "fixed",
-              top: 0, left: 0, right: 0, bottom: 0,
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
               background: "rgba(0,0,0,0.4)",
               display: "flex",
               alignItems: "center",
@@ -346,7 +364,7 @@ const ProfilePage = () => {
             onClick={() => setShowWallet(false)}
           >
             <div
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
               style={{
                 background: "#fdefe4",
                 padding: 32,
@@ -361,9 +379,13 @@ const ProfilePage = () => {
             >
               <Wallet
                 balance={balance}
-                onAddFunds={() => setBalance(prev => prev + 1000)}
-                onWithdraw={() => setBalance(prev => Math.max(prev - 1000, 0))} />
-              <button className="wallet-btn"
+                onAddFunds={() => setBalance((prev) => prev + 1000)}
+                onWithdraw={() =>
+                  setBalance((prev) => Math.max(prev - 1000, 0))
+                }
+              />
+              <button
+                className="wallet-btn"
                 style={{ marginTop: 24 }}
                 onClick={() => setShowWallet(false)}
               >
@@ -373,7 +395,7 @@ const ProfilePage = () => {
           </div>
         )}
         {/* UPLOAD MODAL ZA SLIKU */}
-        <UploadImage
+        <UploadProfileImage
           isUploadShown={isUploadShown}
           setIsUploadShown={setIsUploadShown}
           setUploadedBlob={setUploadedBlob}

@@ -78,6 +78,7 @@
 }
 
 .uploaded-preview {
+  border-radius: 8px;
   width: 100%;
   justify-content: center;
   color: #a05a00;
@@ -98,7 +99,7 @@
 .uploadBoxWrapper {
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
 }
 
 /* === Heading === */
@@ -185,4 +186,21 @@
     max-width: 100%;
     height: auto;
   }
+}
+
+.error-message {
+  color: red;
+  font-size: 0.9em;
+}
+
+.datePickerError {
+  .custom-datepicker-input {
+    border: 1px solid red;
+    border-radius: 4px;
+    margin: 0;
+  }
+}
+
+.upload-box-error {
+  border: 2px dashed red;
 }
