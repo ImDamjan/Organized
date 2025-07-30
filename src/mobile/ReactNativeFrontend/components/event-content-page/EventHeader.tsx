@@ -1,25 +1,63 @@
 import React from "react";
 import { View, Text, Image, StyleSheet } from "react-native";
 
-const EventHeader = ({ event }: any) => {
+type EventHeaderProps = {
+  event: {
+    id: string;
+    name: string;
+    image: string;
+    maxAttendees: number;
+    registeredAttendees: number;
+    startDate: string;
+    endDate: string;
+    city: string;
+    country: string;
+    gallery: string[];
+  };
+};
+
+const EventHeader = ({ event }: EventHeaderProps) => {
+  // Formatiranje datuma ako je potrebno
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('sr-RS', {
+      day: 'numeric',
+      month: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  // Računanje preostalih mesta
+  const remainingSpots = event.maxAttendees - event.registeredAttendees;
+
   return (
     <View>
-      <Image source={event.image} style={styles.image} />
+      <Image 
+        source={{ uri: event.image }} 
+        style={styles.image} 
+        onError={(e) => console.log("Failed to load image", e.nativeEvent.error)}
+      />
+      
       <View style={styles.calendarCombo}>
-  <Image source={require("../../assets/images/calendar-rewind.png")} style={styles.calendar} />
-  <Text style={styles.date}>
-    {event.date} 
-  </Text>
-</View>
-      <Text style={styles.title}>{event.title}</Text>
+        <Image 
+          source={require("../../assets/images/calendar-rewind.png")} 
+          style={styles.calendar} 
+        />
+        <Text style={styles.date}>
+          {formatDate(event.startDate)} - {formatDate(event.endDate)}
+        </Text>
+      </View>
+      
+      <Text style={styles.title}>{event.name}</Text>
+      
       <View style={styles.attendanceBlock}>
-  <Text style={styles.attendance}>
-    BROJ PRIJAVLJENIH: <Text style={styles.bold}>{event.attendeesCount}</Text>
-  </Text>
-  <Text style={styles.capacity}>
-    PREOSTALO MESTA: <Text style={styles.bold}>{event.capacity}</Text>
-  </Text>
-</View>
+        <Text style={styles.attendance}>
+          BROJ PRIJAVLJENIH: <Text style={styles.bold}>{event.registeredAttendees}</Text>
+        </Text>
+        <Text style={styles.capacity}>
+          PREOSTALO MESTA: <Text style={styles.bold}>{remainingSpots}</Text>
+        </Text>
+      </View>
     </View>
   );
 };
@@ -38,9 +76,9 @@ const styles = StyleSheet.create({
     fontFamily: "Rubik",
   },
   calendarCombo: {
-  flexDirection: "row",
-  alignItems: "center",
-  marginTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 8,
   },
   calendar: {
     width: 18,
@@ -64,8 +102,6 @@ const styles = StyleSheet.create({
     color: "#333333",
     marginLeft: 2,
     marginBottom: 10,
-
-    
   },
   bold: {
     fontFamily: 'Rubik',
