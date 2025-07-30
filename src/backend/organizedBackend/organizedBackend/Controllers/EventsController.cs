@@ -48,20 +48,22 @@ public class EventsController : ControllerBase
                 profilePicture = owner.Profilna
             };
 
-        // Get ticket types (karte) for this event
+        // Get ticket types (karte) for this event with all properties
         var allTicketTypes = await _ticketTypeService.GetAllTicketTypesAsync();
-        var ticketTypes = allTicketTypes.Where(tt => tt.EventId == ev.Id).ToList();
-        
-        // Transform ticket types to ensure id is included with the correct key name
-        var karte = ticketTypes.Select(ticket => new
-        {
-            id = ticket.Id,
-            // Include other ticket properties here
-            naziv = ticket.Naziv,
-            cena = ticket.Cena,
-            opis = ticket.Opis,
-            maxKolicina = ticket.MaxKolicina
-        }).ToList();
+        var karte = allTicketTypes
+            .Where(tt => tt.EventId == ev.Id)
+            .Select(ticket => new 
+            {
+                id = ticket.Id, // Using lowercase id as requested
+                naziv = ticket.Naziv,
+                cena = ticket.Cena,
+                opis = ticket.Opis,
+                maxKolicina = ticket.MaxKolicina,
+                vaziOd = ticket.VaziOd,
+                vaziDo = ticket.VaziDo,
+                trenutnoRezervisano = ticket.TrenutnoRezervisano
+            })
+            .ToList();
 
         // Build response with eventImage, owner, and karte
         var response = new

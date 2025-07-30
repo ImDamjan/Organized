@@ -1,40 +1,35 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AddButton from "../components/AddButton";
 import "./Schedule.css";
 import EmptyMessage from "./EmptyMessage";
+import { useFormContext } from "react-hook-form";
 
 type ScheduleItem = {
-  time: string;
-  text: string;
+  vreme: string;
+  aktivnost: string;
+  datum: string;
 };
 
 type Day = {
   id: number;
   name: string;
   schedule: ScheduleItem[];
-  date: Date;
+  date: string;
 };
 
-type ScheduleProps = {
-  startDate?: Date | null;
-  endDate?: Date | null;
-  raspored: { vreme: string; aktivnost: string; datum: string };
-  setRaspored: React.Dispatch<
-    React.SetStateAction<{ vreme: string; aktivnost: string; datum: string }[]>
-  >;
-};
+const Schedule = () => {
+  const { watch, setValue } = useFormContext<FinalPayload>();
 
-const Schedule = ({
-  startDate,
-  endDate,
-  raspored,
-  setRaspored,
-  isDateSet,
-}: ScheduleProps) => {
-  const [days, setDays] = useState<Day[]>([]);
+  const raspored: ScheduleItem[] = watch("form.raspored") || [];
+  const startDate: Date | null = watch("form.datumPocetka") || null;
+  const endDate: Date | null = watch("form.datumZavrsetka") || null;
+
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
   const [newTime, setNewTime] = useState("");
   const [newText, setNewText] = useState("");
+  const [editMode, setEditMode] = useState(false);
+  const [editDayId, setEditDayId] = useState<number | null>(null);
+  const [editIndex, setEditIndex] = useState<number | null>(null);
 
   const generateDays = (start: Date, end: Date): Day[] => {
     const daysArray: Day[] = [];
@@ -42,11 +37,12 @@ const Schedule = ({
     let idCounter = 1;
 
     while (current <= end) {
+      const isoDate = current.toISOString().split("T")[0];
       daysArray.push({
         id: idCounter++,
         name: `Dan ${daysArray.length + 1} (${current.toLocaleDateString()})`,
         schedule: [],
-        date: new Date(current),
+        date: isoDate,
       });
       current.setDate(current.getDate() + 1);
     }
@@ -54,86 +50,107 @@ const Schedule = ({
     return daysArray;
   };
 
-  useEffect(() => {
-    if (!startDate || !endDate || startDate > endDate) {
-      setDays([]);
-      setExpandedDays({});
-      return;
-    }
+  const days = useMemo(() => {
+    if (!startDate || !endDate || startDate > endDate) return [];
 
-    const generated = generateDays(startDate, endDate);
-    setDays(generated);
+    const daysArray = generateDays(startDate, endDate);
 
-    if (generated.length > 0) {
-      const expandedState: Record<number, boolean> = {};
-      expandedState[generated[0].id] = true;
-      setExpandedDays(expandedState);
-    }
-  }, [startDate, endDate]);
-
-  useEffect(() => {
-    const noviRaspored = days.flatMap((day) =>
-      day.schedule.map((item) => ({
-        vreme: item.time,
-        aktivnost: item.text,
-        datum: day.date.toISOString().split("T")[0],
-      })),
+    const grouped = raspored.reduce<Record<string, ScheduleItem[]>>(
+      (acc, item) => {
+        if (!acc[item.datum]) acc[item.datum] = [];
+        acc[item.datum].push({
+          vreme: item.vreme,
+          aktivnost: item.aktivnost,
+          datum: item.datum,
+        });
+        return acc;
+      },
+      {},
     );
-    setRaspored(noviRaspored);
-  }, [days, setRaspored]);
+
+    return daysArray.map((day) => ({
+      ...day,
+      schedule: grouped[day.date] || [],
+    }));
+  }, [startDate, endDate, raspored]);
+
+  useEffect(() => {
+    if (days.length > 0 && Object.keys(expandedDays).length === 0) {
+      setExpandedDays({ [days[0].id]: true });
+    }
+  }, [days]);
 
   const addScheduleItem = (dayId: number) => {
     if (!newTime.trim() || !newText.trim()) return;
 
-    setDays((prevDays) =>
-      prevDays.map((day) =>
-        day.id === dayId
-          ? {
-              ...day,
-              schedule: [
-                ...day.schedule,
-                { time: newTime.trim(), text: newText.trim() },
-              ],
-            }
-          : day,
-      ),
-    );
+    const day = days.find((d) => d.id === dayId);
+    if (!day) return;
 
+    const updatedRaspored =
+      editMode && editDayId === dayId && editIndex !== null
+        ? raspored.map((item, idx) => {
+            return idx === editIndex
+              ? {
+                  vreme: newTime.trim(),
+                  aktivnost: newText.trim(),
+                  datum: day.date,
+                }
+              : item;
+          })
+        : [
+            ...raspored,
+            {
+              vreme: newTime.trim(),
+              aktivnost: newText.trim(),
+              datum: day.date,
+            },
+          ];
+
+    setEditMode(false);
+    setEditDayId(null);
+    setEditIndex(null);
+
+    setValue("form.raspored", updatedRaspored, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
     setNewTime("");
     setNewText("");
   };
 
   const toggleDay = (dayId: number) => {
     setExpandedDays((prev) => {
-      if (prev[dayId]) {
-        return { ...prev, [dayId]: false };
-      }
-      // Samo jedan dan može biti otvoren
+      if (prev[dayId]) return { ...prev, [dayId]: false };
+
       const newState: Record<number, boolean> = {};
-      Object.keys(prev).forEach((key) => {
-        newState[+key] = false;
-      });
+      Object.keys(prev).forEach((key) => (newState[+key] = false));
       newState[dayId] = true;
       return newState;
     });
   };
 
+  if (!startDate || !endDate) {
+    return (
+      <div className="schedule-container">
+        <div className="topWrapperSadrzaj">
+          <h1>Raspored</h1>
+          <div className="error-message">&nbsp;</div>
+        </div>
+        <EmptyMessage svg="datum">
+          Morate uneti početni i završni datum da biste napravili raspored!
+        </EmptyMessage>
+      </div>
+    );
+  }
+
   return (
     <div className="schedule-container">
       <h1>Raspored</h1>
 
-      {!startDate || !endDate ? (
-        <EmptyMessage svg="datum">
-          Morate uneti početni i završni datum da biste napravili raspored!
-        </EmptyMessage>
+      {days.length === 0 ? (
+        <EmptyMessage svg="datum">Nema dana za prikaz.</EmptyMessage>
       ) : (
         <div className="days-list">
-          {days.length === 0 && (
-            <div className="emptyMessageWrapper">
-              <div className="emptyIcon">ℹ️</div>
-              <p className="emptyMessage">Nema dana za prikaz.</p>
-            </div>
-          )}
           {days.map((day) => (
             <div key={day.id} className="day-folder">
               <div
@@ -148,38 +165,51 @@ const Schedule = ({
 
               {expandedDays[day.id] && (
                 <>
-                  <div className="scrollable">
-                    <ul className="schedule-list">
-                      {day.schedule.length === 0 && (
-                        <li className="empty-message">
-                          Nema aktivnosti za ovaj dan
-                        </li>
-                      )}
-                      {day.schedule.map((item, idx) => (
-                        <li key={idx}>
-                          <strong>{item.time}</strong> • {item.text}
-                        </li>
-                      ))}
-                    </ul>
+                  <ul className="schedule-list">
+                    {day.schedule.length === 0 && (
+                      <li className="empty-message">
+                        Nema aktivnosti za ovaj dan
+                      </li>
+                    )}
+                    {day.schedule.map((item, idx) => (
+                      <li key={idx}>
+                        <div>
+                          <strong>{item.vreme}</strong> • {item.aktivnost}
+                        </div>
+                        <button
+                          className="edit-button"
+                          type="button"
+                          onClick={() => {
+                            setNewTime(item.vreme);
+                            setNewText(item.aktivnost);
+                            setEditMode(true);
+                            setEditDayId(day.id);
+                            setEditIndex(idx);
+                          }}
+                        >
+                          ✏️
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
 
-                    <div className="input-group">
-                      <input
-                        type="time"
-                        placeholder="Vreme"
-                        value={newTime}
-                        onChange={(e) => setNewTime(e.target.value)}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Aktivnost"
-                        value={newText}
-                        onChange={(e) => setNewText(e.target.value)}
-                      />
-                      <AddButton
-                        height="40px"
-                        onClick={() => addScheduleItem(day.id)}
-                      />
-                    </div>
+                  <div className="input-group">
+                    <input
+                      type="time"
+                      value={newTime}
+                      onChange={(e) => setNewTime(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Aktivnost"
+                      value={newText}
+                      onChange={(e) => setNewText(e.target.value)}
+                    />
+                    <AddButton
+                      height="40px"
+                      isEdit={editMode}
+                      onClick={() => addScheduleItem(day.id)}
+                    />
                   </div>
                 </>
               )}

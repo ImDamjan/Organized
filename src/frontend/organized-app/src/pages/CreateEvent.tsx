@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { FormProvider, useForm } from "react-hook-form";
 import "./CreateEvent.css";
 import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
@@ -11,22 +13,135 @@ import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
 import { handleEventPublish } from "../services/api";
-type KategorijaOption = {
-  label: string;
-  value: string;
-};
+import ErrorBoundary from "./components/ErrorBoundary";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 
-type EventFormData = {
-  naziv: string;
-  organizator: string;
-  brojPosetilaca: number | "";
-  startDate: Date | null;
-  endDate: Date | null;
-  adresa: AdresaOption | null;
-  grad: string;
-  kategorije: KategorijaOption[];
-  opis: string;
-};
+const standSchema = z
+  .object({
+    isNew: z.boolean().optional(),
+    nazivStanda: z
+      .string()
+      .min(3, "Naziv štanda mora imati bar 3 karaktera")
+      .max(100, "Naziv štanda može imati najviše 100 karaktera"),
+    dobavljac: z
+      .string()
+      .refine((val) => val.trim() === "" || val.length >= 3, {
+        message: "Dobavljač mora biti prazan ili imati bar 3 karaktera",
+      })
+      .optional(),
+    stavke: z.array(
+      z.object({
+        imeStavke: z
+          .string()
+          .min(3, "Ime stavke mora imati bar 3 karaktera")
+          .max(100, "Ime stavke može imati najviše 100 karaktera"),
+        kolicinaStavke: z
+          .string()
+          .min(1, "Količina mora biti navedena")
+          .max(100, "Količina može imati najviše 100 karaktera"),
+      }),
+    ),
+  })
+  .refine((data) => !data.isNew, {
+    message: "Štand mora biti sačuvan!",
+    path: ["isNew"],
+  });
+
+const sadrzajItemSchema = z.object({
+  tip: z.string().min(1, "Naziv sadržaja je obavezan"),
+  color: z.string(),
+  stand: z
+    .array(standSchema)
+    .nonempty({ message: "Sadržaj mora imati barem jedan štand" }),
+});
+
+export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
+  form: z.object({
+    name: z
+      .string()
+      .min(3, { error: "Naziv mora imati bar 3 karaktera" })
+      .max(100, { error: "Naziv može imati najviše 100 karaktera" }),
+
+    organizator: z
+      .string()
+      .min(3, { error: "Organizator mora imati bar 3 karaktera" })
+      .max(100, { error: "Organizator može imati najviše 100 karaktera" })
+      .optional(),
+
+    maxPosetilaca: z.preprocess((val) => {
+      if (val === "" || val === null || val === undefined) return undefined;
+      const parsed = Number(val);
+      return isNaN(parsed) ? undefined : parsed;
+    }, z.number().optional()),
+
+    datumPocetka: z.date({
+      error: (issue) =>
+        issue.input === undefined ? "Datum je obavezan" : "Nevažeći datum",
+    }),
+
+    datumZavrsetka: z.date({
+      error: (issue) =>
+        issue.input === undefined ? "Datum je obavezan" : "Nevažeći datum",
+    }),
+
+    adresa: z
+      .array(
+        z.object({
+          label: z.string(),
+          koordinateAdrese: z.object({
+            lat: z.number(),
+            lng: z.number(),
+          }),
+        }),
+      )
+      .nonempty({ message: "Adresa je obavezna" }),
+
+    grad: z.string(),
+
+    kategorije: z.array(z.any()).optional(),
+
+    opis: z
+      .string()
+      .min(10, { error: "Opis mora imati bar 10 karaktera" })
+      .max(1000, { error: "Opis može imati najviše 1000 karaktera" }),
+
+    sadrzaj: z.array(sadrzajItemSchema).refine(
+      (items) => {
+        const seen = new Set();
+        return items.every((item) => {
+          if (seen.has(item.tip)) {
+            return false;
+          }
+          seen.add(item.tip);
+          return true;
+        });
+      },
+      {
+        message: "Duplikat sadržaja nije dozvoljen.",
+      },
+    ),
+
+    karte: z
+      .array(z.any())
+      .min(1, { error: "Mora da postoji makar jedna karta!" }),
+  }),
+  images: z.object({
+    eventImage: z
+      .instanceof(Blob, { message: "Slika je obavezna" })
+      .nullable()
+      .refine((val) => val instanceof Blob, {
+        message: "Slika je obavezna",
+      }),
+    gallery: z.array(z.instanceof(File)).optional(),
+  }),
+});
+
+const defaultSadrzaj = [
+  { tip: "Hrana", color: "#FFB74D", stand: [] },
+  { tip: "Piće", color: "#4FC3F7", stand: [] },
+  { tip: "Smeštaj", color: "#81C784", stand: [] },
+];
 
 const CreateEvent = () => {
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
@@ -34,106 +149,43 @@ const CreateEvent = () => {
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [isGalleryShown, setIsGalleryShown] = useState(false);
-  const [images, setImages] = useState<File[]>([]);
-  const [raspored, setRaspored] = useState<
-    { vreme: string; aktivnost: string; datum: string }[]
-  >([]);
 
-  const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
+  const [selectedKartaId, setSelectedKartaId] = useState<string>("");
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
 
-  const [formData, setFormData] = useState<EventFormData>({
-    naziv: "",
-    organizator: "",
-    brojPosetilaca: "",
-    startDate: null,
-    endDate: null,
-    adresa: null,
-    grad: "",
-    kategorije: [],
-    opis: "",
+  const navigate = useNavigate();
+  const methods = useForm<FinalPayload>({
+    defaultValues: {
+      form: {
+        maxPosetilaca: 0,
+        drzava: "Srbija",
+        sadrzaj: defaultSadrzaj,
+        adresa: [],
+        opis: "",
+      },
+      images: {
+        gallery: [],
+      },
+    },
+    resolver: zodResolver(dogadjajSchema),
   });
 
-  const [selectedAddressPosition, setSelectedAddressPosition] = useState<{
-    lat: number;
-    lng: number;
-  } | null>(null);
-
-  const updateFormField = (field: keyof EventFormData, value: any) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
-
+  console.log(methods);
   const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
     null,
   );
 
-  const [sadrzaj, setSadrzaj] = useState<
-    Record<string, { color: string; lista: Sadrzaj[] }>
-  >({
-    Hrana: { color: "#FFB74D", lista: [] },
-    Piće: { color: "#4FC3F7", lista: [] },
-    Smeštaj: { color: "#81C784", lista: [] },
-  });
-
-  const [listaKarata, setListaKarata] = useState<Karta[]>([]);
-
+  console.log(methods.formState.errors);
   const handlePublish = async () => {
+    const formData = methods.getValues();
+
     const formDataToSend = new FormData();
+    formDataToSend.append("EventData", JSON.stringify(formData.form));
 
-    const sadrzajArray: Sadrzaj[] = Object.entries(sadrzaj).map(
-      ([tip, entry]) => ({
-        tip,
-        color: entry.color,
-        stand: entry.lista.map((s) => ({
-          dobavljac: s.dobavljac,
-          lokacija: s.marker,
-          nazivStanda: s.nazivStand,
-          stavke: s.stavke.map((stavka) => ({
-            imeStavke: stavka.naziv,
-            kolicinaStavke: stavka.kolicina,
-          })),
-        })),
-      }),
-    );
+    formDataToSend.append("image", formData.images.eventImage, "naslovna.jpg");
 
-    const kategorije = formData.kategorije.map((k) => k.value);
-
-    const adresa = formData.adresa
-      ? [
-          {
-            label: formData.adresa.label,
-            koordinateAdrese: formData.adresa.position,
-          },
-        ]
-      : [];
-
-    const finalPayload: Dogadjaj = {
-      name: formData.naziv,
-      organizator: formData.organizator,
-      maxPosetilaca: formData.brojPosetilaca || 0,
-      adresa,
-      opis: formData.opis,
-      datumPocetka: formData.startDate?.toISOString() || "",
-      datumZavrsetka: formData.endDate?.toISOString() || "",
-      grad: formData.grad,
-      drzava: "Srbija",
-      kategorije,
-      raspored,
-      karte: listaKarata,
-      sadrzaj: sadrzajArray,
-    };
-
-    formDataToSend.append("EventData", JSON.stringify(finalPayload));
-
-    if (uploadedBlob) {
-      formDataToSend.append("image", uploadedBlob, "naslovna.jpg");
-    }
-
-    images.forEach((imgObj, index) => {
-      formDataToSend.append(`image${index + 1}`, imgObj.file, imgObj.file.name);
+    formData.images.gallery.forEach((imgObj, index) => {
+      formDataToSend.append(`image${index + 1}`, imgObj, imgObj.name);
     });
 
     try {
@@ -146,6 +198,9 @@ const CreateEvent = () => {
 
       const result = await response.json();
       console.log("Uspešno kreiran događaj:", result);
+
+      // Navigate to 'myEvents' page after successful publish
+      navigate("/myEvents");
     } catch (error) {
       console.error("Greška prilikom slanja događaja:", error);
     }
@@ -162,115 +217,110 @@ const CreateEvent = () => {
   }, [uploadedBlob]);
 
   const handleKartaClick = (karta: Karta) => {
-    setSelectedKarta(karta);
+    setSelectedKartaId(karta.Id);
     setIsKartaPopupOpen(true);
   };
 
+  const {
+    formState: { errors },
+  } = methods;
+
   return (
-    <>
-      {isGalleryShown && (
-        <UploadGallery
-          images={images}
-          setImages={setImages}
-          setIsShown={setIsGalleryShown}
-        />
-      )}
+    <FormProvider {...methods}>
+      {isGalleryShown && <UploadGallery setIsShown={setIsGalleryShown} />}
       {isSadrzajOpened && (
-        <SadrzajPopup
-          sadrzaj={sadrzaj}
-          setSadrzaj={setSadrzaj}
-          setIsSadrzajOpened={setIsSadrzajOpened}
-          selectedAddressPosition={selectedAddressPosition}
-          selectedSadrzajTab={selectedSadrzajTab}
-          setSelectedSadrzajTab={setSelectedSadrzajTab}
-        />
+        <ErrorBoundary>
+          <SadrzajPopup
+            setIsSadrzajOpened={setIsSadrzajOpened}
+            selectedSadrzajTab={selectedSadrzajTab}
+            setSelectedSadrzajTab={setSelectedSadrzajTab}
+          />
+        </ErrorBoundary>
       )}
 
-      {isKartaPopupOpen && selectedKarta && (
+      {isKartaPopupOpen && selectedKartaId && (
         <KartaPopup
-          listaKarata={listaKarata}
-          karta={selectedKarta}
-          eventStart={formData.startDate!}
-          eventEnd={formData.endDate!}
-          onSave={(updated) =>
-            setListaKarata((prev) =>
-              prev.map((k) => (k.Id === updated.Id ? updated : k)),
-            )
-          }
+          selectedKartaId={selectedKartaId}
+          setSelectedKartaId={setSelectedKartaId}
           onClose={() => setIsKartaPopupOpen(false)}
         />
       )}
 
       <Navbar />
       <div className="createPageWrapper">
-        <div className="headingWrapper">
-          <h1 id="eventPageHeading">Kreiraj događaj</h1>
-          <button onClick={handlePublish}>Publish</button>
-        </div>
-        <div className="create-event-container">
-          <div className="event-form">
-            <EventForm
-              onAddressSelect={(selectedOption: AdresaOption) =>
-                setSelectedAddressPosition(selectedOption?.position)
-              }
-              formData={formData}
-              updateFormField={updateFormField}
-            />
-          </div>
-
-          <div className="uploadBoxWrapper">
-            <div className="upload-box" onClick={() => setIsUploadShown(true)}>
-              {image ? (
-                <img src={image} alt="uploaded" className="uploaded-preview" />
-              ) : (
-                <>
-                  <div className="upload-icon">
-                    <img src={AddImageIcon} alt="addImageIcon" />
-                  </div>
-                  <div>Dodaj fotografiju</div>
-                </>
-              )}
-            </div>
-            <button
-              className="gallery-button"
-              onClick={() => setIsGalleryShown(true)}
-            >
-              Dodaj galeriju
+        <form>
+          <div className="headingWrapper">
+            <h1 id="eventPageHeading">Kreiraj događaj</h1>
+            <button type="button" onClick={methods.handleSubmit(handlePublish)}>
+              Objavi
             </button>
           </div>
+          <div className="create-event-container">
+            <div className="event-form">
+              <EventForm />
+            </div>
 
-          <div className="spisak-sadrzaja">
-            <SpisakSadrzaja
-              sadrzaj={sadrzaj}
-              setSadrzaj={setSadrzaj}
-              setIsSadrzajOpened={setIsSadrzajOpened}
-              setSelectedSadrzajTab={setSelectedSadrzajTab}
-              isAdresaSet={formData.adresa != undefined}
-            />
-          </div>
+            <div className="uploadBoxWrapper">
+              <div style={{ maxWidth: "300px", width: "100%" }}>
+                <div
+                  className={`upload-box ${errors.images?.eventImage ? "upload-box-error" : ""}`}
+                  onClick={() => setIsUploadShown(true)}
+                >
+                  {image ? (
+                    <img
+                      src={image}
+                      alt="uploaded"
+                      className="uploaded-preview"
+                    />
+                  ) : (
+                    <>
+                      <div className="upload-icon">
+                        <img src={AddImageIcon} alt="addImageIcon" />
+                      </div>
+                      <div>Dodaj fotografiju</div>
+                    </>
+                  )}
+                </div>
+                <div className="error-message">
+                  {errors.images?.eventImage ? (
+                    errors.images?.eventImage.message?.toString()
+                  ) : (
+                    <>&nbsp;</>
+                  )}
+                </div>{" "}
+              </div>
+              <button
+                type="button"
+                className="gallery-button"
+                onClick={() => setIsGalleryShown(true)}
+              >
+                Dodaj galeriju
+              </button>
+            </div>
 
-          <div className="spisak-karata">
-            <SpisakKarata
-              listaKarata={listaKarata}
-              setListaKarata={setListaKarata}
-              onKartaClick={handleKartaClick}
-              isDateSet={
-                formData.startDate != undefined && formData.endDate != undefined
-              }
-              datumPocetka={formData.startDate}
-              datumZavrsetka={formData.endDate}
-            />
-          </div>
+            <div className="spisak-sadrzaja">
+              <SpisakSadrzaja
+                setIsSadrzajOpened={setIsSadrzajOpened}
+                setSelectedSadrzajTab={setSelectedSadrzajTab}
+                isAdresaSet={methods.watch("form.adresa")?.length > 0}
+              />
+            </div>
 
-          <div className="schedule">
-            <Schedule
-              startDate={formData.startDate}
-              endDate={formData.endDate}
-              raspored={raspored}
-              setRaspored={setRaspored}
-            />
+            <div className="spisak-karata">
+              <SpisakKarata
+                onKartaClick={handleKartaClick}
+                isDateSet={
+                  !!methods.watch("form.datumPocetka") &&
+                  !!methods.watch("form.datumZavrsetka")
+                }
+              />
+            </div>
+
+            <div className="schedule">
+              <Schedule />
+            </div>
           </div>
-        </div>
+        </form>
       </div>
 
       <UploadImage
@@ -278,7 +328,7 @@ const CreateEvent = () => {
         setIsUploadShown={setIsUploadShown}
         setUploadedBlob={setUploadedBlob}
       />
-    </>
+    </FormProvider>
   );
 };
 

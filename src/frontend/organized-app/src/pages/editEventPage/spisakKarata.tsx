@@ -1,4 +1,5 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useFormContext, useFieldArray } from "react-hook-form";
 import "./spisakKarata.css";
 import { DeleteSadrzajSvg } from "../../assets/images";
 import AddButton from "../components/AddButton";
@@ -7,69 +8,107 @@ import EmptyMessage from "./EmptyMessage";
 import { ObjectId } from "bson";
 
 type Props = {
-  listaKarata: Karta[];
-  setListaKarata: React.Dispatch<React.SetStateAction<Karta[]>>;
-  onKartaClick: (k: Karta) => void;
   isDateSet: boolean;
-  datumPocetka: string;
-  datumZavrsetka: string;
+  onKartaClick: (k: Karta) => void;
 };
 
-const SpisakKarata = ({
-  listaKarata,
-  setListaKarata,
-  onKartaClick,
-  isDateSet,
-  datumPocetka,
-  datumZavrsetka,
-}: Props) => {
+const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
+  const {
+    control,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useFormContext<FinalPayload>();
+  const datumPocetka = watch("form.datumPocetka");
+  const datumZavrsetka = watch("form.datumZavrsetka");
+  const listaKarata = watch("form.karte") as Karta[] | undefined;
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "form.karte",
+  });
+
   const [inputValue, setInputValue] = useState("");
   const [isAdding, setIsAdding] = useState(false);
+  const [isDuplicate, setIsDuplicate] = useState(false);
+
+  useEffect(() => {
+    if (!listaKarata || listaKarata.length === 0) return;
+  }, [datumPocetka, datumZavrsetka, listaKarata, setValue]);
 
   const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim()) {
+      setIsDuplicate(false);
+      const isDuplicate = fields.some(
+        (field) => field.naziv === inputValue.trim(),
+      );
+      if (isDuplicate) {
+        setIsDuplicate(true);
+        return;
+      }
+
       const novaKarta: Karta = {
-        Id: new ObjectId(),
+        Id: new ObjectId().toHexString(),
         naziv: inputValue.trim(),
         cena: 0,
         vaziOd: datumPocetka,
         vaziDo: datumZavrsetka,
         opis: "",
+        maxKolicina: watch("form.maxPosetilaca", 0),
       };
 
-      setListaKarata((prev) => [...prev, novaKarta]);
+      append(novaKarta);
       setInputValue("");
       setIsAdding(false);
-
       onKartaClick(novaKarta);
     }
   };
 
-  const handleDelete = (id: string) => {
-    setListaKarata((prev) => prev.filter((karta) => karta.Id !== id));
+  const handleDelete = (index: number) => {
+    remove(index);
   };
+
+  const hasError = errors?.form?.karte?.message ?? false;
 
   return (
     <div className="spisakMainWrapper">
-      <h1>Spisak karata</h1>
+      <div className="topWrapperSadrzaj">
+        <h1>Spisak karata</h1>
+        <div className="error-message">
+          {isDuplicate ? "Naziv karte mora da se razlikuje!" : <>&nbsp;</>}
+        </div>
+      </div>
       <div
-        className={`spisakWrapper ${listaKarata.length === 0 && !isAdding ? "empty" : ""}`}
+        className={`spisakWrapper ${
+          (!listaKarata || listaKarata.length === 0) && !isAdding ? "empty" : ""
+        }`}
       >
-        {isDateSet == false ? (
+        {!isDateSet ? (
           <EmptyMessage svg="datum">
             Morate uneti početni i završni datum da biste napravili spisak
             karata!
           </EmptyMessage>
-        ) : listaKarata.length === 0 && !isAdding ? (
+        ) : hasError && !isAdding ? (
+          <EmptyMessage svg="plus" hasError={true}>
+            Morate uneti makar jednu kartu!
+          </EmptyMessage>
+        ) : !isDateSet ? (
+          <EmptyMessage svg="datum">
+            Morate uneti početni i završni datum da biste napravili spisak
+            karata!
+          </EmptyMessage>
+        ) : !listaKarata || (listaKarata.length === 0 && !isAdding) ? (
           <EmptyMessage svg="plus">
             Lista karata je trenutno prazna!
           </EmptyMessage>
         ) : (
-          listaKarata.map((karta) => (
+          fields.map((karta, index) => (
             <div
               className="sadrzajElem"
               key={karta.Id}
-              onClick={() => onKartaClick(karta)}
+              onClick={() => {
+                onKartaClick(karta as Karta);
+              }}
             >
               <div className="smallerWrapper">
                 <div className="svgElem">
@@ -83,7 +122,7 @@ const SpisakKarata = ({
                   alt="deleteKarta"
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleDelete(karta.Id);
+                    handleDelete(index);
                   }}
                   className="deleteIcon"
                 />

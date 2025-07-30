@@ -1,107 +1,184 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useFieldArray, useFormContext, Controller } from "react-hook-form";
 import "./spisakSadrzaja.css";
-import { DeleteSadrzajSvg } from "../../assets/images";
 import AddButton from "../components/AddButton";
+import EmptyMessage from "./EmptyMessage";
 import {
   TipNewSvg,
   TipPiceSvg,
   TipHranaSvg,
   TipSmestajSvg,
+  DeleteSadrzajSvg,
+  PenIcon,
 } from "../../assets/images";
-import EmptyMessage from "./EmptyMessage";
 
-const determineSadrzajImage = (name: string) =>
-  name === "Smeštaj"
+const determineSadrzajImage = (tip: string) =>
+  tip === "Smeštaj"
     ? TipSmestajSvg
-    : name === "Hrana"
+    : tip === "Hrana"
       ? TipHranaSvg
-      : name === "Piće"
+      : tip === "Piće"
         ? TipPiceSvg
         : TipNewSvg;
 
 type Props = {
-  sadrzaj: Record<string, any>;
-  setSadrzaj: React.Dispatch<React.SetStateAction<Record<string, any>>>;
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
   setSelectedSadrzajTab: React.Dispatch<React.SetStateAction<string | null>>;
   isAdresaSet: boolean;
 };
 
 const SpisakSadrzaja = ({
-  sadrzaj,
-  setSadrzaj,
   setIsSadrzajOpened,
   setSelectedSadrzajTab,
   isAdresaSet,
 }: Props) => {
-  const [inputValue, setInputValue] = useState("");
+  const {
+    control,
+    formState: { errors },
+    register,
+    trigger,
+    getValues,
+  } = useFormContext<FinalPayload>();
+
+  const { fields, append, remove, replace } = useFieldArray({
+    control,
+    name: "form.sadrzaj",
+  });
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isDuplicate, setIsDuplicate] = useState(false);
+
+  const hasError = (index: number) => {
+    return Boolean(errors.form?.sadrzaj?.[index]?.stand?.message);
+  };
+
   const [isAdding, setIsAdding] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-  const listaKategorija = Object.keys(sadrzaj).map((key) => ({
-    id: key.toLowerCase(),
-    name: key,
-  }));
-
-  const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && inputValue.trim()) {
-      const newName = inputValue.trim();
-      setSadrzaj((prev) => ({
-        ...prev,
-        [newName]: { color: "#00aaff", lista: [] },
-      }));
-      setInputValue("");
+  const handleKeyDownAdd = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const inputValue = inputRef.current?.value || "";
+    if (e.key === "Enter") {
+      if (inputValue.trim()) {
+        setIsDuplicate(false);
+        const isDuplicate = fields.some(
+          (field) => field.tip === inputValue.trim(),
+        );
+        if (isDuplicate) {
+          setIsDuplicate(true);
+          return;
+        }
+        append({
+          tip: inputValue.trim(),
+          color: "#00aaff",
+          stand: [],
+        });
+        trigger("form.sadrzaj");
+        setIsAdding(false);
+      }
+    } else if (e.key === "Escape") {
       setIsAdding(false);
     }
   };
 
-  const handleDelete = (name: string) => {
-    setSadrzaj((prev) => {
-      const updated = { ...prev };
-      delete updated[name];
-      return updated;
-    });
-  };
-
   return (
     <div className="spisakMainWrapper">
-      <h1>Dodatni sadržaj</h1>
+      <div className="topWrapperSadrzaj">
+        <h1>Dodatni sadržaj</h1>
+        <div className="error-message">
+          {isDuplicate ? (
+            "Naziv sadržaja mora da se razlikuje!"
+          ) : errors.form?.sadrzaj?.[0]?.stand ? (
+            "Sadržaj mora imati barem jedan štand!"
+          ) : (
+            <>&nbsp;</>
+          )}
+        </div>
+      </div>
       <div
-        className={`spisakWrapper ${listaKategorija.length === 0 && !isAdding ? "empty" : ""}`}
+        className={`spisakWrapper ${
+          fields.length === 0 && !isAdding ? "empty" : ""
+        }`}
       >
         {!isAdresaSet ? (
           <EmptyMessage svg="lokacija">
             Morate uneti adresu da biste dodali sadržaj!
           </EmptyMessage>
-        ) : listaKategorija.length === 0 && !isAdding ? (
-          <EmptyMessage svg="plus">Sadrzaj je trenutno prazan!</EmptyMessage>
+        ) : fields.length === 0 && !isAdding ? (
+          <EmptyMessage svg="plus">Sadržaj je trenutno prazan!</EmptyMessage>
         ) : (
-          listaKategorija.map(({ id, name }) => (
+          fields.map((field, index) => (
             <div
-              key={id}
-              className="sadrzajElem"
-              onClick={() => {
-                setSelectedSadrzajTab(name);
-                setIsSadrzajOpened(true);
+              key={field.id}
+              className={`sadrzajElem ${hasError(index) ? "error-border" : ""}`}
+              onClick={(e) => {
+                if (!(e.target instanceof HTMLInputElement)) {
+                  setSelectedSadrzajTab(field.tip);
+                  setIsSadrzajOpened(true);
+                }
               }}
             >
               <div className="smallerWrapper">
                 <div className="svgElem">
-                  <img src={determineSadrzajImage(name)} alt="ikona" />
+                  <img src={determineSadrzajImage(field.tip)} alt="ikona" />
                 </div>
-                <h2>{name}</h2>
+                <Controller
+                  control={control}
+                  name={`form.sadrzaj.${index}.tip`}
+                  render={({ field: controllerField }) =>
+                    editingIndex === index ? (
+                      <input
+                        {...register(`form.sadrzaj.${index}.tip`)}
+                        className="sadrzajInput"
+                        autoFocus
+                        onBlur={() => setEditingIndex(null)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === "Escape") {
+                            e.preventDefault();
+                            const updatedField = {
+                              ...field,
+                              tip: getValues(`form.sadrzaj.${index}.tip`),
+                            };
+                            replace(
+                              fields.map((f, idx) =>
+                                idx === index ? updatedField : f,
+                              ),
+                            );
+
+                            setEditingIndex(null);
+                          }
+                        }}
+                      />
+                    ) : (
+                      <h2 className="sadrzajText">
+                        {controllerField.value || "Bez naziva"}
+                      </h2>
+                    )
+                  }
+                />
               </div>
-              <img
-                src={DeleteSadrzajSvg}
-                alt="deleteElem"
-                className="deleteIcon"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDelete(name);
-                }}
-              />
+              <div className="optionsWrapper">
+                <img
+                  src={PenIcon}
+                  alt="editElem"
+                  className="editIcon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEditingIndex(index);
+                  }}
+                />
+                <img
+                  src={DeleteSadrzajSvg}
+                  alt="deleteElem"
+                  className="deleteIcon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    remove(index);
+                  }}
+                />
+              </div>
             </div>
           ))
         )}
+
         {isAdding && (
           <div className="sadrzajElem">
             <div className="smallerWrapper">
@@ -109,11 +186,10 @@ const SpisakSadrzaja = ({
                 <img src={TipNewSvg} alt="ikona" />
               </div>
               <input
+                ref={inputRef}
                 type="text"
                 placeholder="Unesi naziv..."
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleEnter}
+                onKeyDown={handleKeyDownAdd}
                 className="sadrzajInput"
                 autoFocus
               />
@@ -124,7 +200,7 @@ const SpisakSadrzaja = ({
               className="deleteIcon"
               onClick={() => {
                 setIsAdding(false);
-                setInputValue("");
+                setIsDuplicate(false);
               }}
             />
           </div>
@@ -134,7 +210,6 @@ const SpisakSadrzaja = ({
         <AddButton
           onClick={() => {
             setIsAdding(true);
-            setInputValue("");
           }}
         />
       )}
