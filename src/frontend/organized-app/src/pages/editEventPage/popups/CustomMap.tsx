@@ -74,8 +74,12 @@ const svgMap: Record<string, string> = {
 const CustomMap = ({
   markers,
   editableIds,
-  selectedAddressPosition,
-}: CustomMapProps) => {
+}: Omit<CustomMapProps, "selectedAddressPosition">) => {
+  const { watch } = useFormContext<FinalPayload>();
+  const selectedAddressPosition = watch("form.adresa")[0].koordinateAdrese ?? {
+    lat: 51.505,
+    lng: -0.09,
+  };
   const [isTiles, setIsTiles] = useState(true);
   const { getValues, setValue } = useFormContext<FinalPayload>();
 
@@ -91,7 +95,6 @@ const CustomMap = ({
       imgFilter = "none";
     }
 
-    // Border only if editable
     const borderColor = isEditable ? color : null;
 
     return createDivIcon(svgUrl, borderColor, imgFilter);

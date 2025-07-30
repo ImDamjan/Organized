@@ -17,10 +17,14 @@ type Props = {
   listaKarata: Karta[];
   selectedKartaId: string;
   onClose: () => void;
-  onSelectKarta: (id: string) => void;
+  setSelectedKartaId: React.Dispatch<React.SetStateAction<string>>;
 };
 
-const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
+const KartaPopup = ({
+  selectedKartaId,
+  onClose,
+  setSelectedKartaId,
+}: Props) => {
   const { control, watch } = useFormContext<FinalPayload>();
   const ref = useRef<HTMLDivElement>(null);
   const listaKarata = watch("form.karte", []);
@@ -31,10 +35,16 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
   if (kartaIndex === -1) return null;
 
   const [editMode, setEditMode] = useState(false);
+  const [isDuplicate, setIsDuplicate] = useState(false);
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        if (isDuplicate) {
+          return;
+        }
+        onClose();
+      }
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
@@ -58,7 +68,10 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                   selectedKartaId === k.Id ? "selected" : ""
                 }`}
                 onClick={() => {
-                  onSelectKarta(k.Id);
+                  if (isDuplicate) {
+                    return;
+                  }
+                  setSelectedKartaId(k.Id);
                   setEditMode(false);
                 }}
               >
@@ -79,7 +92,24 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
                         control={control}
                         name={`form.karte.${kartaIndex}.naziv`}
                         defaultValue={listaKarata[kartaIndex].naziv || ""}
-                        render={({ field }) => <input {...field} />}
+                        render={({ field }) => (
+                          <>
+                            <input
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e);
+                                setIsDuplicate(false);
+                              }}
+                            />
+                            <div className="error-message">
+                              {isDuplicate ? (
+                                "Naziv karte mora biti jedinstven!"
+                              ) : (
+                                <>&nbsp;</>
+                              )}
+                            </div>
+                          </>
+                        )}
                       />
                     </label>
                   </div>
@@ -205,7 +235,18 @@ const KartaPopup = ({ selectedKartaId, onClose, onSelectKarta }: Props) => {
 
                 <button
                   className="karta-save-button"
-                  onClick={() => setEditMode(false)}
+                  onClick={() => {
+                    const isDuplicate = listaKarata.some(
+                      (k) =>
+                        k.naziv === listaKarata[kartaIndex].naziv &&
+                        k.Id !== selectedKartaId,
+                    );
+                    if (isDuplicate) {
+                      setIsDuplicate(true);
+                      return;
+                    }
+                    setEditMode(false);
+                  }}
                 >
                   Sačuvaj
                 </button>

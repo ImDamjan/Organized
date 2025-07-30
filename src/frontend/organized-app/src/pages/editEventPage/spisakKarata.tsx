@@ -30,6 +30,7 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
 
   const [inputValue, setInputValue] = useState("");
   const [isAdding, setIsAdding] = useState(false);
+  const [isDuplicate, setIsDuplicate] = useState(false);
 
   useEffect(() => {
     if (!listaKarata || listaKarata.length === 0) return;
@@ -37,6 +38,15 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
 
   const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim()) {
+      setIsDuplicate(false);
+      const isDuplicate = fields.some(
+        (field) => field.naziv === inputValue.trim(),
+      );
+      if (isDuplicate) {
+        setIsDuplicate(true);
+        return;
+      }
+
       const novaKarta: Karta = {
         Id: new ObjectId().toHexString(),
         naziv: inputValue.trim(),
@@ -64,7 +74,9 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
     <div className="spisakMainWrapper">
       <div className="topWrapperSadrzaj">
         <h1>Spisak karata</h1>
-        <div className="error-message">&nbsp;</div>
+        <div className="error-message">
+          {isDuplicate ? "Naziv karte mora da se razlikuje!" : <>&nbsp;</>}
+        </div>
       </div>
       <div
         className={`spisakWrapper ${

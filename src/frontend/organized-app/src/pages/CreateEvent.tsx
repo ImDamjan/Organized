@@ -148,7 +148,7 @@ const CreateEvent = () => {
   const [image, setImage] = useState<string | null>(null);
   const [isGalleryShown, setIsGalleryShown] = useState(false);
 
-  const [selectedKarta, setSelectedKarta] = useState<Karta | null>(null);
+  const [selectedKartaId, setSelectedKartaId] = useState<string>("");
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
 
   const navigate = useNavigate();
@@ -168,6 +168,7 @@ const CreateEvent = () => {
     resolver: zodResolver(dogadjajSchema),
   });
 
+  console.log(methods);
   const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
     null,
   );
@@ -214,7 +215,7 @@ const CreateEvent = () => {
   }, [uploadedBlob]);
 
   const handleKartaClick = (karta: Karta) => {
-    setSelectedKarta(karta);
+    setSelectedKartaId(karta.Id);
     setIsKartaPopupOpen(true);
   };
 
@@ -235,14 +236,10 @@ const CreateEvent = () => {
         </ErrorBoundary>
       )}
 
-      {isKartaPopupOpen && selectedKarta && (
+      {isKartaPopupOpen && selectedKartaId && (
         <KartaPopup
-          selectedKartaId={selectedKarta.Id}
-          onSave={(updated) =>
-            setListaKarata((prev) =>
-              prev.map((k) => (k.Id === updated.Id ? updated : k)),
-            )
-          }
+          selectedKartaId={selectedKartaId}
+          setSelectedKartaId={setSelectedKartaId}
           onClose={() => setIsKartaPopupOpen(false)}
         />
       )}
@@ -253,7 +250,7 @@ const CreateEvent = () => {
           <div className="headingWrapper">
             <h1 id="eventPageHeading">Kreiraj događaj</h1>
             <button type="button" onClick={methods.handleSubmit(handlePublish)}>
-              Publish
+              Objavi
             </button>
           </div>
           <div className="create-event-container">
@@ -303,7 +300,7 @@ const CreateEvent = () => {
               <SpisakSadrzaja
                 setIsSadrzajOpened={setIsSadrzajOpened}
                 setSelectedSadrzajTab={setSelectedSadrzajTab}
-                isAdresaSet={!!methods.watch("form.adresa")}
+                isAdresaSet={methods.watch("form.adresa")?.length > 0}
               />
             </div>
 

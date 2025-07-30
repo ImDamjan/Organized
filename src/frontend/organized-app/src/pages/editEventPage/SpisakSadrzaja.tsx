@@ -37,6 +37,7 @@ const SpisakSadrzaja = ({
     formState: { errors },
     register,
     trigger,
+    getValues,
   } = useFormContext<FinalPayload>();
 
   const { fields, append, remove, replace } = useFieldArray({

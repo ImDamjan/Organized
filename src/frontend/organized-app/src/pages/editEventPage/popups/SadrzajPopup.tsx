@@ -36,6 +36,10 @@ const SadrzajPopup = ({
   const colorPickerRefs = useRef<HTMLDivElement[]>([]);
   const [lastAddedStandId, setLastAddedStandId] = useState<string | null>(null);
   const [openColorPicker, setOpenColorPicker] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [newStavkaNaziv, setNewStavkaNaziv] = useState<string>("");
+  const [newStavkaKolicina, setNewStavkaKolicina] = useState<string>("");
   const {
     watch,
     setValue,
@@ -46,7 +50,6 @@ const SadrzajPopup = ({
   const sadrzaj = watch("form.sadrzaj");
   const adresa = watch("form.adresa");
 
-  console.log(errors?.form?.sadrzaj[1]);
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -221,7 +224,7 @@ const SadrzajPopup = ({
       dobavljac: "",
       stavke: [],
       isNew: true,
-      lokacija: adresa.koordinateAdrese ?? { lat: 51.505, lng: -0.09 },
+      lokacija: adresa[0].koordinateAdrese ?? { lat: 51.505, lng: -0.09 },
     };
 
     updated[catIndex].stand.push(newStand);
@@ -249,31 +252,21 @@ const SadrzajPopup = ({
         ) {
           const unsavedStand = sadrzaj
             .flatMap((entry: any) => entry.stand)
-            .find((stand: any) => stand.isNew && !stand.nazivStanda.trim());
+            .find((stand: any) => stand.isNew || stand.edited);
 
           if (unsavedStand) {
-            if (
-              sadrzaj
-                .flatMap((entry: any) => entry.stand)
-                .some((stand: any) => stand.isNew && !stand.nazivStanda.trim())
-            ) {
-              trigger("form.sadrzaj");
-              return;
-            }
+            trigger("form.sadrzaj");
+            return;
           }
 
-          document.addEventListener(
-            "mouseup",
-            (ev) => {
-              if (
-                ev.target instanceof HTMLElement &&
-                ev.target.classList.contains("popup-overlay")
-              ) {
-                setIsSadrzajOpened(false);
-              }
-            },
-            { once: true },
-          );
+          document.addEventListener("mouseup", (ev) => {
+            if (
+              ev.target instanceof HTMLElement &&
+              ev.target.classList.contains("popup-overlay")
+            ) {
+              setIsSadrzajOpened(false);
+            }
+          });
         }
       }}
     >
@@ -285,13 +278,9 @@ const SadrzajPopup = ({
           onClick={() => {
             const unsavedStand = sadrzaj
               .flatMap((entry: any) => entry.stand)
-              .find(
-                (stand: any) =>
-                  stand.isNew || !stand.nazivStanda.trim() || stand.edited,
-              );
+              .find((stand: any) => stand.isNew || stand.edited);
 
             if (unsavedStand) {
-              alert("Please save all changes before closing the popup!");
               trigger("form.sadrzaj");
               return;
             }
@@ -318,21 +307,9 @@ const SadrzajPopup = ({
                   onClick={() => {
                     const unsavedStand = sadrzaj
                       .flatMap((entry: any) => entry.stand)
-                      .find(
-                        (stand: any) =>
-                          stand.isNew && !stand.nazivStanda.trim(),
-                      );
-
-                    if (unsavedStand) {
-                      trigger("form.sadrzaj");
-                      return;
-                    }
-
-                    const unsavedEditedStand = sadrzaj
-                      .flatMap((entry: any) => entry.stand)
                       .find((stand: any) => stand.isNew || stand.edited);
 
-                    if (unsavedEditedStand) {
+                    if (unsavedStand) {
                       trigger("form.sadrzaj");
                       return;
                     }
@@ -460,56 +437,121 @@ const SadrzajPopup = ({
                       </>
                     )
                   )}
-                  {stand.isNew ? (
-                    <div className="row">
-                      <div>
-                        <label>Stavka</label>
-                        <input
-                          type="text"
-                          value={stand.newStavkaNaziv || ""}
-                          onChange={(e) =>
-                            updateStavkaInput(
-                              selectedSadrzajTab!,
-                              i,
-                              "newStavkaNaziv",
-                              e.target.value,
-                            )
-                          }
-                        />
+                  <div className="stavke">
+                    {stand.isNew ? (
+                      <div className="row">
+                        <div>
+                          <label>Stavka</label>
+                          <input
+                            type="text"
+                            value={
+                              editMode
+                                ? newStavkaNaziv
+                                : stand.newStavkaNaziv || ""
+                            }
+                            onChange={(e) =>
+                              editMode
+                                ? setNewStavkaNaziv(e.target.value)
+                                : updateStavkaInput(
+                                    selectedSadrzajTab!,
+                                    i,
+                                    "newStavkaNaziv",
+                                    e.target.value,
+                                  )
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label>Količina</label>
+                          <input
+                            type="text"
+                            value={
+                              editMode
+                                ? newStavkaKolicina
+                                : stand.newStavkaKolicina || ""
+                            }
+                            onChange={(e) =>
+                              editMode
+                                ? setNewStavkaKolicina(e.target.value)
+                                : updateStavkaInput(
+                                    selectedSadrzajTab!,
+                                    i,
+                                    "newStavkaKolicina",
+                                    e.target.value,
+                                  )
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label style={{ color: "white" }}>.</label>
+                          <AddButton
+                            height="37px"
+                            isEdit={editMode}
+                            onClick={() => {
+                              if (editMode) {
+                                const updatedStavke = [...stand.stavke];
+                                updatedStavke[editIndex!] = {
+                                  imeStavke: newStavkaNaziv,
+                                  kolicinaStavke: newStavkaKolicina,
+                                };
+                                updateField(
+                                  selectedSadrzajTab!,
+                                  i,
+                                  "stavke",
+                                  updatedStavke,
+                                );
+                                setEditMode(false);
+                                setEditIndex(null);
+                                setNewStavkaNaziv("");
+                                setNewStavkaKolicina("");
+                              } else {
+                                addStavka(selectedSadrzajTab!, i);
+                              }
+                            }}
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label>Količina</label>
-                        <input
-                          type="text"
-                          value={stand.newStavkaKolicina || ""}
-                          onChange={(e) =>
-                            updateStavkaInput(
-                              selectedSadrzajTab!,
-                              i,
-                              "newStavkaKolicina",
-                              e.target.value,
-                            )
-                          }
-                        />
-                      </div>
-                      <div>
-                        <label style={{ color: "white" }}>.</label>
-                        <AddButton
-                          height="37px"
-                          onClick={() => addStavka(selectedSadrzajTab!, i)}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    stand.stavke.length != 0 && <label>Stavke</label>
-                  )}
-                  <ul className="item-list">
-                    {stand.stavke.map((s: any, idx: number) => (
-                      <li key={idx}>
-                        {s.imeStavke} - {s.kolicinaStavke}
-                      </li>
-                    ))}
-                  </ul>
+                    ) : (
+                      stand.stavke.length != 0 && <label>Stavke</label>
+                    )}
+                    <ul className="item-list">
+                      {stand.stavke.map((s: any, idx: number) => (
+                        <li key={idx}>
+                          <>
+                            <div>
+                              {s.imeStavke} - {s.kolicinaStavke}
+                            </div>
+                            <div>
+                              <button
+                                onClick={() => {
+                                  setEditMode(true);
+                                  setEditIndex(idx);
+                                  setNewStavkaNaziv(s.imeStavke);
+                                  setNewStavkaKolicina(s.kolicinaStavke);
+                                }}
+                              >
+                                ✏️
+                              </button>
+                              <button
+                                onClick={() => {
+                                  const updatedStavke = [...stand.stavke];
+                                  updatedStavke.splice(idx, 1);
+                                  updateField(
+                                    selectedSadrzajTab!,
+                                    i,
+                                    "stavke",
+                                    updatedStavke,
+                                  );
+                                }}
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          </>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
 
                   <div className="error-message">
                     {errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.isNew
