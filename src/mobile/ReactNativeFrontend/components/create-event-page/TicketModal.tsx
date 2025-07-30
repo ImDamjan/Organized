@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -11,22 +11,32 @@ import {
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
+interface TicketType {
+  naziv: string;
+  cena: number;
+  opis: string;
+  vaziOd: Date;
+  vaziDo: Date;
+  maxKolicina: number;
+}
+
 interface TicketModalProps {
   visible: boolean;
   onClose: () => void;
-  onSave: (ticket: {
-    naziv: string;
-    cena: number;
-    opis: string;
-    vaziOd: Date;
-    vaziDo: Date;
-    maxKolicina: number;
-  }) => void;
+  onSave: (ticket: TicketType) => void;
   eventStart: Date;
   eventEnd: Date;
+  initialTicket?: TicketType | null;
 }
 
-const TicketModal = ({ visible, onClose, onSave, eventStart, eventEnd }: TicketModalProps) => {
+const TicketModal = ({ 
+  visible, 
+  onClose, 
+  onSave, 
+  eventStart, 
+  eventEnd,
+  initialTicket = null 
+}: TicketModalProps) => {
   const [naziv, setNaziv] = useState("");
   const [cena, setCena] = useState("");
   const [opis, setOpis] = useState("");
@@ -36,6 +46,28 @@ const TicketModal = ({ visible, onClose, onSave, eventStart, eventEnd }: TicketM
   const [isSaving, setIsSaving] = useState(false);
   const [showVaziOdPicker, setShowVaziOdPicker] = useState(false);
   const [showVaziDoPicker, setShowVaziDoPicker] = useState(false);
+
+  useEffect(() => {
+    if (initialTicket) {
+      setNaziv(initialTicket.naziv);
+      setCena(initialTicket.cena.toString());
+      setOpis(initialTicket.opis);
+      setVaziOd(new Date(initialTicket.vaziOd));
+      setVaziDo(new Date(initialTicket.vaziDo));
+      setMaxKolicina(initialTicket.maxKolicina.toString());
+    } else {
+      resetForm();
+    }
+  }, [initialTicket, visible]);
+
+  const resetForm = () => {
+    setNaziv("");
+    setCena("");
+    setOpis("");
+    setVaziOd(eventStart);
+    setVaziDo(eventEnd);
+    setMaxKolicina("");
+  };
 
   const formatDateForDisplay = (date: Date) => {
     const day = date.getDate().toString().padStart(2, '0');
@@ -48,7 +80,6 @@ const TicketModal = ({ visible, onClose, onSave, eventStart, eventEnd }: TicketM
     if (isSaving) return;
     setIsSaving(true);
 
-    // Provera obaveznih polja
     if (!naziv || !cena || !opis || !maxKolicina) {
       Alert.alert("Greška", "Molimo popunite sva obavezna polja");
       setIsSaving(false);
@@ -65,18 +96,15 @@ const TicketModal = ({ visible, onClose, onSave, eventStart, eventEnd }: TicketM
       naziv,
       cena: parseFloat(cena),
       opis,
-      vaziOd: vaziOd,
-      vaziDo: vaziDo,
+      vaziOd,
+      vaziDo,
       maxKolicina: parseInt(maxKolicina),
     });
 
-    // Resetovanje forme nakon čuvanja
-    setNaziv("");
-    setCena("");
-    setOpis("");
-    setVaziOd(new Date());
-    setVaziDo(new Date());
-    setMaxKolicina("");
+    if (!initialTicket) {
+      resetForm();
+    }
+    
     setIsSaving(false);
     onClose();
   };
@@ -109,7 +137,9 @@ const TicketModal = ({ visible, onClose, onSave, eventStart, eventEnd }: TicketM
     >
       <View style={styles.modalBackground}>
         <View style={styles.modalContent}>
-          <Text style={styles.title}>Kreiranje karte</Text>
+          <Text style={styles.title}>
+            {initialTicket ? "Izmena karte" : "Kreiranje karte"}
+          </Text>
 
           <Text style={styles.label}>Naziv*</Text>
           <TextInput
@@ -172,7 +202,7 @@ const TicketModal = ({ visible, onClose, onSave, eventStart, eventEnd }: TicketM
                   mode="date"
                   display="default"
                   onChange={onVaziDoChange}
-                  minimumDate={vaziOd} // Osigurava da datum završetka ne može biti pre datuma početka
+                  minimumDate={vaziOd}
                   maximumDate={eventEnd}
                 />
               )}
