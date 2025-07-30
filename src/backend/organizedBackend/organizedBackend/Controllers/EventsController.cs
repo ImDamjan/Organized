@@ -287,23 +287,21 @@ public class EventsController : ControllerBase
         if (string.IsNullOrEmpty(email))
             return Unauthorized();
 
-        // Use GetAllUsersAsync to find the user by email
         var users = await _userService.GetAllUsersAsync();
         var user = users.FirstOrDefault(u => u.Email == email);
         if (user == null)
             return Unauthorized();
 
-        // Organizer: return events they created
-        if (!user.IsPosetilac)
-        {
-            var organizerEvents = await _eventService.GetEventsByOwnerIdAsync(user.Id!);
-            return Ok(organizerEvents);
-        }
+        var organized = await _eventService.GetEventsByOwnerIdAsync(user.Id!);
+        var registered = await _eventService.GetEventsForUserByEmailAsync(email);
 
-        // Visitor: return events they registered for
-        var registeredEvents = await _eventService.GetEventsForUserByEmailAsync(email);
-        return Ok(registeredEvents);
+        return Ok(new
+        {
+            organized,
+            registered
+        });
     }
+
 
     [HttpGet("cities")]
     public IActionResult GetAllCities()

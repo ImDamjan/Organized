@@ -24,10 +24,15 @@ namespace organizedBackend.Services
             if (alreadyExists)
                 throw new Exception("Već ste prijavljeni za ovaj događaj.");
 
-            var ticketType = await _ticketTypes.Find(t => t.Id == ticketTypeId && t.EventId == eventId).FirstOrDefaultAsync();
+            // First check if ticket type exists
+            var ticketType = await _ticketTypes.Find(t => t.Id == ticketTypeId).FirstOrDefaultAsync();
 
             if (ticketType == null)
                 throw new Exception("Tip karte ne postoji.");
+
+            // Then verify it belongs to the correct event
+            if (ticketType.EventId != eventId)
+                throw new Exception("Tip karte ne pripada ovom događaju.");
 
             if (ticketType.TrenutnoRezervisano >= ticketType.MaxKolicina)
                 throw new Exception("Nema više dostupnih karata ovog tipa.");

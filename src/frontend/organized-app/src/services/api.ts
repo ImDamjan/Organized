@@ -113,9 +113,19 @@ export async function handleEventPublish(payload: FormData | object) {
 
 export async function getMyEvents() {
   const response = await fetchAPI("events/my-events", "GET");
+
+  if (!response.ok) {
+    throw new Error("Neuspešno učitavanje događaja");
+  }
+
   const data = await response.json();
-  return Array.isArray(data) ? data : [];
+
+  return {
+    organized: data.organized || [],
+    registered: data.registered || [],
+  };
 }
+
 
 export async function getCitiesFilter() {
   return fetchAPI("events/cities", "GET");
