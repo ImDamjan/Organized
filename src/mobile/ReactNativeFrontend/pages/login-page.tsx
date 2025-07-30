@@ -38,34 +38,35 @@ function LoginPage() {
       lozinka: form.lozinka,
     };
 
-    
-
     const response = await fetch(`${API_URL}/users/login`, {
       method: "POST",
-      mode: 'cors',
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(loginDto),
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      alert("Greška pri prijavi: " + errorText);
+      const errorData = await response.json();
+      alert("Greška pri prijavi: " + (errorData.message || "Nepoznata greška"));
       return;
     }
 
     const data = await response.json();
-await AsyncStorage.setItem("token", data.token);
     
+   
+    await AsyncStorage.setItem("token", data.token);
+    
+    
+    await AsyncStorage.setItem("isPosetilac", data.isPosetilac.toString());
 
+    
     navigation.reset({
-  index: 0,
-  routes: [{ name: "Events" }],
-});
+      index: 0,
+      routes: [{ name: "Events" }],
+    });
   } catch (error: any) {
     alert("Došlo je do greške: " + error.message);
   }
 };
-
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>
       <SafeAreaProvider>
