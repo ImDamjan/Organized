@@ -73,22 +73,39 @@ type EventData = {
 
 const EventContentPage: React.FC<Props> = ({ route }) => {
   const { eventId } = route.params;
-  console.log('Primljen eventId:', eventId);
   const [event, setEvent] = useState<EventData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchEventData = async () => {
       try {
         const response = await axios.get(`${API_URL}/Events/${eventId}`);
-        console.log('Response data:', response.data);
         setEvent(response.data);
+        
+        // Uzmi karte za event nakon što dobijemo event podatke
+        fetchTickets(response.data.id);
       } catch (err) {
         setError('Failed to fetch event data');
         console.error(err);
       } finally {
         setLoading(false);
+      }
+    };
+
+    const fetchTickets = async (eventId: string) => {
+      setTicketsLoading(true);
+      try {
+        const response = await axios.get(`${API_URL}/TicketTypes?eventId=${eventId}`);
+        setTickets(response.data);
+      } catch (err) {
+        setTicketsError('Failed to fetch tickets');
+        console.error(err);
+      } finally {
+        setTicketsLoading(false);
       }
     };
 
@@ -157,13 +174,13 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
             date: item.datum
           })) || []} 
         />
-
-        
-<EventContent sadrzaji={event.sadrzaj || []} />
-
-
-
-        <ParticipateButton eventId={event.id} />
+        <EventContent sadrzaji={event.sadrzaj || []} />
+        <ParticipateButton 
+          eventId={event.id} 
+          tickets={tickets}
+          loading={ticketsLoading}
+          error={ticketsError}
+        />
       </ScrollView>
     </SafeAreaView>
   );

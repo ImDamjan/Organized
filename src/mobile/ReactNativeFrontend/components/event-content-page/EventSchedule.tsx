@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
+import { Picker } from "@react-native-picker/picker";
 
 interface ScheduleItem {
   date: string;
@@ -14,6 +15,7 @@ interface EventScheduleProps {
 const EventSchedule: React.FC<EventScheduleProps> = ({ schedule }) => {
   const srpskiDani = ['Nedelja', 'Ponedeljak', 'Utorak', 'Sreda', 'Četvrtak', 'Petak', 'Subota'];
   const srpskiMeseci = ['januar', 'februar', 'mart', 'april', 'maj', 'jun', 'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar'];
+  const [selectedDateIndex, setSelectedDateIndex] = useState(0);
 
   const formatTime = (timeString: string) => {
     if (!timeString) return "";
@@ -100,21 +102,35 @@ const EventSchedule: React.FC<EventScheduleProps> = ({ schedule }) => {
     <View style={styles.container}>
       <Text style={styles.sectionTitle}>Raspored događaja</Text>
       
-      {sortedDates.map((date) => (
-        <View key={date} style={styles.dateSection}>
-          <Text style={styles.dateTitle}>{formatDate(date)}</Text>
-          
-          {grouped[date].map((item, index) => (
-            <View key={`${date}-${index}`} style={styles.activityRow}>
-              <Text style={styles.time}>{formatTime(item.time)}</Text>
-              <View style={styles.separatorContainer}>
-                <View style={styles.separatorDot} />
-              </View>
-              <Text style={styles.activity}>{item.activity}</Text>
-            </View>
+      <View style={styles.pickerContainer}>
+        <Picker
+          selectedValue={selectedDateIndex}
+          onValueChange={(itemValue) => setSelectedDateIndex(itemValue)}
+          style={styles.picker}
+          dropdownIconColor="white"
+        >
+          {sortedDates.map((date, index) => (
+            <Picker.Item 
+              key={date} 
+              label={formatDate(date)} 
+              value={index}
+              style={{fontFamily:"Rubik", fontSize:15}} 
+            />
           ))}
-        </View>
-      ))}
+        </Picker>
+      </View>
+
+      <View style={styles.dateSection}>
+        {grouped[sortedDates[selectedDateIndex]]?.map((item, index) => (
+          <View key={`${sortedDates[selectedDateIndex]}-${index}`} style={styles.activityRow}>
+            <Text style={styles.time}>{formatTime(item.time)}</Text>
+            <View style={styles.separatorContainer}>
+              <View style={styles.separatorDot} />
+            </View>
+            <Text style={styles.activity}>{item.activity}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 };
@@ -139,18 +155,25 @@ const styles = StyleSheet.create({
     color: "#666",
     marginTop: 10
   },
+  pickerContainer: {
+    borderWidth: 1,
+    borderColor: '#B8651B',
+    borderRadius: 5,
+    marginBottom: 20,
+    backgroundColor: '#B8651B',
+    overflow: 'hidden',
+  },
+  picker: {
+    height: 50,
+    width: '100%',
+    color: 'white',
+  },
   dateSection: {
     marginBottom: 20,
   },
-  dateTitle: {
-    fontSize: 16,
-    fontFamily: "Rubik-Medium",
-    color: "#B8651B",
-    marginBottom: 10,
-  },
   activityRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'center', // Promenjeno iz 'center' u 'flex-start'
     marginBottom: 12,
     paddingLeft: 8,
   },
@@ -160,16 +183,20 @@ const styles = StyleSheet.create({
     color: "#333333",
     fontSize: 14,
     textAlign: 'right',
+    lineHeight: 20,
   },
   separatorContainer: {
     width: 20,
     alignItems: 'center',
+    justifyContent: 'center', 
+    height: 20,
   },
   separatorDot: {
     width: 4,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#333333',
+    marginLeft: 6
   },
   activity: {
     flex: 1,
@@ -177,6 +204,7 @@ const styles = StyleSheet.create({
     color: "#333333",
     fontSize: 14,
     paddingLeft: 8,
+    lineHeight: 20,
   },
 });
 
