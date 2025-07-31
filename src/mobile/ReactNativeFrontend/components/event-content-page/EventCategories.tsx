@@ -8,7 +8,6 @@ interface EventCategoriesProps {
 const EventCategories: React.FC<EventCategoriesProps> = ({ categories }) => {
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Sadržaj</Text>
       <View style={styles.categoriesContainer}>
         {categories.map((category, index) => (
           <View key={index} style={styles.category}>
@@ -22,15 +21,8 @@ const EventCategories: React.FC<EventCategoriesProps> = ({ categories }) => {
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 16,
-    marginLeft: 6,
-    marginBottom: 30,
-  },
-  label: {
-    fontSize: 20,
-    fontFamily: "Rubik-Medium",
-    color: "#333333",
-    marginBottom: 14,
+    marginTop: 5,
+    marginBottom: 10,
   },
   categoriesContainer: {
     flexDirection: "row",
@@ -38,20 +30,19 @@ const styles = StyleSheet.create({
   },
   category: {
     
-    flexGrow: 1,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 15,
     borderWidth: 1,
-    borderColor: '#333333',
-    borderRadius: 5,
+    borderColor: '#B8651B',
+    borderRadius: 10,
     marginRight: 8,
     marginBottom: 8,
   },
   categoryText: {
     textAlign: 'center',
     fontFamily: "Rubik",
-    color: "#333333",
-    fontSize: 16,
+    color: "#B8651B",
+    fontSize: 12,
   },
 });
 

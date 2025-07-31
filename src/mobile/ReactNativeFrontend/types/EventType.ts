@@ -40,8 +40,8 @@ export type Event = {
   maxPosetilaca: number;
   adresa: EventAddress[];
   opis: string;
-  datumPocetka: string;  // ISO date string
-  datumZavrsetka: string; // ISO date string
+  datumPocetka: string;  
+  datumZavrsetka: string; 
   grad: string;
   drzava: string;
   kategorije: string[];

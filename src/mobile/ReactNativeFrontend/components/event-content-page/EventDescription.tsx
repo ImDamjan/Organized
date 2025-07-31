@@ -17,14 +17,14 @@ const EventDescription = ({ description }: EventDescriptionProps) => {
 const styles = StyleSheet.create({
   container: {
     marginTop: 16,
-    paddingHorizontal: 2
+    paddingHorizontal: 4
   },
   text: {
     fontSize: 14,
     color: "#444",
     lineHeight: 22,
     marginBottom: 12,
-    fontFamily: "Rubik-Regular",
+    fontFamily: "Rubik",
   },
   seeYou: {
     fontSize: 14,
