@@ -114,9 +114,12 @@ const MyEvents = () => {
                         {event.isActive ? "Aktivan" : "Istekao"}
                       </span>
                     </td>
-                    <td className="attendees-count-myevents">
-                      {event.registeredCount} prijavljenih
-                    </td>
+                    {/* Prikaži broj prijavljenih samo za organizovane događaje */}
+                    {selectedView === "organized" && (
+                      <td className="attendees-count-myevents">
+                        {event.registeredCount} prijavljenih
+                      </td>
+                    )}
                     <td>
                       {selectedView === "organized" && (
                         <Link to={`/createEvent`} className="view-btn-myevents">
