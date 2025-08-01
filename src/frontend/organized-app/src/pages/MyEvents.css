@@ -252,3 +252,134 @@
     max-width: 100%;
   }
 }
+
+.toggle-section-myevents {
+  margin-bottom: 30px;
+  display: flex;
+  justify-content: flex-start; /* Pomeri levo umesto center */
+}
+
+.toggle-container-myevents {
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 30px;
+  box-shadow: 0 4px 15px rgba(183, 103, 27, 0.2);
+  overflow: hidden;
+  position: relative;
+  transition: all 0.3s ease;
+  border: 2px solid #f0f0f0;
+}
+
+/* Pozadinski slider koji se pomera - tačno polovina */
+.toggle-container-myevents::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%; /* Tačno polovina */
+  height: 100%;
+  background: linear-gradient(135deg, #b7671b, #d4891f);
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1;
+  border-radius: 28px; /* Prati oblik kontejnera */
+}
+
+/* Kada je "registered" selektovan, pomeri pozadinu desno */
+.toggle-container-myevents.registered::before {
+  transform: translateX(100%); /* Pomera se tačno za jednu širinu */
+  width: 50%;
+}
+
+.toggle-label {
+  flex: 1;
+  padding: 18px 30px;
+  text-align: center;
+  font-weight: 600; /* Fiksiran font-weight */
+  font-size: 1rem; /* Fiksiran font-size */
+  cursor: pointer;
+  transition: color 0.4s ease; /* Samo color tranzicija */
+  position: relative;
+  z-index: 2;
+  user-select: none;
+  border-radius: 25px;
+  /* Uklonjen transform i scale */
+}
+
+/* Neaktivni label */
+.toggle-label:not(.active) {
+  color: #b7671b;
+  /* Uklonjen transform: scale(0.95) */
+}
+
+/* Aktivni label */
+.toggle-label.active {
+  color: white;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  /* Uklonjen transform: scale(1.02) i font-weight: 700 */
+}
+
+/* Dodatni glow efekat za aktivnu stranu */
+.toggle-container-myevents::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 50%;
+  height: calc(100% + 4px);
+  background: linear-gradient(135deg, #b7671b, #d4891f);
+  border-radius: 30px;
+  z-index: 0;
+  opacity: 0.3;
+  filter: blur(8px);
+  transition: all 0.5s ease;
+}
+
+.toggle-container-myevents.registered::after {
+  transform: translateX(100%);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .toggle-container-myevents {
+    margin: 0 20px;
+  }
+  
+  .toggle-label {
+    padding: 15px 25px;
+    font-size: 0.95rem; /* Fiksiran i na mobilnom */
+  }
+  
+  .toggle-container-myevents::before {
+    width: 50%;
+  }
+  
+  .toggle-container-myevents.registered::before {
+    transform: translateX(100%);
+    width: 50%;
+  }
+  
+  .toggle-container-myevents::after {
+    width: 50%;
+  }
+  
+  .toggle-container-myevents.registered::after {
+    transform: translateX(100%);
+  }
+}
+
+/* Animacija pri učitavanju */
+@keyframes slideIn {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.toggle-container-myevents::before {
+  animation: slideIn 0.6s ease-out;
+}
