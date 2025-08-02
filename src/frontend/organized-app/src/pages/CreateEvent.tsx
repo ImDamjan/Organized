@@ -6,7 +6,7 @@ import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
 import Navbar from "./editEventPage/Navbar";
 import SpisakKarata from "./editEventPage/spisakKarata";
-import { AddImageIcon } from "../assets/images";
+import { AddImageIcon, KorpaSvg } from "../assets/images";
 import Schedule from "./editEventPage/Schedule";
 import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
@@ -153,6 +153,10 @@ const CreateEvent = () => {
   const [selectedKartaId, setSelectedKartaId] = useState<string>("");
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
 
+  // State za delete dugme
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [shakeDelete, setShakeDelete] = useState(false);
+
   const navigate = useNavigate();
   const methods = useForm<FinalPayload>({
     defaultValues: {
@@ -176,6 +180,14 @@ const CreateEvent = () => {
   );
 
   console.log(methods.formState.errors);
+
+  const handleDeleteEvent = () => {
+    // Logika za brisanje događaja
+    console.log("Brisanje događaja...");
+    methods.reset();
+    navigate("/myEvents");
+  };
+
   const handlePublish = async () => {
     const formData = methods.getValues();
 
@@ -199,7 +211,6 @@ const CreateEvent = () => {
       const result = await response.json();
       console.log("Uspešno kreiran događaj:", result);
 
-      // Navigate to 'myEvents' page after successful publish
       navigate("/myEvents");
     } catch (error) {
       console.error("Greška prilikom slanja događaja:", error);
@@ -251,9 +262,30 @@ const CreateEvent = () => {
         <form>
           <div className="headingWrapper">
             <h1 id="eventPageHeading">Kreiraj događaj</h1>
-            <button type="button" onClick={methods.handleSubmit(handlePublish)}>
-              Objavi
-            </button>
+            <div className="buttons-container">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!confirmDelete) {
+                    setConfirmDelete(true);
+                    setShakeDelete(true);
+                    setTimeout(() => setShakeDelete(false), 300);
+                    setTimeout(() => setConfirmDelete(false), 900);
+                  } else {
+                    handleDeleteEvent();
+                    setConfirmDelete(false);
+                  }
+                }}
+                className={`delete-event-button ${
+                  confirmDelete ? "confirm-delete" : ""
+                } ${shakeDelete ? "shake" : ""}`}
+              >
+                Obriši događaj
+              </button>
+              <button type="button" onClick={methods.handleSubmit(handlePublish)}>
+                Objavi
+              </button>
+            </div>
           </div>
           <div className="create-event-container">
             <div className="event-form">
@@ -263,7 +295,9 @@ const CreateEvent = () => {
             <div className="uploadBoxWrapper">
               <div style={{ maxWidth: "300px", width: "100%" }}>
                 <div
-                  className={`upload-box ${errors.images?.eventImage ? "upload-box-error" : ""}`}
+                  className={`upload-box ${
+                    errors.images?.eventImage ? "upload-box-error" : ""
+                  }`}
                   onClick={() => setIsUploadShown(true)}
                 >
                   {image ? (
