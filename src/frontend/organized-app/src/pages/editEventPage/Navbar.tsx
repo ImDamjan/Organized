@@ -102,7 +102,7 @@ const Navbar = () => {
             <nav className="nav-links">
               {isLoggedIn && <Link to="/myEvents">Moji događaji</Link>}
               <Link to="/">Početna</Link>
-              <a href="#">O nama</a>
+              <a href="/o-nama">O nama</a>
             </nav>
 
             {isLoggedIn ? (
