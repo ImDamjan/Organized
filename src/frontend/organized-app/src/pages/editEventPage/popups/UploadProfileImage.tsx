@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import Croppie from "croppie";
 import "croppie/croppie.css";
 import "./UploadImage.css";
@@ -22,6 +23,12 @@ const UploadProfileImage = ({
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
   const croppieInstance = useRef<Croppie | null>(null);
   const croppieContainerRef = useRef<HTMLDivElement>(null);
+
+  const {
+    setValue,
+    formState: { errors },
+    clearErrors,
+  } = useFormContext();
 
   const handleClickWrapper = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).id === "uploadImageWrapper") {
@@ -89,7 +96,8 @@ const UploadProfileImage = ({
         size: "viewport",
       });
 
-      setUploadedBlob(blob); // Save blob to parent state
+      setUploadedBlob(blob);
+      setValue("profileImage", blob, { shouldValidate: true });
 
       croppieInstance.current.destroy();
       croppieInstance.current = null;
