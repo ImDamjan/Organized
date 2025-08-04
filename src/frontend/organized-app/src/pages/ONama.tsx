@@ -22,7 +22,7 @@ const ONama = () => {
             Trudili smo se da spojimo savremene IT tehnologije, intuitivan dizajn i praktične funkcionalnosti kako bismo korisnicima olakšali svakodnevicu i učinili događaje dostupnim na samo nekoliko klikova.
           </p>
           <p>
-            Projekat je razvijen u sklopu studija informatike, kao praktična primena stečenih znanja, ali i kao prilika da pokažemo kako timski rad i entuzijazam mogu da rezultiraju korisnim i inovativnim rešenjem.
+            Projekat je razvijen u sklopu studija informatike, kao praktična primena stečenih znanja, ali i kao prilika da pokažemo kako timski rad i entuzijazam mogu da rezultuju korisnim i inovativnim rešenjem.
           </p>
         </div>
         {/* Slobodno zameni path do slike/avatara po želji */}
