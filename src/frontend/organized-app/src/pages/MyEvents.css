@@ -1,16 +1,25 @@
 .moji-dogadjaji-wrapper-myevents {
   background-color: #fff6f0;
   position: relative;
-  min-height: 100vh;
+  min-height: 100vh; /* Osigurava da zauzme bar celu visinu ekrana */
+  display: flex;
+  flex-direction: column;
 }
 
 .moji-dogadjaji-container-myevents {
+  flex: 1; /* Zauzima sav dostupan prostor između Navbar i Footer */
+  padding: 20px;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 40px 20px;
-  text-align: left;
-  min-height: calc(89vh - 60px); 
+  width: 100%;
 }
+
+/* Ili alternativno rešenje ako ne želiš flex: */
+/*
+.moji-dogadjaji-wrapper-myevents {
+  min-height: calc(100vh - 60px); // 60px za navbar visinu
+}
+*/
 
 .header-section-myevents {
   display: flex;
@@ -26,11 +35,12 @@
   margin: 0;
 }
 
+/* Kreiraj događaj dugme - koristi isto zaobljenje kao toggle */
 .kreiraj-dogadjaj-btn-myevents {
   background-color: #b7671b;
   color: white;
   padding: 12px 24px;
-  border-radius: 20px;
+  border-radius: 15px; /* Promenjeno sa 20px na 15px */
   text-decoration: none;
   font-weight: 600;
   font-size: 1rem;
@@ -51,12 +61,13 @@
   width: 100%;
 }
 
+/* Search bar container - koristi isto zaobljenje */
 .search-bar-container-myevents {
   display: flex;
   max-width: 300px;
   overflow: hidden;
   border: 1px solid gray;
-  border-radius: 5px;
+  border-radius: 15px; /* Promenjeno sa 5px na 15px */
 }
 
 .search-input-myevents {
@@ -66,13 +77,14 @@
   font-size: 1rem;
   color: #000203;
   background: rgb(255, 255, 255);
-  border-radius: 0;
+  border-radius: 15px 0 0 15px; /* Levo zaobljeno, desno ravno */
 }
 
 .search-input-myevents:focus {
   outline: none;
 }
 
+/* Search icon - prilagodi unutrašnje zaobljenje */
 .search-icon-myevents {
   color: gray;
   background: white;
@@ -81,6 +93,7 @@
   align-items: center;
   justify-content: center;
   font-size: 1rem;
+  border-radius: 0 15px 15px 0; /* Desno zaobljeno, levo ravno */
 }
 
 .events-table-container-myevents {
@@ -251,4 +264,134 @@
   .search-bar-container-myevents {
     max-width: 100%;
   }
+}
+
+.toggle-section-myevents {
+  margin-bottom: 30px;
+  display: flex;
+  justify-content: flex-start; /* Pomeri levo umesto center */
+}
+
+.toggle-container-myevents {
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 15px; /* Smanjen sa 30px na 15px */
+  box-shadow: 0 2px 8px rgba(183, 103, 27, 0.2); /* Smanjen sa 4px na 2px */
+  overflow: hidden;
+  position: relative;
+  transition: all 0.3s ease;
+  border: 1px solid #f0f0f0; /* Smanjen sa 2px na 1px */
+}
+
+/* Pozadinski slider koji se pomera - tačno polovina */
+.toggle-container-myevents::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%; /* Ostaje isto */
+  height: 100%;
+  background: linear-gradient(135deg, #b7671b, #d4891f);
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1;
+  border-radius: 14px; /* Smanjen sa 28px na 14px */
+}
+
+/* Kada je "registered" selektovan, pomeri pozadinu desno */
+.toggle-container-myevents.registered::before {
+  transform: translateX(100%); /* Pomera se tačno za jednu širinu */
+  width: 50%;
+}
+
+.toggle-label {
+  flex: 1;
+  padding: 9px 15px; /* Smanjen sa 18px 30px na 9px 15px */
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.8rem; /* Smanjen sa 1rem na 0.8rem */
+  cursor: pointer;
+  transition: color 0.4s ease;
+  position: relative;
+  z-index: 2;
+  user-select: none;
+  border-radius: 12px; /* Smanjen sa 25px na 12px */
+}
+
+/* Neaktivni label */
+.toggle-label:not(.active) {
+  color: #b7671b;
+  /* Uklonjen transform: scale(0.95) */
+}
+
+/* Aktivni label */
+.toggle-label.active {
+  color: white;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  /* Uklonjen transform: scale(1.02) i font-weight: 700 */
+}
+
+/* Dodatni glow efekat za aktivnu stranu */
+.toggle-container-myevents::after {
+  content: '';
+  position: absolute;
+  top: -1px; /* Smanjen sa -2px na -1px */
+  left: -1px; /* Smanjen sa -2px na -1px */
+  width: 50%;
+  height: calc(100% + 2px); /* Smanjen sa 4px na 2px */
+  background: linear-gradient(135deg, #b7671b, #d4891f);
+  border-radius: 15px; /* Smanjen sa 30px na 15px */
+  z-index: 0;
+  opacity: 0.3;
+  filter: blur(4px); /* Smanjen sa 8px na 4px */
+  transition: all 0.5s ease;
+}
+
+.toggle-container-myevents.registered::after {
+  transform: translateX(100%);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .toggle-container-myevents {
+    margin: 0 10px; /* Smanjen sa 20px na 10px */
+  }
+  
+  .toggle-label {
+    padding: 8px 12px; /* Smanjen sa 15px 25px na 8px 12px */
+    font-size: 0.75rem; /* Smanjen sa 0.95rem na 0.75rem */
+  }
+  
+  .toggle-container-myevents::before {
+    width: 50%;
+  }
+  
+  .toggle-container-myevents.registered::before {
+    transform: translateX(100%);
+    width: 50%;
+  }
+  
+  .toggle-container-myevents::after {
+    width: 50%;
+  }
+  
+  .toggle-container-myevents.registered::after {
+    transform: translateX(100%);
+  }
+}
+
+/* Animacija pri učitavanju */
+@keyframes slideIn {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.toggle-container-myevents::before {
+  animation: slideIn 0.6s ease-out;
 }

@@ -51,15 +51,21 @@ const MyEvents = () => {
           </Link>
         </div>
 
-        <div className="filter-options-myevents">
-          <select
-            className="filter-dropdown-myevents"
-            value={selectedView}
-            onChange={(e) => setSelectedView(e.target.value as "organized" | "registered")}
-          >
-            <option value="organized">Organizovani događaji</option>
-            <option value="registered">Prijavljeni događaji</option>
-          </select>
+        <div className="toggle-section-myevents">
+          <div className={`toggle-container-myevents ${selectedView === "registered" ? "registered" : ""}`}>
+            <span 
+              className={`toggle-label ${selectedView === "organized" ? "active" : ""}`}
+              onClick={() => setSelectedView("organized")}
+            >
+              Organizovani događaji
+            </span>
+            <span 
+              className={`toggle-label ${selectedView === "registered" ? "active" : ""}`}
+              onClick={() => setSelectedView("registered")}
+            >
+              Prijavljeni događaji
+            </span>
+          </div>
         </div>
 
         <div className="search-section-myevents">
@@ -108,9 +114,12 @@ const MyEvents = () => {
                         {event.isActive ? "Aktivan" : "Istekao"}
                       </span>
                     </td>
-                    <td className="attendees-count-myevents">
-                      {event.registeredCount} prijavljenih
-                    </td>
+                    {/* Prikaži broj prijavljenih samo za organizovane događaje */}
+                    {selectedView === "organized" && (
+                      <td className="attendees-count-myevents">
+                        {event.registeredCount} prijavljenih
+                      </td>
+                    )}
                     <td>
                       {selectedView === "organized" && (
                         <Link to={`/createEvent`} className="view-btn-myevents">
