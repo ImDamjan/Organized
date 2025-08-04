@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View, ActivityIndicator, Text } from "react-nat
 import SmallHeader from "../components/events-page/SmallHeader";
 import EventHeader from "../components/event-content-page/EventHeader";
 import EventDescription from "../components/event-content-page/EventDescription";
+import EventContent from "../components/event-content-page/EventContent";
 import EventTags from "../components/event-content-page/EventTags";
 import EventOrganizer from "../components/event-content-page/EventOrganizer";
 import EventMap from "../components/event-content-page/EventMap";
@@ -53,25 +54,58 @@ type EventData = {
   drzava: string;
   datumPocetka: string;
   datumZavrsetka: string;
+  sadrzaj: Array<{
+    tip: string;
+    color: string;
+    stand: Array<{
+      dobavljac: string;
+      lokacija: {
+        lat: number;
+        lng: number;
+      };
+      stavke: Array<{
+        imeStavke: string;
+        kolicinaStavke: string;
+      }>;
+    }>;
+  }>;
 };
 
 const EventContentPage: React.FC<Props> = ({ route }) => {
   const { eventId } = route.params;
-  console.log('Primljen eventId:', eventId);
   const [event, setEvent] = useState<EventData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchEventData = async () => {
       try {
         const response = await axios.get(`${API_URL}/Events/${eventId}`);
         setEvent(response.data);
+        
+        // Uzmi karte za event nakon što dobijemo event podatke
+        fetchTickets(response.data.id);
       } catch (err) {
         setError('Failed to fetch event data');
         console.error(err);
       } finally {
         setLoading(false);
+      }
+    };
+
+    const fetchTickets = async (eventId: string) => {
+      setTicketsLoading(true);
+      try {
+        const response = await axios.get(`${API_URL}/TicketTypes?eventId=${eventId}`);
+        setTickets(response.data);
+      } catch (err) {
+        setTicketsError('Failed to fetch tickets');
+        console.error(err);
+      } finally {
+        setTicketsLoading(false);
       }
     };
 
@@ -97,20 +131,20 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
   if (!event) {
     return (
       <SafeAreaView style={styles.container}>
-        <Text>Event not found</Text>
+        <Text>Dešavanje nije pronađeno</Text>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <SafeAreaView style={{ flex: 1, paddingHorizontal: 10 }}>
       <ScrollView style={styles.container}>
         <SmallHeader />
         <EventHeader 
           event={{
             id: event.id,
             name: event.name,
-            image: event.eventImage,
+            image: `${API_URL}/`+event.eventImage,
             maxAttendees: event.maxPosetilaca,
             registeredAttendees: event.brojPrijavljenih,
             startDate: event.datumPocetka,
@@ -140,7 +174,13 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
             date: item.datum
           })) || []} 
         />
-        <ParticipateButton eventId={event.id} />
+        <EventContent sadrzaji={event.sadrzaj || []} />
+        <ParticipateButton 
+          eventId={event.id} 
+          tickets={tickets}
+          loading={ticketsLoading}
+          error={ticketsError}
+        />
       </ScrollView>
     </SafeAreaView>
   );
