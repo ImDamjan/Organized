@@ -8,6 +8,8 @@ import {
   Alert,
 } from "react-native";
 import { Image } from "react-native";
+import LocationPicker from "../util/LocationPicker";
+
 
 type Stavka = {
   imeStavke: string;
@@ -38,45 +40,51 @@ const ContentSection: React.FC<ContentSectionProps> = ({
   onDeleteSadrzaj,
 }) => {
   const validateContent = () => {
-    
     if (sadrzaj.length === 0) {
       Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
       return false;
     }
 
-    
     for (const item of sadrzaj) {
       if (!item.tip.trim()) {
         Alert.alert("Greška", "Molimo unesite tip za sve sadržaje");
         return false;
       }
 
-      
       if (item.stand.length === 0) {
-        Alert.alert("Greška", `Molimo dodajte barem jedan stand za sadržaj: ${item.tip || 'Nepoznat tip'}`);
+        Alert.alert(
+          "Greška",
+          `Molimo dodajte barem jedan stand za sadržaj: ${
+            item.tip || "Nepoznat tip"
+          }`
+        );
         return false;
       }
 
-      
       for (const stand of item.stand) {
         if (!stand.dobavljac.trim()) {
           Alert.alert("Greška", "Molimo unesite dobavljača za sve standove");
           return false;
         }
 
-       
         if (stand.lokacija.lat === 0 && stand.lokacija.lng === 0) {
-          Alert.alert("Greška", "Molimo unesite validnu lokaciju za sve standove");
+          Alert.alert(
+            "Greška",
+            "Molimo unesite validnu lokaciju za sve standove"
+          );
           return false;
         }
 
-        
         if (stand.stavke.length === 0) {
-          Alert.alert("Greška", `Molimo dodajte barem jednu stavku za stand: ${stand.dobavljac || 'Nepoznat dobavljač'}`);
+          Alert.alert(
+            "Greška",
+            `Molimo dodajte barem jednu stavku za stand: ${
+              stand.dobavljac || "Nepoznat dobavljač"
+            }`
+          );
           return false;
         }
 
-        
         for (const stavka of stand.stavke) {
           if (!stavka.imeStavke.trim()) {
             Alert.alert("Greška", "Molimo unesite ime za sve stavke");
@@ -216,23 +224,15 @@ const ContentSection: React.FC<ContentSectionProps> = ({
                 onChangeText={(v) => updateStandDobavljac(i, si, v)}
                 style={styles.input}
               />
-              <TextInput
-                placeholder="Latituda"
-                value={
-                  stand.lokacija.lat === 0 ? "" : stand.lokacija.lat.toString()
+              <LocationPicker
+                initialLocation={
+                  stand.lokacija.lat !== 0 ? stand.lokacija : undefined
                 }
-                onChangeText={(v) => updateStandLokacija(i, si, "lat", v)}
-                style={styles.input}
-                keyboardType="numeric"
-              />
-              <TextInput
-                placeholder="Longituda"
-                value={
-                  stand.lokacija.lng === 0 ? "" : stand.lokacija.lng.toString()
-                }
-                onChangeText={(v) => updateStandLokacija(i, si, "lng", v)}
-                style={styles.input}
-                keyboardType="numeric"
+                onLocationSelect={(location) => {
+                  const copy = [...sadrzaj];
+                  copy[i].stand[si].lokacija = location;
+                  setSadrzaj(copy);
+                }}
               />
               <Text style={{ marginBottom: 4 }}>Stavke:</Text>
               {stand.stavke.map((stavka, svi) => (

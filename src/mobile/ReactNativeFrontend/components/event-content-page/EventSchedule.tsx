@@ -137,7 +137,6 @@ const EventSchedule: React.FC<EventScheduleProps> = ({ schedule }) => {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
     borderRadius: 10,
     marginTop: 12,
     backgroundColor: '#FAF4EF',
@@ -173,7 +172,7 @@ const styles = StyleSheet.create({
   },
   activityRow: {
     flexDirection: 'row',
-    alignItems: 'center', // Promenjeno iz 'center' u 'flex-start'
+    alignItems: 'center', 
     marginBottom: 12,
     paddingLeft: 8,
   },

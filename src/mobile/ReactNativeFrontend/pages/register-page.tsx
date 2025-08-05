@@ -10,7 +10,6 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Header from "../components/landing-page/Header";
 import LabeledInput from "../components/register-page/LabeledInput";
 import PasswordInput from "../components/register-page/PasswordInput";
-import RolePicker from "../components/register-page/RolePicker";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
@@ -31,7 +30,6 @@ function RegisterPage() {
     email: "",
     lozinka: "",
     potvrdaLozinke: "",
-    uloga: "",
   });
 
   const handleChange = (key: string, value: string) => {
@@ -51,39 +49,37 @@ function RegisterPage() {
   const showSubmit = passwordsMatch && allFilled;
 
   const handleSubmit = async () => {
-  try {
-    const registerDto = {
-      Ime: form.ime,
-      Prezime: form.prezime,
-      Adresa: form.adresa,
-      Telefon: form.telefon,
-      Drzava: form.drzava,
-      Grad: form.grad,
-      Email: form.email,
-      Password: form.lozinka,
-      Profilna: "",
-      IsPosetilac: form.uloga === "posetilac",
-    };
+    try {
+      const registerDto = {
+        Ime: form.ime,
+        Prezime: form.prezime,
+        Adresa: form.adresa,
+        Telefon: form.telefon,
+        Drzava: form.drzava,
+        Grad: form.grad,
+        Email: form.email,
+        Password: form.lozinka,
+        Profilna: "",
+        IsPosetilac: false, // Možete postaviti na false po defaultu ili ukloniti iz DTO-a na backendu
+      };
 
-    const response = await fetch(`${API_URL}/users/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(registerDto),
-    });
+      const response = await fetch(`${API_URL}/users/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(registerDto),
+      });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      alert("Greška pri registraciji: " + errorText);
-      return;
+      if (!response.ok) {
+        const errorText = await response.text();
+        alert("Greška pri registraciji: " + errorText);
+        return;
+      }
+
+      navigation.navigate("Login");
+    } catch (error: any) {
+      alert("Došlo je do greške: " + error.message);
     }
-
-    const data = await response.json();
-
-    navigation.navigate("Login");
-  } catch (error: any) {
-    alert("Došlo je do greške: " + error.message);
-  }
-};
+  };
 
   const labelMap: { [key: string]: string } = {
     ime: "Ime",
@@ -113,11 +109,13 @@ function RegisterPage() {
           ))}
 
           <PasswordInput
+            label="Lozinka"
             value={form.lozinka}
             onChangeText={(value) => handleChange("lozinka", value)}
           />
 
           <PasswordInput
+            label="Potvrdi lozinku"
             value={form.potvrdaLozinke}
             onChangeText={(value) => handleChange("potvrdaLozinke", value)}
           />
@@ -125,11 +123,6 @@ function RegisterPage() {
           {!passwordsMatch && form.potvrdaLozinke.length > 0 && (
             <Text style={styles.errorText}>Lozinke se moraju poklapati!</Text>
           )}
-
-          <RolePicker
-            selectedRole={form.uloga}
-            onChange={(role) => handleChange("uloga", role)}
-          />
 
           {showSubmit && (
             <TouchableOpacity style={styles.button} onPress={handleSubmit}>

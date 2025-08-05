@@ -47,6 +47,7 @@ const styles = StyleSheet.create({
     borderColor: "#888",
     padding: 12,
     borderRadius: 6,
+    textAlignVertical: "top"
   },
 });
 

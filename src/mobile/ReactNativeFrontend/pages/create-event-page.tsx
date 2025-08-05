@@ -25,6 +25,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import categories from "../data/searchCategories.json";
 import cities from "../data/serbianCities.json";
 import { Picker } from "@react-native-picker/picker";
+import LocationSearch from "../components/util/LocationSearch";
 
 const CreateEventPage = () => {
   const [imageUri, setImageUri] = useState("");
@@ -40,6 +41,7 @@ const CreateEventPage = () => {
     grad: "",
     drzava: "Srbija",
     organizator: "",
+    koordinate: { lat: 0, lng: 0 }
   });
 
   type TicketType = {
@@ -55,7 +57,6 @@ const CreateEventPage = () => {
 
   const navigation = useNavigation<NavigationProp>();
 
-  // State za modal karata
   const [editTicketModalVisible, setEditTicketModalVisible] = useState(false);
   const [currentTicketIndex, setCurrentTicketIndex] = useState<number | null>(null);
   const [editedTicket, setEditedTicket] = useState<TicketType>({
@@ -135,7 +136,6 @@ const CreateEventPage = () => {
     navigation.goBack();
   };
 
-  // Funkcije za modal karata
   const openEditTicketModal = (index: number) => {
     setCurrentTicketIndex(index);
     setEditedTicket(karte[index]);
@@ -147,7 +147,6 @@ const CreateEventPage = () => {
   };
 
   const saveTicketChanges = () => {
-    // Validacija obaveznih polja
     if (!editedTicket.naziv || !editedTicket.opis || isNaN(editedTicket.cena) || 
         isNaN(editedTicket.maxKolicina) || !editedTicket.vaziOd || !editedTicket.vaziDo) {
       Alert.alert("Greška", "Molimo popunite sva obavezna polja");
@@ -199,17 +198,8 @@ const CreateEventPage = () => {
       return;
     }
 
-    if (!form.datumPocetka || isNaN(new Date(form.datumPocetka).getTime())) {
-      Alert.alert("Greška", "Molimo unesite validan datum početka");
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (
-      !form.datumZavrsetka ||
-      isNaN(new Date(form.datumZavrsetka).getTime())
-    ) {
-      Alert.alert("Greška", "Molimo unesite validan datum završetka");
+    if (form.koordinate.lat === 0 && form.koordinate.lng === 0) {
+      Alert.alert("Greška", "Molimo potvrdite lokaciju pomoću pretrage adrese");
       setIsSubmitting(false);
       return;
     }
@@ -228,58 +218,6 @@ const CreateEventPage = () => {
 
     if (sadrzaj.length === 0) {
       Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
-      setIsSubmitting(false);
-      return;
-    }
-
-    const incompleteSchedule = schedule.some(
-      (item) => !item.datum || !item.vreme || !item.aktivnost
-    );
-    if (incompleteSchedule) {
-      Alert.alert(
-        "Greška",
-        "Molimo proverite da li su sve aktivnosti u rasporedu kompletne."
-      );
-      setIsSubmitting(false);
-      return;
-    }
-
-    const incompleteTickets = karte.some(
-      (ticket) =>
-        !ticket.naziv ||
-        isNaN(ticket.cena) ||
-        !ticket.opis ||
-        !ticket.vaziOd ||
-        !ticket.vaziDo ||
-        isNaN(ticket.maxKolicina)
-    );
-    if (incompleteTickets) {
-      Alert.alert("Greška", "Molimo proverite da li su sve karte kompletne.");
-      setIsSubmitting(false);
-      return;
-    }
-
-    const invalidContent = sadrzaj.some(
-      (item) =>
-        !item.tip.trim() ||
-        item.stand.length === 0 ||
-        item.stand.some(
-          (stand) =>
-            !stand.dobavljac.trim() ||
-            (stand.lokacija.lat === 0 && stand.lokacija.lng === 0) ||
-            stand.stavke.length === 0 ||
-            stand.stavke.some(
-              (stavka) =>
-                !stavka.imeStavke.trim() || !stavka.kolicinaStavke.trim()
-            )
-        )
-    );
-
-    if (invalidContent) {
-      Alert.alert(
-        "Greška",
-        "Molimo proverite da li su svi sadržaji, štandovi i stavke kompletni"
-      );
       setIsSubmitting(false);
       return;
     }
@@ -320,7 +258,7 @@ const CreateEventPage = () => {
         adresa: [
           {
             label: form.adresa,
-            koordinateAdrese: { lat: 0, lng: 0 },
+            koordinateAdrese: form.koordinate
           },
         ],
         opis: form.opis,
@@ -357,12 +295,7 @@ const CreateEventPage = () => {
       Alert.alert("Uspeh", "Događaj je uspešno kreiran!");
       navigation.navigate("Events");
     } catch (error: any) {
-      console.log("CEO ERROR OBJEKAT:", error);
-      console.log("Poruka:", error.message);
-      console.log("Status kod:", error.response?.status);
-      console.log("Server odgovor:", error.response?.data);
-      console.log("URL zahteva:", error.config?.url);
-
+      console.error("Error creating event:", error);
       Alert.alert(
         "Greška",
         error.response?.data?.message || error.message || "Došlo je do greške"
@@ -469,11 +402,18 @@ const CreateEventPage = () => {
         )}
 
         <Text style={styles.label}>Adresa*</Text>
-        <TextInput
-          style={styles.input}
-          value={form.adresa}
-          onChangeText={(v) => handleChange("adresa", v)}
-          placeholder="Unesite adresu"
+        <LocationSearch 
+          onLocationFound={(location) => {
+            setForm({
+              ...form,
+              adresa: location.address,
+              koordinate: {
+                lat: location.lat,
+                lng: location.lng
+              }
+            });
+          }}
+          initialAddress={form.adresa}
         />
 
         <Text style={styles.label}>Grad*</Text>
@@ -579,12 +519,10 @@ const CreateEventPage = () => {
               setKarte={setKarte}
               eventStart={new Date(form.datumPocetka)}
               eventEnd={new Date(form.datumZavrsetka)}
-            
             />
           </>
         )}
 
-        {/* Modal za editovanje karata */}
         <Modal
           visible={editTicketModalVisible}
           animationType="slide"
@@ -811,7 +749,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Rubik",
   },
-  // Stilovi za modal
   modalOverlay: {
     flex: 1,
     justifyContent: "center",

@@ -4,9 +4,7 @@ import SmallHeader from "../components/events-page/SmallHeader";
 import EventHeader from "../components/event-content-page/EventHeader";
 import EventDescription from "../components/event-content-page/EventDescription";
 import EventContent from "../components/event-content-page/EventContent";
-import EventTags from "../components/event-content-page/EventTags";
 import EventOrganizer from "../components/event-content-page/EventOrganizer";
-import EventMap from "../components/event-content-page/EventMap";
 import EventSchedule from "../components/event-content-page/EventSchedule";
 import EventCategories from "../components/event-content-page/EventCategories";
 import ParticipateButton from "../components/event-content-page/ParticipateButton";
@@ -15,6 +13,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import axios from 'axios';
 import { API_URL } from "../config";
 import Navbar from "../components/util/Navbar";
+import StaticMapView from "./../components/util/StaticMapView";
+
+
+type Marker = {
+  lat: number;
+  lng: number;
+  title?: string;
+  color?: string;
+};
 
 type RootStackParamList = {
   EventContent: { eventId: string }; 
@@ -59,6 +66,7 @@ type EventData = {
     tip: string;
     color: string;
     stand: Array<{
+      nazivStanda: string;
       dobavljac: string;
       lokacija: {
         lat: number;
@@ -111,6 +119,31 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
     fetchEventData();
   }, [eventId]);
 
+  const getStandMarkers = () => {
+    if (!event?.sadrzaj) return [];
+    
+    const markers: Marker[] = [];
+    
+    event.sadrzaj.forEach(sadrzaj => {
+      if (sadrzaj.stand && sadrzaj.stand.length > 0) {
+        sadrzaj.stand.forEach(stand => {
+          if (stand.lokacija) {
+            markers.push({
+              lat: stand.lokacija.lat,
+              lng: stand.lokacija.lng,
+              title: stand.nazivStanda || sadrzaj.tip,
+              color: sadrzaj.color
+            });
+          }
+        });
+      }
+    });
+    
+    return markers;
+  };
+
+  
+
   if (loading) {
     return (
       <SafeAreaView style={styles.loaderContainer}>
@@ -134,6 +167,10 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
       </SafeAreaView>
     );
   }
+
+  const eventLocation = event.adresa?.[0]?.koordinateAdrese;
+  const addressLabel = event.adresa?.[0]?.label || '';
+  const standMarkers = getStandMarkers();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -163,13 +200,29 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
             name={event.owner?.name || 'Unknown organizer'} 
             image={event.owner?.profilePicture || ''} 
           />
-          <EventMap 
-            address={event.adresa?.[0]?.label || ''} 
-            location={{
-              latitude: event.adresa?.[0]?.koordinateAdrese?.lat || 0,
-              longitude: event.adresa?.[0]?.koordinateAdrese?.lng || 0
-            }} 
-          />
+          
+          {eventLocation && (
+            <View style={styles.mapContainer}>
+              <StaticMapView 
+                center={{ lat: eventLocation.lat, lng: eventLocation.lng }}
+                markers={[
+                  {
+                    lat: eventLocation.lat,
+                    lng: eventLocation.lng,
+                    title: event.name,
+                    color: '#B8651B'
+                  },
+                  ...standMarkers
+                ]}
+                zoom={15}
+                style={styles.map}
+              />
+              <Text style={styles.mapAddressText}>
+                {addressLabel}
+              </Text>
+            </View>
+          )}
+          
           <EventSchedule 
             schedule={event.raspored?.map(item => ({
               time: item.vreme,
@@ -217,6 +270,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: "#FAF4EF",
     paddingHorizontal: 16, 
+  },
+  mapContainer: {
+    marginVertical: 16,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  map: {
+    height: 200,
+    width: '100%',
+  },
+  mapAddressText: {
+    marginTop: 8,
+    fontFamily: 'Rubik',
+    color: '#333',
+    fontSize: 14,
+    textAlign: 'center',
   },
 });
 
