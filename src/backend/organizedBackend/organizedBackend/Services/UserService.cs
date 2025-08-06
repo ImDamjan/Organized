@@ -155,4 +155,23 @@ public class UserService : IUserService
         return await _users.Find(_ => true).ToListAsync();
     }
 
+    public async Task<bool> AddToWallet(string userId, decimal amount)
+    {
+        var update = Builders<User>.Update.Inc(u => u.Wallet, amount);
+        var result = await _users.UpdateOneAsync(u => u.Id == userId, update);
+        return result.ModifiedCount > 0;
+    }
+
+    public async Task<bool> SubtractFromWallet(string userId, decimal amount)
+    {
+        var user = await _users.Find(u => u.Id == userId).FirstOrDefaultAsync();
+        if (user == null || user.Wallet < amount)
+            return false;
+
+        var update = Builders<User>.Update.Inc(u => u.Wallet, -amount);
+        var result = await _users.UpdateOneAsync(u => u.Id == userId, update);
+        return result.ModifiedCount > 0;
+    }
+
+
 }

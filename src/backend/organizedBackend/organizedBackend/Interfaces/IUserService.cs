@@ -7,4 +7,7 @@ public interface IUserService
     Task ResetPasswordAsync(ResetPasswordDto dto);
     Task SendResetPasswordTokenAsync(string email);
     Task<List<User>> GetAllUsersAsync();
+    Task<bool> AddToWallet(string userId, decimal amount);
+    Task<bool> SubtractFromWallet(string userId, decimal amount);
+
 }

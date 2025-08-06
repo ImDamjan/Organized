@@ -150,4 +150,21 @@ public class UsersController : ControllerBase
         }
         return Ok(new { isLoggedIn = true, email, isPosetilac });
     }
+
+    [HttpPost("{id}/wallet/add")]
+    public async Task<IActionResult> AddFunds(string id, [FromBody] decimal amount)
+    {
+        var success = await _userService.AddToWallet(id, amount);
+        if (!success) return BadRequest("Dodavanje nije uspelo.");
+        return Ok("Dodato na novčanik.");
+    }
+
+    [HttpPost("{id}/wallet/subtract")]
+    public async Task<IActionResult> SubtractFunds(string id, [FromBody] decimal amount)
+    {
+        var success = await _userService.SubtractFromWallet(id, amount);
+        if (!success) return BadRequest("Nema dovoljno sredstava.");
+        return Ok("Novac skinut sa novčanika.");
+    }
+
 }
