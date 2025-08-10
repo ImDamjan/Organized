@@ -15,12 +15,16 @@ import { API_URL } from "../config";
 import Navbar from "../components/util/Navbar";
 import StaticMapView from "./../components/util/StaticMapView";
 
-
 type Marker = {
   lat: number;
   lng: number;
   title?: string;
   color?: string;
+  tip?: string;  
+  stands?: {    
+    nazivStanda: string;
+    stavke: string[];
+  }[];
 };
 
 type RootStackParamList = {
@@ -132,7 +136,12 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
               lat: stand.lokacija.lat,
               lng: stand.lokacija.lng,
               title: stand.nazivStanda || sadrzaj.tip,
-              color: sadrzaj.color
+              color: sadrzaj.color,
+              tip: sadrzaj.tip, 
+              stands: [{ 
+                nazivStanda: stand.nazivStanda,
+                stavke: stand.stavke.map(s => s.imeStavke) 
+              }]
             });
           }
         });
@@ -142,7 +151,28 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
     return markers;
   };
 
-  
+  const renderContentLegend = () => {
+    if (!event?.sadrzaj || event.sadrzaj.length === 0) return null;
+
+    // Uklonite duplikate tipova sadržaja
+    const uniqueContentTypes = event.sadrzaj.reduce((acc, current) => {
+      if (!acc.find(item => item.tip === current.tip)) {
+        acc.push(current);
+      }
+      return acc;
+    }, [] as {tip: string, color: string}[]);
+
+    return (
+      <View style={styles.legendContainer}>
+        {uniqueContentTypes.map((content, index) => (
+          <View key={index} style={styles.legendItem}>
+            <View style={[styles.legendColor, {backgroundColor: content.color}]} />
+            <Text style={styles.legendText}>{content.tip}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  };
 
   if (loading) {
     return (
@@ -209,8 +239,8 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
                   {
                     lat: eventLocation.lat,
                     lng: eventLocation.lng,
-                    title: event.name,
-                    color: '#B8651B'
+                    title: 'Glavna lokacija',
+                    color: '#000000'
                   },
                   ...standMarkers
                 ]}
@@ -220,6 +250,7 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
               <Text style={styles.mapAddressText}>
                 {addressLabel}
               </Text>
+              {renderContentLegend()}
             </View>
           )}
           
@@ -230,7 +261,6 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
               date: item.datum
             })) || []} 
           />
-          <EventContent sadrzaji={event.sadrzaj || []} />
           <ParticipateButton 
             eventId={event.id} 
             tickets={tickets}
@@ -286,6 +316,34 @@ const styles = StyleSheet.create({
     color: '#333',
     fontSize: 14,
     textAlign: 'center',
+  },
+  legendContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    marginTop: 10,
+    marginBottom: 16,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    margin: 5,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 10,
+  },
+  legendColor: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    marginRight: 5,
+  },
+  legendText: {
+    fontSize: 12,
+    fontFamily: 'Rubik',
   },
 });
 

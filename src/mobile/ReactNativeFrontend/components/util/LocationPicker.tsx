@@ -1,166 +1,84 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
-import { WebView } from 'react-native-webview';
-import { Modal } from 'react-native';
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
+import StaticMapView from './StaticMapView';
 
-type LocationPickerProps = {
-  onLocationSelect: (location: { lat: number; lng: number }) => void;
-  initialLocation?: { lat: number; lng: number };
+type Stand = {
+  nazivStanda: string;
+  stavke: string[];
 };
 
-const LocationPicker: React.FC<LocationPickerProps> = ({ 
-  onLocationSelect, 
-  initialLocation 
-}) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState(initialLocation);
+type LocationPickerProps = {
+  initialLocation?: { lat: number; lng: number };
+  eventLocation?: { lat: number; lng: number };
+  onLocationSelect: (location: { lat: number; lng: number }) => void;
+  markerColor?: string;
+  tipSadrzaja?: string;  
+  stand?: Stand;        
+};
 
-  const html = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-        <style>
-          body, html { 
-            margin: 0; 
-            padding: 0; 
-            height: 100%; 
-            width: 100%; 
-            overflow: hidden;
-          }
-          #map { 
-            position: fixed; 
-            top: 0; 
-            left: 0; 
-            height: 100%; 
-            width: 100%; 
-          }
-        </style>
-      </head>
-      <body>
-        <div id="map"></div>
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-        <script>
-          const map = L.map('map', {
-            tap: false,
-            dragging: true,
-            zoomControl: true
-          }).setView([${initialLocation?.lat || 44.7866}, ${initialLocation?.lng || 20.4489}], 15);
-          
-          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap'
-          }).addTo(map);
-          
-          let marker = ${initialLocation ? 
-            `L.marker([${initialLocation.lat}, ${initialLocation.lng}]).addTo(map)` : 'null'};
-          
-          map.on('click', (e) => {
-            if (marker) map.removeLayer(marker);
-            marker = L.marker(e.latlng).addTo(map);
-            window.ReactNativeWebView.postMessage(
-              JSON.stringify({lat: e.latlng.lat, lng: e.latlng.lng})
-            );
-          });
-        </script>
-      </body>
-    </html>
-  `;
+const LocationPicker: React.FC<LocationPickerProps> = ({
+  initialLocation,
+  eventLocation,
+  onLocationSelect,
+  markerColor = '#B8651B',
+  tipSadrzaja,
+  stand,
+}) => {
+  const [location, setLocation] = React.useState(initialLocation);
+
+  const markers = [];
+  
+  if (eventLocation) {
+    markers.push({
+      lat: eventLocation.lat,
+      lng: eventLocation.lng,
+      title: 'Glavna lokacija',
+      color: '#000000'
+    });
+  }
+  
+  if (location) {
+    markers.push({
+      lat: location.lat,
+      lng: location.lng,
+      title: 'Lokacija štanda',
+      color: markerColor,
+      ...(tipSadrzaja && { tip: tipSadrzaja }),         
+      ...(stand && { stands: [stand] }),              
+    });
+  }
+
+  const center = location || eventLocation || { lat: 44.7866, lng: 20.4489 };
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity 
-        style={styles.button} 
-        onPress={() => setIsVisible(true)}
-      >
-        <Text style={styles.buttonText}>
-          {selectedLocation ? 
-            `Odabrano: ${selectedLocation.lat.toFixed(4)}, ${selectedLocation.lng.toFixed(4)}` : 
-            'Odaberi lokaciju na mapi'}
-        </Text>
-      </TouchableOpacity>
-
-      <Modal 
-        visible={isVisible} 
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setIsVisible(false)}
-      >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <WebView
-              source={{ html }}
-              style={styles.webview}
-              javaScriptEnabled={true}
-              domStorageEnabled={true}
-              mixedContentMode="always"
-              onMessage={(e) => {
-                try {
-                  console.log('Received location data:', e.nativeEvent.data);
-                  const location = JSON.parse(e.nativeEvent.data);
-                  setSelectedLocation(location);
-                  onLocationSelect(location);
-                  setIsVisible(false);
-                } catch (error) {
-                  console.log('Error parsing location:', error);
-                }
-              }}
-              onError={(error) => console.log('WebView Error:', error)}
-              onLoadEnd={() => console.log('WebView loaded successfully')}
-            />
-            <TouchableOpacity 
-              style={styles.closeButton} 
-              onPress={() => setIsVisible(false)}
-            >
-              <Text style={styles.closeButtonText}>Zatvori</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <StaticMapView
+        center={center}
+        markers={markers}
+        zoom={15}
+        style={styles.map}
+        onPress={(e) => {
+          const newLocation = {
+            lat: e.nativeEvent.latitude,
+            lng: e.nativeEvent.longitude,
+          };
+          setLocation(newLocation);
+          onLocationSelect(newLocation);
+        }}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 12,
+    height: 200,
+    marginBottom: 10,
   },
-  button: {
-    borderWidth: 1,
-    borderColor: '#aaa',
-    borderRadius: 6,
-    padding: 10,
-    backgroundColor: '#f8f8f8',
-  },
-  buttonText: {
-    fontFamily: 'Rubik',
-    color: '#333',
-  },
-  modalContainer: {
+  map: {
     flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  modalContent: {
-    height: '90%',
-    backgroundColor: 'white',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderRadius: 8,
     overflow: 'hidden',
-  },
-  webview: {
-    flex: 1,
-    marginTop: 10,
-  },
-  closeButton: {
-    padding: 15,
-    backgroundColor: '#B8651B',
-    alignItems: 'center',
-  },
-  closeButtonText: {
-    color: 'white',
-    fontFamily: 'Rubik',
-    fontWeight: 'bold',
   },
 });
 

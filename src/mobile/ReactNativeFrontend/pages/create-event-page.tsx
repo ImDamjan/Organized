@@ -23,13 +23,15 @@ import { RootStackParamList } from "../navigation/types";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import categories from "../data/searchCategories.json";
-import cities from "../data/serbianCities.json";
 import { Picker } from "@react-native-picker/picker";
 import LocationSearch from "../components/util/LocationSearch";
+import StaticMapView from "../components/util/StaticMapView";
+import { toLatin } from "../utils/transliteration";
 
 const CreateEventPage = () => {
   const [imageUri, setImageUri] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGeocoding, setIsGeocoding] = useState(false);
 
   const [form, setForm] = useState({
     naziv: "",
@@ -87,6 +89,7 @@ const CreateEventPage = () => {
       tip: string;
       color: string;
       stand: {
+        nazivStanda: string;
         dobavljac: string;
         lokacija: { lat: number; lng: number };
         stavke: { imeStavke: string; kolicinaStavke: string }[];
@@ -118,6 +121,62 @@ const CreateEventPage = () => {
     }
   };
 
+  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+    try {
+      setIsGeocoding(true);
+      
+      
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      const response = await axios.get(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=sr`,
+        {
+          headers: {
+            'User-Agent': 'EventApp/1.0 (your@email.com)' 
+          }
+        }
+      );
+      
+      const address = response.data.address;
+      const city = address.city || address.town || address.municipality || "";
+      return toLatin(city); 
+    } catch (error: any) {
+      console.error("Reverse geocoding error:", error);
+      if (error.response?.status === 403) {
+        Alert.alert(
+          "Greška", 
+          "Previše zahteva u kratkom vremenu. Sačekajte malo pre ponovnog pokušaja."
+        );
+      }
+      return "";
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
+
+  const handleLocationFound = async (location: { address: string; lat: number; lng: number }) => {
+    
+    if (!validateAddress(location.address)) {
+      Alert.alert(
+        "Neispravan format adrese",
+        "Molimo unesite adresu u formatu: 'Ulica Broj, Grad'"
+      );
+      return;
+    }
+
+    const city = await reverseGeocode(location.lat, location.lng);
+    
+    setForm({
+      ...form,
+      adresa: toLatin(location.address), 
+      grad: city || toLatin(form.grad),
+      koordinate: {
+        lat: location.lat,
+        lng: location.lng
+      }
+    });
+  };
+
   const addKategorija = (kategorija: string) => {
     if (kategorija && !kategorijeList.includes(kategorija)) {
       setKategorijeList([...kategorijeList, kategorija]);
@@ -125,7 +184,7 @@ const CreateEventPage = () => {
   };
 
   const addSadrzaj = () => {
-    setSadrzaj([...sadrzaj, { tip: "", color: "#B8651B", stand: [] }]);
+    setSadrzaj([...sadrzaj, { tip: "", color: "", stand: [] }]);
   };
 
   const removeSadrzaj = (index: number) => {
@@ -166,7 +225,7 @@ const CreateEventPage = () => {
   };
 
   const handleSubmit = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || isGeocoding) return;
     setIsSubmitting(true);
 
     const requiredFields = [
@@ -242,6 +301,7 @@ const CreateEventPage = () => {
         tip: item.tip,
         color: item.color,
         stand: item.stand.map((stand) => ({
+          nazivStanda: stand.nazivStanda,
           dobavljac: stand.dobavljac,
           lokacija: stand.lokacija,
           stavke: stand.stavke.map((stavka) => ({
@@ -303,6 +363,24 @@ const CreateEventPage = () => {
       setIsSubmitting(false);
     }
   };
+
+  const validateAddress = (address: string): boolean => {
+ 
+  
+  const parts = address.split(',');
+  if (parts.length < 2) return false;
+  
+  const streetPart = parts[0].trim();
+  const cityPart = parts[1].trim();
+  
+  if (!streetPart || !cityPart) return false;
+  
+ 
+  const streetWords = streetPart.split(' ');
+  if (streetWords.length < 1) return false;
+  
+  return true;
+};
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
@@ -403,36 +481,31 @@ const CreateEventPage = () => {
 
         <Text style={styles.label}>Adresa*</Text>
         <LocationSearch 
-          onLocationFound={(location) => {
-            setForm({
-              ...form,
-              adresa: location.address,
-              koordinate: {
-                lat: location.lat,
-                lng: location.lng
-              }
-            });
-          }}
+          onLocationFound={handleLocationFound}
           initialAddress={form.adresa}
         />
 
-        <Text style={styles.label}>Grad*</Text>
-        <View style={styles.pickerContainer}>
-          <Picker
-            selectedValue={form.grad}
-            onValueChange={(itemValue) => handleChange("grad", itemValue)}
-            style={styles.picker}
-          >
-            <Picker.Item
-              label="Izaberite grad"
-              value=""
-              style={styles.pickerPlaceholder}
+        {form.koordinate.lat !== 0 && form.koordinate.lng !== 0 && (
+          <View style={{ height: 200, marginVertical: 10 }}>
+            <StaticMapView 
+              center={{ lat: form.koordinate.lat, lng: form.koordinate.lng }}
+              markers={[{
+                lat: form.koordinate.lat,
+                lng: form.koordinate.lng,
+                color: "#B8651B"
+              }]}
+              zoom={15}
             />
-            {cities.map((city, index) => (
-              <Picker.Item key={index} label={city} value={city} />
-            ))}
-          </Picker>
-        </View>
+          </View>
+        )}
+
+        <Text style={styles.label}>Grad*</Text>
+        <TextInput
+          style={[styles.input, { backgroundColor: "#f0f0f0", color: "#666" }]}
+          value={form.grad}
+          editable={false}
+          placeholder={isGeocoding ? "Pronalazim grad..." : "Grad će biti automatski određen"}
+        />
 
         <Text style={styles.label}>Država*</Text>
         <TextInput
@@ -509,10 +582,11 @@ const CreateEventPage = () => {
             />
 
             <ContentSection
-              sadrzaj={sadrzaj}
-              setSadrzaj={setSadrzaj}
-              onDeleteSadrzaj={removeSadrzaj}
-            />
+  sadrzaj={sadrzaj}
+  setSadrzaj={setSadrzaj}
+  onDeleteSadrzaj={removeSadrzaj}
+  eventLocation={form.koordinate.lat !== 0 ? form.koordinate : undefined}
+/>
 
             <TicketList
               karte={karte}
@@ -604,7 +678,7 @@ const CreateEventPage = () => {
           </View>
         </Modal>
 
-        {isSubmitting && (
+        {(isSubmitting || isGeocoding) && (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#B8651B" />
           </View>
@@ -613,7 +687,7 @@ const CreateEventPage = () => {
         <TouchableOpacity
           style={styles.submitBtn}
           onPress={handleSubmit}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isGeocoding}
         >
           <Text style={styles.submitBtnText}>
             {isSubmitting ? "Čuvanje..." : "Sačuvaj"}

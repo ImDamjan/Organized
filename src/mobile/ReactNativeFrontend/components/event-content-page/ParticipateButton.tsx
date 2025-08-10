@@ -100,6 +100,7 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
 
 const styles = StyleSheet.create({
   container: {
+    marginTop: 30
   },
   button: {
     backgroundColor: '#B8651B',

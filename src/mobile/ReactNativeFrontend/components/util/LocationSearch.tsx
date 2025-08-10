@@ -60,14 +60,13 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
           .slice(0, 4)
           .join(", ");
 
-        setFoundAddress("Adresa pronađena!");
+    
         onLocationFound({
           address: formatted,
           lat: parseFloat(data[0].lat),
           lng: parseFloat(data[0].lon),
         });
       } else {
-        Alert.alert("Greška", "Adresa nije pronađena!");
         setFoundAddress("");
       }
     } catch (error) {

@@ -20,6 +20,7 @@ export type Stavka = {
 };
 
 export type Stand = {
+  naziv: string;
   dobavljac: string;
   lokacija: AddressCoordinates;
   stavke: Stavka[];
