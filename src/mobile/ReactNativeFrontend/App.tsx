@@ -1,6 +1,12 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { View, ActivityIndicator, Alert } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { checkAuth, clearAuthData } from "./utils/authMiddleware";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// Import svih stranica
 import LandingPage from "./pages/landing-page";
 import RegisterPage from "./pages/register-page";
 import LoginPage from "./pages/login-page";
@@ -15,10 +21,6 @@ import EditEventPage from "./pages/edit-event-page";
 import ContentItemDetailsPage from "./pages/content-item-details-page";
 import { RootStackParamList } from "./navigation/types";
 import { useFonts } from "expo-font";
-import { View, Text } from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-
-
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -35,37 +37,117 @@ function App() {
     "Rubik-Lightitalic": require("./assets/fonts/RUBIK-LIGHTITALIC.ttf")
   });
 
-  if (!fontsLoaded) {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const initializeAuth = async () => {
+      try {
+        // PRIVREMENO REŠENJE: Brišemo token pri svakom pokretanju aplikacije
+        await AsyncStorage.removeItem('token');
+        console.log('Token obrisan pri pokretanju (privremena mera)');
+
+        // Provera da li postoji validan token
+        const tokenExists = await AsyncStorage.getItem('token');
+        if (tokenExists) {
+          const isValid = await checkAuth();
+          if (!isValid) {
+            await clearAuthData();
+          }
+        }
+      } catch (error) {
+        console.error('Greška pri inicijalnoj proveri autentifikacije:', error);
+        await clearAuthData();
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeAuth();
+  }, []);
+
+  if (!fontsLoaded || isLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Text>Učitavanje fontova...</Text>
+        <ActivityIndicator size="large" color="#B8651B" />
       </View>
     );
   }
 
+  const protectedRoutes: {
+    name: keyof RootStackParamList;
+    component: React.ComponentType<any>;
+  }[] = [
+    { name: "Account", component: AccountPage },
+    { name: "MyEvents", component: MyEventsPage },
+    { name: "CreateEvent", component: CreateEventPage },
+    { name: "EditEvent", component: EditEventPage },
+    { name: "ContentItemDetails", component: ContentItemDetailsPage },
+  ];
+
+  const handleProtectedRouteFocus = async (navigation: any) => {
+    try {
+      const isAuthenticated = await checkAuth();
+      if (!isAuthenticated) {
+        await clearAuthData();
+        Alert.alert(
+          'Sesija je istekla',
+          'Molimo vas da se ponovo prijavite',
+          [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
+        );
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
+      }
+    } catch (error) {
+      console.error('Greška pri proveri autentifikacije:', error);
+      await clearAuthData();
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      });
+    }
+  };
+
   return (
     <SafeAreaProvider>
       <NavigationContainer>
-      <Stack.Navigator
-        initialRouteName="Landing"
-        screenOptions={{ headerShown: false }}
-      >
-        <Stack.Screen name="Account" component={AccountPage} />
-        <Stack.Screen name="Landing" component={LandingPage} />
-        <Stack.Screen name="Register" component={RegisterPage} />
-        <Stack.Screen name="Login" component={LoginPage} />
-        <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />
-        <Stack.Screen name="Events" component={EventsPage} />
-        <Stack.Screen name="EventContent" component={EventContentPage} />
-        <Stack.Screen name="ResetPassword" component={ResetPasswordPage}></Stack.Screen>
-        <Stack.Screen name="MyEvents" component={MyEventsPage}></Stack.Screen>
-        <Stack.Screen name="CreateEvent" component={CreateEventPage}></Stack.Screen>
-        <Stack.Screen name="EditEvent" component={EditEventPage} />
-        <Stack.Screen name="ContentItemDetails" component={ContentItemDetailsPage} />
-      </Stack.Navigator>
-    </NavigationContainer>
+        <Stack.Navigator
+          initialRouteName="Landing"
+          screenOptions={{ headerShown: false }}
+        >
+          {/* Javne rute */}
+          <Stack.Screen name="Landing" component={LandingPage} />
+          <Stack.Screen name="Register" component={RegisterPage} />
+          <Stack.Screen name="Login" component={LoginPage} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />
+          
+          {/* Delimično zaštićena ruta */}
+          <Stack.Screen 
+            name="Events" 
+            component={EventsPage}
+            listeners={({ navigation }) => ({
+              focus: () => handleProtectedRouteFocus(navigation)
+            })}
+          />
+          
+          <Stack.Screen name="EventContent" component={EventContentPage} />
+          <Stack.Screen name="ResetPassword" component={ResetPasswordPage} />
+          
+          {/* Zaštićene rute */}
+          {protectedRoutes.map((route) => (
+            <Stack.Screen
+              key={route.name}
+              name={route.name}
+              component={route.component}
+              listeners={({ navigation }) => ({
+                focus: () => handleProtectedRouteFocus(navigation)
+              })}
+            />
+          ))}
+        </Stack.Navigator>
+      </NavigationContainer>
     </SafeAreaProvider>
-    
   );
 }
 

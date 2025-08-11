@@ -17,6 +17,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "../config";
+import axios from "axios";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Login">;
 
@@ -46,15 +47,10 @@ function LoginPage() {
         Lozinka: form.lozinka,
       };
 
-      const response = await fetch(`${API_URL}/users/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(loginDto),
-      });
+      const response = await axios.post(`${API_URL}/users/login`, loginDto);
+      const data = response.data;
 
-      const data = await response.json();
-
-      if (!response.ok) {
+      if (!response.data.token) {
         throw new Error(data.message || "Pogrešan email ili lozinka");
       }
 
@@ -74,7 +70,7 @@ function LoginPage() {
     } catch (error: any) {
       Alert.alert(
         "Greška pri prijavi", 
-        error.message || "Došlo je do greške prilikom prijave"
+        error.response?.data?.message || error.message || "Došlo je do greške prilikom prijave"
       );
       console.error("Login error:", error);
     } finally {
@@ -97,14 +93,12 @@ function LoginPage() {
             value={form.email}
             onChangeText={(value) => handleChange("email", value)}
             keyboardType="email-address"
-         
           />
 
           <PasswordInput
             label="Lozinka"
             value={form.lozinka}
             onChangeText={(value) => handleChange("lozinka", value)}
-        
           />
 
           <TouchableOpacity

@@ -1,17 +1,48 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Image, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
+import { checkAuth } from '../../utils/authMiddleware';
 
 const Navbar = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  const handleNavigation = async (routeName: keyof RootStackParamList) => {
+    try {
+      if (routeName === 'Events') {
+        navigation.navigate('Events');
+        return;
+      }
+
+      const isAuthenticated = await checkAuth();
+      if (!isAuthenticated) {
+        Alert.alert('Potrebna prijava', 'Morate biti prijavljeni da biste pristupili ovoj stranici');
+        navigation.navigate('Login');
+        return;
+      }
+
+      switch(routeName)
+      {
+        case 'Account':
+        navigation.navigate('Account');
+        break;
+      case 'MyEvents':
+        navigation.navigate('MyEvents');
+        break;
+      }
+      
+    } catch (error) {
+      console.error('Navigation error:', error);
+      navigation.navigate('Login');
+    }
+  };
 
   return (
     <View style={styles.container}>
       <TouchableOpacity 
         style={styles.iconContainer}
-        onPress={() => navigation.navigate('Events')}
+        onPress={() => handleNavigation('Events')}
       >
         <Image
           source={require('../../assets/images/home.png')} 
@@ -22,7 +53,7 @@ const Navbar = () => {
 
       <TouchableOpacity 
         style={styles.iconContainer}
-        onPress={() => navigation.navigate('MyEvents')}
+        onPress={() => handleNavigation('MyEvents')}
       >
         <Image
           source={require('../../assets/images/my-events.png')} 
@@ -31,10 +62,9 @@ const Navbar = () => {
         />
       </TouchableOpacity>
 
-      {/* Account ikonica */}
       <TouchableOpacity 
         style={styles.iconContainer}
-        onPress={() => navigation.navigate('Account')}
+        onPress={() => handleNavigation('Account')}
       >
         <Image
           source={require('../../assets/images/profile.png')} 
@@ -59,8 +89,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     borderTopWidth: 1,
     borderTopColor: '#aaa',
-    
-    
   },
   iconContainer: {
     flex: 1,
@@ -70,7 +98,6 @@ const styles = StyleSheet.create({
   icon: {
     width: 30,
     height: 30,
-    
   }
 });
 
