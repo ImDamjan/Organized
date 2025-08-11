@@ -91,6 +91,7 @@ const EventContent: React.FC<EventContentProps> = ({ sadrzaji }) => {
 const styles = StyleSheet.create({
   container: {
     marginBottom: 30,
+    
   },
   title: {
     fontSize: 20,

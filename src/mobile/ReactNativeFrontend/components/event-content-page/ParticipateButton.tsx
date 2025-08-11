@@ -6,16 +6,18 @@ import {
   Modal, 
   StyleSheet, 
   ScrollView,
-  ActivityIndicator 
+  ActivityIndicator,
+  Alert 
 } from 'react-native';
 
 interface TicketType {
   id: string;
-  Naziv: string;
-  Cena: number;
-  Opis: string;
-  MaxKolicina: number;
-  TrenutnoRezervisano: number;
+  naziv: string;  // Promenjeno iz Naziv u naziv
+  cena: number;   // Promenjeno iz Cena u cena
+  opis: string;
+  maxKolicina: number;  // Promenjeno iz MaxKolicina
+  trenutnoRezervisano: number;  // Promenjeno iz TrenutnoRezervisano
+  eventId: string;
 }
 
 interface ParticipateButtonProps {
@@ -66,16 +68,16 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
               <ScrollView style={styles.ticketsContainer}>
                 {tickets.map(ticket => (
                   <View key={ticket.id} style={styles.ticketCard}>
-                    <Text style={styles.ticketName}>{ticket.Naziv}</Text>
-                    <Text style={styles.ticketPrice}>{ticket.Cena} RSD</Text>
-                    <Text style={styles.ticketDescription}>{ticket.Opis}</Text>
+                    <Text style={styles.ticketName}>{ticket.naziv}</Text>
+                    <Text style={styles.ticketPrice}>{ticket.cena} RSD</Text>
+                    <Text style={styles.ticketDescription}>{ticket.opis}</Text>
                     <Text style={styles.ticketAvailability}>
-                      Dostupno: {ticket.MaxKolicina - ticket.TrenutnoRezervisano} / {ticket.MaxKolicina}
+                      Dostupno: {ticket.maxKolicina - ticket.trenutnoRezervisano} / {ticket.maxKolicina}
                     </Text>
                     <TouchableOpacity 
                       style={styles.selectButton}
                       onPress={() => {
-                        alert(`Izabrali ste kartu: ${ticket.Naziv}`);
+                        Alert.alert(`Izabrali ste kartu: ${ticket.naziv}`);
                       }}
                     >
                       <Text style={styles.selectButtonText}>Izaberi</Text>
@@ -100,8 +102,7 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 30,
-    paddingHorizontal: 16,
+    marginTop: 30
   },
   button: {
     backgroundColor: '#B8651B',
