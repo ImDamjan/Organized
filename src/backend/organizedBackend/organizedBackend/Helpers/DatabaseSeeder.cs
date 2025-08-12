@@ -28,14 +28,10 @@ public class DatabaseSeeder
         {
             Ime = "Petar",
             Prezime = "Perić",
-            Adresa = "Ulica 1",
             Telefon = "0601111111",
-            Drzava = "Srbija",
-            Grad = "Beograd",
             Email = "korisnik@example.com",
             LozinkaHash = userHash,
             LozinkaSalt = userSalt,
-            IsPosetilac = true,
             Profilna = ""
         };
 
@@ -43,14 +39,10 @@ public class DatabaseSeeder
         {
             Ime = "Milan",
             Prezime = "Milić",
-            Adresa = "Ulica 2",
             Telefon = "0602222222",
-            Drzava = "Srbija",
-            Grad = "Novi Sad",
             Email = "organizator@example.com",
             LozinkaHash = orgHash,
             LozinkaSalt = orgSalt,
-            IsPosetilac = false,
             Profilna = ""
         };
 

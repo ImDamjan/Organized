@@ -33,15 +33,11 @@ public class UserService : IUserService
         {
             Ime = dto.Ime,
             Prezime = dto.Prezime,
-            Adresa = dto.Adresa,
             Telefon = dto.Telefon,
-            Drzava = dto.Drzava,
-            Grad = dto.Grad,
             Email = dto.Email,
             LozinkaHash = hash,
             LozinkaSalt = salt,
-            Profilna = dto.Profilna,
-            IsPosetilac = dto.IsPosetilac,
+            Profilna = "/profileImages/defaultUserIcon.svg",
         };
 
         await _users.InsertOneAsync(user);
@@ -67,7 +63,8 @@ public class UserService : IUserService
             throw new Exception("Pogrešan email ili lozinka.");
 
         var token = GenerateJwt(user);
-        return (token, user.IsPosetilac);
+        bool isPosetilac = false; 
+        return (token, isPosetilac);
     }
 
     private string GenerateJwt(User user)
@@ -80,7 +77,7 @@ public class UserService : IUserService
             Subject = new ClaimsIdentity(new[]
             {
                 new Claim(ClaimTypes.Email, user.Email),
-                new Claim("IsPosetilac", user.IsPosetilac.ToString().ToLower())
+
             }),
             Expires = DateTime.UtcNow.AddDays(1),
             Issuer = _config["Jwt:Issuer"],      
@@ -155,4 +152,42 @@ public class UserService : IUserService
         return await _users.Find(_ => true).ToListAsync();
     }
 
+    public async Task UpdateUserAsync(string currentEmail, UpdateUserDto dto)
+    {
+        var user = await _users.Find(u => u.Email == currentEmail).FirstOrDefaultAsync();
+        if (user == null)
+            throw new Exception("User not found.");
+
+        // Only update allowed fields
+        user.Ime = dto.Ime;
+        user.Prezime = dto.Prezime;
+        user.Telefon = dto.Telefon;
+
+        // Ensure the filter uses a valid ObjectId
+        if (string.IsNullOrEmpty(user.Id) || !ObjectId.TryParse(user.Id, out var objectId))
+            throw new Exception("Invalid or missing user ID.");
+
+        // Update the user in the database
+        var result = await _users.ReplaceOneAsync(u => u.Id == user.Id, user);
+        if (!result.IsAcknowledged || result.ModifiedCount == 0)
+            throw new Exception("Failed to update user information.");
+    }
+
+    public async Task ChangePasswordAsync(string email, ChangePasswordDto dto)
+    {
+        var user = await _users.Find(u => u.Email == email).FirstOrDefaultAsync();
+        if (user == null)
+            throw new Exception("User not found.");
+
+        if (!PasswordHelper.VerifyPasswordHash(dto.CurrentPassword, user.LozinkaHash, user.LozinkaSalt))
+            throw new Exception("Current password is incorrect.");
+
+        PasswordHelper.CreatePasswordHash(dto.NewPassword, out byte[] hash, out byte[] salt);
+        user.LozinkaHash = hash;
+        user.LozinkaSalt = salt;
+
+        var result = await _users.ReplaceOneAsync(u => u.Id == user.Id, user);
+        if (!result.IsAcknowledged || result.ModifiedCount == 0)
+            throw new Exception("Failed to change password.");
+    }
 }

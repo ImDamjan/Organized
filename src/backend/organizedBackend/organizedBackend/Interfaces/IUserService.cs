@@ -7,4 +7,7 @@ public interface IUserService
     Task ResetPasswordAsync(ResetPasswordDto dto);
     Task SendResetPasswordTokenAsync(string email);
     Task<List<User>> GetAllUsersAsync();
+
+    Task UpdateUserAsync(string email, UpdateUserDto dto);
+    Task ChangePasswordAsync(string email, ChangePasswordDto dto);
 }

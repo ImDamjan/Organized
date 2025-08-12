@@ -1,6 +1,6 @@
 const mainUrl = import.meta.env.VITE_API_URL;
 
-type methodType = "GET" | "POST";
+type methodType = "GET" | "POST" | "PUT";
 
 const fetchAPI = async (
   endpoint: string,
@@ -65,6 +65,35 @@ export function getFilteredEvents({
   return fetchAPI(`events/filter?${params.toString()}`, "GET");
 }
 
+export async function getUserData() {
+  const response = await fetchAPI("users/me", "GET");
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch user data");
+  }
+
+  return response.json();
+}
+
+export async function updateUser({
+  ime,
+  prezime,
+  telefon,
+}: {
+  ime: string;
+  prezime: string;
+  telefon: string;
+}) {
+  return fetchAPI("users/update", "PUT", { ime, prezime, telefon }).then(
+    (response) => {
+      if (!response.ok) {
+        throw new Error("Failed to update user information");
+      }
+      return response.json();
+    },
+  );
+}
+
 export async function getEventById(id: string): Promise<IncomingDogadjaj> {
   return fetchAPI(`events/${id}`, "GET").then(async (response) => {
     if (!response.ok) {
@@ -125,7 +154,6 @@ export async function getMyEvents() {
     registered: data.registered || [],
   };
 }
-
 
 export async function getCitiesFilter() {
   return fetchAPI("events/cities", "GET");

@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import type { SubmitErrorHandler, SubmitHandler } from "react-hook-form";
 import z from "zod";
 import { useForm, Controller, FormProvider } from "react-hook-form";
@@ -12,8 +12,12 @@ import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import UploadProfileImage from "./editEventPage/popups/UploadProfileImage";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { updateUser, getUserData } from "../services/api";
 
-const formSchema = z.object({
+const url = import.meta.env.VITE_API_URL;
+
+// Profile info schema
+const profileSchema = z.object({
   formData: z.object({
     ime: z
       .string()
@@ -26,80 +30,99 @@ const formSchema = z.object({
       message: "Molimo unesite ispravan broj telefona.",
     }),
   }),
-  passwords: z
-    .object({
-      oldPassword: z
-        .string()
-        .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
-      newPassword: z
-        .string()
-        .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
-      confirmPassword: z
-        .string()
-        .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
-    })
-    .refine((data) => data.newPassword === data.confirmPassword, {
-      message: "Nova lozinka i potvrda moraju se poklapati.",
-      path: ["confirmPassword"],
-    }),
   profileImage: z.instanceof(Blob).optional(),
 });
 
-type Schema = z.infer<typeof formSchema>;
+type ProfileSchema = z.infer<typeof profileSchema>;
+
+// Password change schema
+const passwordSchema = z
+  .object({
+    oldPassword: z
+      .string()
+      .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
+    newPassword: z
+      .string()
+      .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
+    confirmPassword: z
+      .string()
+      .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Nova lozinka i potvrda moraju se poklapati.",
+    path: ["confirmPassword"],
+  });
+
+type PasswordSchema = z.infer<typeof passwordSchema>;
 
 const ProfilePage = () => {
-  const methods = useForm<Schema>({
+  const profileForm = useForm<ProfileSchema>({
     defaultValues: {
-      formData: {},
+      formData: {
+        ime: "",
+        prezime: "",
+        email: "",
+        telefon: "",
+      },
     },
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(profileSchema),
   });
-  const { register, formState, handleSubmit, setValue, control, watch } =
-    methods;
 
-  const [isLoading, setIsLoading] = useState(false);
+  const passwordForm = useForm<PasswordSchema>({
+    defaultValues: {
+      oldPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+    resolver: zodResolver(passwordSchema),
+  });
+
+  const { register, formState, handleSubmit, setValue, control } = profileForm;
+  const {
+    register: registerPassword,
+    formState: passwordState,
+    handleSubmit: handlePasswordSubmit,
+  } = passwordForm;
+
+  const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [showPassword, setShowPassword] = useState({
     oldPassword: false,
     newPassword: false,
     confirmPassword: false,
   });
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [avatarPreview, setAvatarPreview] = useState("");
   const [balance, setBalance] = useState(21000);
-  const [newPassword, setNewPassword] = useState("");
   const [showWallet, setShowWallet] = useState(false);
 
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
 
-  const emailRef = useRef<HTMLInputElement>(null);
-  const confirmPasswordRef = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
-    fetch("/profil.json")
-      .then((res) => res.json())
-      .then((data) => {
-        setAvatarPreview(data.profilna || "");
+    async function loadUserData() {
+      try {
+        const data = await getUserData();
+        setAvatarPreview(`${url}${data.profilna}` || "");
         setValue("formData", {
           ime: data.ime || "",
           prezime: data.prezime || "",
           email: data.email || "",
-          telefon: data.telefon || "",
+          telefon: data.brojTelefona || "",
         });
         setIsLoading(false);
-      });
-  }, []);
+      } catch (error) {
+        console.error("Failed to load user data", error);
+      }
+    }
+    loadUserData();
+  }, [setValue]);
 
   useEffect(() => {
     if (!uploadedBlob) return;
     const url = URL.createObjectURL(uploadedBlob);
     setAvatarPreview(url);
-    // Clean up
     return () => URL.revokeObjectURL(url);
   }, [uploadedBlob]);
-
-  console.log(formState.errors);
 
   if (isLoading)
     return (
@@ -115,30 +138,38 @@ const ProfilePage = () => {
       </>
     );
 
-  const handleEdit = () => {
-    setIsEditing(true);
+  const handleEdit = () => setIsEditing(true);
+  const handleCancel = () => setIsEditing(false);
+
+  const onProfileSubmit: SubmitHandler<ProfileSchema> = async (data) => {
+    try {
+      const { ime, prezime, telefon } = data.formData;
+      await updateUser({ ime, prezime, telefon });
+      setIsEditing(false);
+    } catch (error) {
+      console.error(error);
+    }
   };
 
-  const handleCancel = () => {
-    setIsEditing(false);
+  const onPasswordSubmit: SubmitHandler<PasswordSchema> = async (data) => {
+    console.log("Password change data:", data);
   };
-
-  const handleConfirm: SubmitHandler<any> = (data) => {
-    console.log(data);
-  };
-
-  const handleError: SubmitErrorHandler<any> = (error) => console.log(error);
 
   return (
     <>
       <Navbar />
       <div className="profile-container">
-        <FormProvider {...methods}>
-          <form
-            className="profile-content"
-            onSubmit={handleSubmit(handleConfirm, handleError)}
-          >
-            <div className="profile-form">
+        <FormProvider {...profileForm}>
+          <UploadProfileImage
+            isUploadShown={isUploadShown}
+            setIsUploadShown={setIsUploadShown}
+            setUploadedBlob={setUploadedBlob}
+            isProfileAvatar={true}
+          />
+
+          <div className="profile-form">
+            {/* PROFILE INFO FORM */}
+            <form onSubmit={handleSubmit(onProfileSubmit)}>
               <h2>Profil</h2>
               <div className="profile-input">
                 <div>
@@ -178,16 +209,14 @@ const ProfilePage = () => {
                         disabled={!isEditing}
                       />
                     </div>
-                    {
-                      <span className="error-message">
-                        {formState.errors?.formData?.email?.message || (
-                          <>&nbsp;</>
-                        )}
-                      </span>
-                    }
+                    <span className="error-message">
+                      {formState.errors?.formData?.email?.message || (
+                        <>&nbsp;</>
+                      )}
+                    </span>
                   </div>
                 </div>
-                {/* Broj telefona */}
+                {/* Phone */}
                 <div className="profile-row">
                   <div className="profile-field" style={{ flex: 1 }}>
                     <label>Broj telefona</label>
@@ -207,13 +236,11 @@ const ProfilePage = () => {
                           />
                         )}
                       />
-                      {
-                        <span className="error-message">
-                          {formState.errors?.formData?.telefon?.message || (
-                            <>&nbsp;</>
-                          )}
-                        </span>
-                      }
+                      <span className="error-message">
+                        {formState.errors?.formData?.telefon?.message || (
+                          <>&nbsp;</>
+                        )}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -236,6 +263,10 @@ const ProfilePage = () => {
                   </>
                 )}
               </div>
+            </form>
+
+            {/* PASSWORD CHANGE FORM */}
+            <form onSubmit={handlePasswordSubmit(onPasswordSubmit)}>
               <h2>Izmeni lozinku</h2>
               <div className="password-wrapper profile-input">
                 <div className="profile-field">
@@ -245,7 +276,7 @@ const ProfilePage = () => {
                       type={showPassword.oldPassword ? "text" : "password"}
                       autoComplete="new-password"
                       className="form-field"
-                      {...register("passwords.oldPassword")}
+                      {...registerPassword("oldPassword")}
                     />
                     <button
                       type="button"
@@ -263,18 +294,16 @@ const ProfilePage = () => {
                   </div>
                 </div>
                 <span className="error-message">
-                  {formState.errors?.passwords?.oldPassword?.message ||
-                    formState.errors?.passwords?.oldPassword?.message || (
-                      <>&nbsp;</>
-                    )}
+                  {passwordState.errors?.oldPassword?.message || <>&nbsp;</>}
                 </span>
+
                 <div className="profile-field">
                   <label>Nova lozinka</label>
                   <div style={{ position: "relative" }}>
                     <input
                       type={showPassword.newPassword ? "text" : "password"}
                       autoComplete="new-password"
-                      {...register("passwords.newPassword")}
+                      {...registerPassword("newPassword")}
                       className="form-field"
                     />
                     <button
@@ -293,11 +322,9 @@ const ProfilePage = () => {
                   </div>
                 </div>
                 <span className="error-message">
-                  {formState.errors?.passwords?.newPassword?.message ||
-                    formState.errors?.passwords?.newPassword?.message || (
-                      <>&nbsp;</>
-                    )}
+                  {passwordState.errors?.newPassword?.message || <>&nbsp;</>}
                 </span>
+
                 <div className="profile-field">
                   <label>Potvrda nove lozinke</label>
                   <div style={{ position: "relative" }}>
@@ -305,7 +332,7 @@ const ProfilePage = () => {
                       type={showPassword.confirmPassword ? "text" : "password"}
                       autoComplete="new-password"
                       className="form-field"
-                      {...register("passwords.confirmPassword")}
+                      {...registerPassword("confirmPassword")}
                     />
                     <button
                       type="button"
@@ -323,107 +350,99 @@ const ProfilePage = () => {
                   </div>
                 </div>
                 <span className="error-message">
-                  {formState.errors?.passwords?.confirmPassword?.message ||
-                    formState.errors?.passwords?.confirmPassword?.message || (
-                      <>&nbsp;</>
-                    )}
+                  {passwordState.errors?.confirmPassword?.message || (
+                    <>&nbsp;</>
+                  )}
                 </span>
               </div>
               <div className="profile-actions-row">
-                <button type="button" onClick={handleEdit}>
-                  Promeni šifru
-                </button>
+                <button type="submit">Promeni šifru</button>
               </div>
-            </div>
-            {/* DESNA STRANA */}
-            <div className="profile-side">
-              <div
-                className="profile-avatar"
-                style={{ cursor: isEditing ? "pointer" : "default" }}
-                onClick={() => isEditing && setIsUploadShown(true)}
-              >
-                <img
-                  src={
-                    avatarPreview
-                      ? avatarPreview
-                      : "/profilneSlike/default-user.png"
-                  }
-                  alt="Profilna"
-                  className="profile-avatar-img"
-                  style={{ objectFit: "cover" }}
-                />
-                {isEditing && (
-                  <div className="edit-avatar-btn" style={{ marginTop: 8 }}>
-                    Izmeni profilnu
-                  </div>
-                )}
-              </div>
-              <div className="profile-side-buttons">
-                <button
-                  type="button"
-                  hidden={isEditing}
-                  onClick={() => setShowWallet(true)}
-                >
-                  Novčanik
-                </button>
-              </div>
-            </div>
-            {/* WALLET MODAL */}
-            {showWallet && (
-              <div
-                style={{
-                  position: "fixed",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  background: "rgba(0,0,0,0.4)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  zIndex: 9999,
-                }}
-                onClick={() => setShowWallet(false)}
-              >
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    background: "#fdefe4",
-                    padding: 32,
-                    borderRadius: 16,
-                    minWidth: 360,
-                    minHeight: 220,
-                    boxShadow: "0 2px 18px rgba(0,0,0,0.15)",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                  }}
-                >
-                  <Wallet
-                    balance={balance}
-                    onAddFunds={() => setBalance((prev) => prev + 1000)}
-                    onWithdraw={() =>
-                      setBalance((prev) => Math.max(prev - 1000, 0))
-                    }
-                  />
-                  <button
-                    className="wallet-btn"
-                    style={{ marginTop: 24 }}
-                    onClick={() => setShowWallet(false)}
-                  >
-                    Zatvori
-                  </button>
+            </form>
+          </div>
+
+          {/* RIGHT SIDE */}
+          <div className="profile-side">
+            <div
+              className="profile-avatar"
+              style={{ cursor: isEditing ? "pointer" : "default" }}
+              onClick={() => isEditing && setIsUploadShown(true)}
+            >
+              <img
+                src={
+                  avatarPreview
+                    ? avatarPreview
+                    : "/profilneSlike/default-user.png"
+                }
+                alt="Profilna"
+                className="profile-avatar-img"
+                style={{ objectFit: "cover" }}
+              />
+              {isEditing && (
+                <div className="edit-avatar-btn" style={{ marginTop: 8 }}>
+                  Izmeni profilnu
                 </div>
+              )}
+            </div>
+            <div className="profile-side-buttons">
+              <button
+                type="button"
+                hidden={isEditing}
+                onClick={() => setShowWallet(true)}
+              >
+                Novčanik
+              </button>
+            </div>
+          </div>
+
+          {/* WALLET MODAL */}
+          {showWallet && (
+            <div
+              style={{
+                position: "fixed",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                background: "rgba(0,0,0,0.4)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999,
+              }}
+              onClick={() => setShowWallet(false)}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  background: "#fdefe4",
+                  padding: 32,
+                  borderRadius: 16,
+                  minWidth: 360,
+                  minHeight: 220,
+                  boxShadow: "0 2px 18px rgba(0,0,0,0.15)",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                }}
+              >
+                <Wallet
+                  balance={balance}
+                  onAddFunds={() => setBalance((prev) => prev + 1000)}
+                  onWithdraw={() =>
+                    setBalance((prev) => Math.max(prev - 1000, 0))
+                  }
+                />
+                <button
+                  className="wallet-btn"
+                  style={{ marginTop: 24 }}
+                  onClick={() => setShowWallet(false)}
+                >
+                  Zatvori
+                </button>
               </div>
-            )}
-            {/* UPLOAD MODAL ZA SLIKU */}
-            <UploadProfileImage
-              isUploadShown={isUploadShown}
-              setIsUploadShown={setIsUploadShown}
-              setUploadedBlob={setUploadedBlob}
-              isProfileAvatar={true}
-            />
-          </form>
+            </div>
+          )}
         </FormProvider>
       </div>
     </>

@@ -47,7 +47,7 @@ public class UsersController : ControllerBase
                 Expires = DateTimeOffset.UtcNow.AddDays(1)
             });
 
-            return Ok(new { message = "Login successful", isPosetilac = result.isPosetilac });
+            return Ok(new { message = "Login successful" });
         }
         catch (Exception ex)
         {
@@ -143,11 +143,84 @@ public class UsersController : ControllerBase
     {
         var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
         var isPosetilacClaim = User.FindFirst("IsPosetilac")?.Value;
-        bool isPosetilac = false;
-        if (!string.IsNullOrEmpty(isPosetilacClaim))
+
+        return Ok(new { isLoggedIn = true, email });
+    }
+
+    [Authorize]
+    [HttpPut("update")]
+    public async Task<IActionResult> UpdateUser([FromBody] UpdateUserDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized("User not authenticated.");
+
+        try
         {
-            bool.TryParse(isPosetilacClaim, out isPosetilac);
+            await _userService.UpdateUserAsync(email, dto);
+            return Ok(new { message = "User information updated successfully." });
         }
-        return Ok(new { isLoggedIn = true, email, isPosetilac });
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [Authorize]
+    [HttpPut("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized("User not authenticated.");
+
+        try
+        {
+            await _userService.ChangePasswordAsync(email, dto);
+            return Ok(new { message = "Password changed successfully." });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetUserInfo()
+    {
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized("User not authenticated.");
+
+        try
+        {
+            var users = await _userService.GetAllUsersAsync();
+            var user = users.FirstOrDefault(u => u.Email == email);
+
+            if (user == null)
+                return NotFound("User not found.");
+
+            var userInfo = new
+            {
+                ime = user.Ime,
+                prezime = user.Prezime,
+                brojTelefona = user.Telefon,
+                email = user.Email,
+                profilna = user.Profilna 
+            };
+
+            return Ok(userInfo);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 }
