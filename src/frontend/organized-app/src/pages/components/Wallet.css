@@ -1,6 +1,6 @@
 .wallet-container {
   width: 315px; /* 394px - 20% = 315px */
-  height: 257px; /* 262px - 5px = 257px */
+  height: auto; /* omogućava da kartica raste sa sadržajem */
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background: transparent;
   display: flex;
@@ -38,8 +38,8 @@
   padding: 26px 21px; /* 32px - 20% = 26px, 26px - 20% = 21px */
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  height: 200px; /* 205px - 5px = 200px */
+  justify-content: flex-start;
+  gap: 10px;
   box-shadow: 0 5px 21px rgba(183, 103, 27, 0.2); /* 6px - 20% = 5px, 26px - 20% = 21px */
   position: relative;
   overflow: hidden;
@@ -77,46 +77,57 @@
   margin: 0;
 }
 
-.wallet-actions {
+/* Sekcija za unos */
+.wallet-section {
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 15px; /* 19px - 20% = 15px */
-}
-
-.wallet-action-btn {
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 5px; /* 6px - 20% = 5px */
-  font-size: 10px; /* 13px - 20% = 10px */
+  gap: 8px;
+  margin-top: 5px;
+}
+
+/* Polje za unos */
+.wallet-input {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
   font-weight: 500;
-  transition: all 0.2s ease;
-  padding: 10px 13px; /* 13px - 20% = 10px, 16px - 20% = 13px */
-  border-radius: 8px; /* 10px - 20% = 8px */
-  flex: 1;
+  outline: none;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  transition: background 0.2s ease;
 }
 
-.wallet-action-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+.wallet-input::placeholder {
+  color: rgba(255, 255, 255, 0.7);
 }
 
-.wallet-action-btn span {
-  font-size: 9px; /* 11px - 20% = 9px */
-  text-align: center;
+.wallet-input:focus {
+  background: rgba(255, 255, 255, 0.25);
 }
 
-.wallet-divider {
-  width: 1px;
-  height: 38px; /* 48px - 20% = 38px */
-  background: rgba(255, 255, 255, 0.3);
-  margin: 0 10px; /* 13px - 20% = 10px */
+/* Dugme za potvrdu */
+.wallet-action-btn.add-funds,
+.wallet-action-btn.withdraw {
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  padding: 8px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.wallet-action-btn.add-funds:hover {
+  background: rgba(46, 204, 113, 0.3);
+}
+
+.wallet-action-btn.withdraw:hover {
+  background: rgba(231, 76, 60, 0.3);
 }
 
 .wallet-action-btn:focus {
@@ -140,15 +151,11 @@
   }
   
   .wallet-card {
-    height: 224px;
+    height: auto;
     padding: 26px 19px;
   }
   
   .wallet-balance {
     font-size: 29px;
-  }
-  
-  .wallet-actions {
-    margin-top: 13px;
   }
 }
