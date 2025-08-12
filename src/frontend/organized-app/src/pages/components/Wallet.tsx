@@ -64,7 +64,7 @@ const Wallet: React.FC<WalletProps> = ({
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M8 14L8 2M4 10L8 14L12 10" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span>Podigni novac</span>
+            <span>Podigni sredstsva</span>
           </button>
         </div>
       </div>
