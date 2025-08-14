@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using organizedBackend.DTOs;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 [ApiController]
 [Route("[controller]")]
@@ -167,4 +168,15 @@ public class UsersController : ControllerBase
         return Ok("Novac skinut sa novčanika.");
     }
 
+    [Authorize]
+    [HttpGet("wallet")]
+    public async Task<IActionResult> GetWalletBalance()
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized(new { message = "User ID not found in token." });
+
+        var balance = await _userService.GetWalletBalanceAsync(userId);
+        return Ok(new { balance });
+    }
 }
