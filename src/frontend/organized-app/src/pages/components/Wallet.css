@@ -131,12 +131,11 @@
 
 .wallet-action-btn.add-funds:hover {
   background: rgba(46, 204, 113, 0.3);
-  transform: translateY(-1px);
+
 }
 
 .wallet-action-btn.withdraw:hover {
-  background: rgba(231, 76, 60, 0.3);
-  transform: translateY(-1px);
+  background: rgba(46, 204, 113, 0.3);
 }
 
 .wallet-action-btn:focus {
@@ -144,9 +143,6 @@
   box-shadow: none;
 }
 
-.wallet-action-btn:active {
-  transform: translateY(0);
-}
 
 @media (max-width: 600px) {
   .wallet-container {
