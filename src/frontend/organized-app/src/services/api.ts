@@ -126,7 +126,31 @@ export async function getMyEvents() {
   };
 }
 
-
 export async function getCitiesFilter() {
   return fetchAPI("events/cities", "GET");
+}
+
+export async function getWalletBalance(): Promise<number> {
+  const res = await fetchAPI("Users/wallet", "GET");
+  if (!res.ok) throw new Error("Failed to fetch wallet balance");
+  const data = await res.json();
+  return data.balance;
+}
+
+export async function addFunds(amount: number): Promise<void> {
+  const res = await fetchAPI("Users/wallet/add", "POST", { amount });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Failed to add funds: ${res.status} ${text}`);
+  }
+  // backend vraća plain text -> ne parsiramo JSON ovde
+}
+
+export async function withdrawFunds(amount: number): Promise<void> {
+  const res = await fetchAPI("Users/wallet/subtract", "POST", { amount });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Failed to withdraw funds: ${res.status} ${text}`);
+  }
+  // backend vraća plain text -> ne parsiramo JSON ovde
 }

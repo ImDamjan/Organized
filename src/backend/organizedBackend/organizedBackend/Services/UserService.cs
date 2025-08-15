@@ -155,20 +155,27 @@ public class UserService : IUserService
 
     public async Task<bool> AddToWallet(string userId, decimal amount)
     {
+        if (amount <= 0m || amount > 1_000_000m) return false;
+
+        const decimal maxBalance = 1_000_000m;
+
+        // Dozvoli dodavanje samo ako bi novo stanje ostalo ≤ maxBalance
+        var filter = Builders<User>.Filter.Where(u => u.Id == userId && u.Wallet <= maxBalance - amount);
         var update = Builders<User>.Update.Inc(u => u.Wallet, amount);
-        var result = await _users.UpdateOneAsync(u => u.Id == userId, update);
-        return result.ModifiedCount > 0;
+
+        var result = await _users.UpdateOneAsync(filter, update);
+        return result.ModifiedCount == 1;
     }
 
     public async Task<bool> SubtractFromWallet(string userId, decimal amount)
     {
-        var user = await _users.Find(u => u.Id == userId).FirstOrDefaultAsync();
-        if (user == null || user.Wallet < amount)
-            return false;
+        if (amount <= 0m || amount > 1_000_000m) return false;
 
+        var filter = Builders<User>.Filter.Where(u => u.Id == userId && u.Wallet >= amount);
         var update = Builders<User>.Update.Inc(u => u.Wallet, -amount);
-        var result = await _users.UpdateOneAsync(u => u.Id == userId, update);
-        return result.ModifiedCount > 0;
+
+        var result = await _users.UpdateOneAsync(filter, update);
+        return result.ModifiedCount == 1;
     }
     public async Task<decimal> GetWalletBalanceAsync(string userId)
     {

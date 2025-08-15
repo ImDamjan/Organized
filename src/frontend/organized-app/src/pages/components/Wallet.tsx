@@ -1,33 +1,94 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { getWalletBalance, addFunds, withdrawFunds } from '../../services/api';
 import './Wallet.css';
 
 interface WalletProps {
-  balance: number;
-  onAddFunds?: (amount: number) => void;
-  onWithdraw?: (amount: number) => void;
   className?: string;
 }
 
-const Wallet: React.FC<WalletProps> = ({ 
-  balance, 
-  onAddFunds, 
-  onWithdraw, 
-  className = '' 
-}) => {
+const Wallet: React.FC<WalletProps> = ({ className = '' }) => {
+  const [balance, setBalance] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [processing, setProcessing] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
   const [addAmount, setAddAmount] = useState<number>(0);
   const [withdrawAmount, setWithdrawAmount] = useState<number>(0);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('sr-RS', {
-      style: 'currency',
-      currency: 'RSD',
-      minimumFractionDigits: 2
-    }).format(amount);
+  useEffect(() => {
+    fetchBalance();
+  }, []);
+
+  const fetchBalance = async () => {
+    try {
+      setLoading(true);
+      const b = await getWalletBalance();
+      setBalance(b);
+      setError(null);
+    } catch {
+      // prikazi samo neutralnu poruku ili ništa (bez backend teksta)
+      setError('Greška pri učitavanju stanja novčanika');
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handleAddFunds = async () => {
+    if (addAmount <= 0) {
+      setError('Iznos mora biti veći od 0');
+      return;
+    }
+    try {
+      setProcessing(true);
+      setError(null);
+      await addFunds(addAmount);
+      setAddAmount(0);
+      await fetchBalance();
+    } catch {
+      setError('Greška pri uplati sredstava');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleWithdraw = async () => {
+    if (withdrawAmount <= 0) {
+      setError('Iznos mora biti veći od 0');
+      return;
+    }
+    if (withdrawAmount > balance) {
+      setError('Nemate dovoljno sredstava');
+      return;
+    }
+    try {
+      setProcessing(true);
+      setError(null);
+      await withdrawFunds(withdrawAmount);
+      setWithdrawAmount(0);
+      await fetchBalance();
+    } catch {
+      setError('Greška pri isplati sredstava');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat('sr-RS', { style: 'currency', currency: 'RSD', minimumFractionDigits: 2 }).format(amount);
+
+  if (loading) {
+    return (
+      <div className={`wallet-container ${className}`}>
+        <div className="wallet-card">
+          <div className="wallet-balance-section">
+            <div className="available-balance-label">Učitavam...</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`wallet-container ${className}`}>
-      {/* Header */}
       <div className="wallet-header">
         <span className="wallet-title">Novčanik</span>
         <div className="wallet-icon">
@@ -38,44 +99,55 @@ const Wallet: React.FC<WalletProps> = ({
         </div>
       </div>
 
-      {/* Main wallet card */}
       <div className="wallet-card">
         <div className="wallet-balance-section">
           <div className="available-balance-label">Raspoloživo stanje</div>
-          <div className="wallet-balance">
-            {formatCurrency(balance)}
-          </div>
+          <div className="wallet-balance">{formatCurrency(balance)}</div>
         </div>
 
-        {/* Input fields - jedno pored drugog */}
         <div className="wallet-inputs-container">
-          <input 
-            type="number" 
-            placeholder="Iznos za uplatu" 
-            value={addAmount || ''} 
-            onChange={(e) => setAddAmount(Number(e.target.value))}
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="Iznos za uplatu"
+            value={addAmount || ''}
+            onChange={(e) => {
+              setError(null);
+              setAddAmount(Number(e.target.value));
+            }}
             className="wallet-input"
+            disabled={processing}
           />
-          <input 
-            type="number" 
-            placeholder="Iznos za isplatu" 
-            value={withdrawAmount || ''} 
-            onChange={(e) => setWithdrawAmount(Number(e.target.value))}
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            max={balance}
+            placeholder="Iznos za isplatu"
+            value={withdrawAmount || ''}
+            onChange={(e) => {
+              setError(null);
+              const val = Number(e.target.value);
+              setWithdrawAmount(Math.min(val, balance));
+            }}
             className="wallet-input"
+            disabled={processing}
           />
         </div>
 
-        {/* Buttons container */}
         <div className="wallet-buttons-container">
-          <button 
-            className="wallet-action-btn add-funds" 
-            onClick={() => onAddFunds && onAddFunds(addAmount)}
+          <button
+            className="wallet-action-btn add-funds"
+            onClick={handleAddFunds}
+            disabled={processing || addAmount <= 0}
           >
             Potvrdi uplatu
           </button>
-          <button 
-            className="wallet-action-btn withdraw" 
-            onClick={() => onWithdraw && onWithdraw(withdrawAmount)}
+          <button
+            className="wallet-action-btn withdraw"
+            onClick={handleWithdraw}
+            disabled={processing || withdrawAmount <= 0 || withdrawAmount > balance}
           >
             Potvrdi isplatu
           </button>
