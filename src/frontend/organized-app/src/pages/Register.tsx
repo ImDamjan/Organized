@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import "./Register.css";
+import logo from '../assets/images/OrganizedLogo.png';
 
 const Register: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -88,7 +89,7 @@ const Register: React.FC = () => {
   return (
     <div className="register-container">
       <form className="register-form" onSubmit={handleSubmit}>
-        <img src="/OrganizedLogo.png" alt="Logo" className="logo" />
+        <img src={logo} alt="Logo" className="logo" />
         <h1>ORGANIZED</h1>
 
         <div className="form-row">
@@ -128,42 +129,6 @@ const Register: React.FC = () => {
           />
         </div>
 
-        <div className="form-group">
-          <label>Adresa</label>
-          <input
-            type="text"
-            name="adresa"
-            className="form-field"
-            value={formData.adresa}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-row">
-          <div className="form-group">
-            <label>Grad</label>
-            <input
-              type="text"
-              name="grad"
-              className="form-field"
-              value={formData.grad}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div className="form-group">
-            <label>Država</label>
-            <input
-              type="text"
-              name="drzava"
-              className="form-field"
-              value={formData.drzava}
-              onChange={handleChange}
-              required
-            />
-          </div>
-        </div>
 
         <div className="form-group">
           <label>Email adresa</label>
@@ -216,31 +181,6 @@ const Register: React.FC = () => {
             
           </div>
           {errors.potvrdiLozinku && <span className="error">{errors.potvrdiLozinku}</span>}
-        </div>
-
-
-
-        <div className="radio-group">
-          <label className="radio-label">
-            <input
-              type="radio"
-              name="uloga"
-              value="posetilac"
-              checked={formData.uloga === "posetilac"}
-              onChange={handleChange}
-            />
-            Posetilac
-          </label>
-          <label className="radio-label">
-            <input
-              type="radio"
-              name="uloga"
-              value="organizator"
-              checked={formData.uloga === "organizator"}
-              onChange={handleChange}
-            />
-            Organizator
-          </label>
         </div>
 
         <button type="submit" className="submit-btn">

@@ -25,7 +25,6 @@ const ONama = () => {
             Projekat je razvijen u sklopu studija informatike, kao praktična primena stečenih znanja, ali i kao prilika da pokažemo kako timski rad i entuzijazam mogu da rezultuju korisnim i inovativnim rešenjem.
           </p>
         </div>
-        {/* Slobodno zameni path do slike/avatara po želji */}
         <img src={partyImg} alt="Naš tim" className="about-team-img" />
         <div className="about-quote">
             <q>Najveća vrednost događaja su ljudi koje povezuješ.</q>

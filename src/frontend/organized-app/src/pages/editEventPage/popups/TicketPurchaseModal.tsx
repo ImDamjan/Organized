@@ -30,7 +30,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
 
   const formatirajDatum = (dateObj: Date | string) => {
     const date = new Date(dateObj);
-    return date.toLocaleDateString("sr-RS", {
+    return date.toLocaleDateString("sr-Latn-RS", {
       weekday: "long",
       day: "numeric",
       month: "long",
