@@ -1,0 +1,102 @@
+/* Force-override link stila u FC gridu */
+.fc a { color: inherit !important; text-decoration: none !important; }
+
+/* Brojevi dana i nazivi u headeru ne smeju biti plavi/podvučeni */
+.fc a.fc-daygrid-day-number { color: #7a6a60 !important; text-decoration: none !important; }
+.fc .fc-daygrid-day-number { color: #7a6a60 !important; text-decoration: none !important; }
+.fc a.fc-col-header-cell-cushion,
+.fc .fc-col-header-cell-cushion { color: #544941 !important; text-decoration: none !important; }
+
+
+/* ===== tema/varijable ===== */
+:root{
+  --fc-page-bg-color:#fff;
+  --fc-neutral-bg-color:#faf8f7;
+  --fc-border-color:#e6e6e6;
+  --fc-accent:#b7671b;
+  --fc-accent-700:#9a5716;
+  --fc-ink:#2c2a28;
+  --fc-sub:#6f6864;
+}
+
+/* ===== wrapper ===== */
+.calendar-page{
+  min-height:100vh; box-sizing:border-box; padding:16px; background:#fff;
+  font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,Noto Sans,sans-serif;
+}
+
+/* ===== toolbar (tvoj) ===== */
+.calendar-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+.picker{ display:flex; align-items:center; gap:8px; }
+.picker-select{ padding:6px 10px; border:1px solid #e6e6e6; border-radius:8px; background:#fff; font-size:14px; }
+.picker-apply{ padding:8px 12px; background:var(--fc-accent); color:#fff; border:none; border-radius:10px; cursor:pointer; }
+.picker-apply:hover{ background:var(--fc-accent-700); }
+.nav-buttons{ display:flex; gap:8px; }
+.nav-buttons>button{ padding:8px 12px; background:#f3f0ef; color:#4a3a2f; border:1px solid #e6e6e6; border-radius:10px; cursor:pointer; }
+.nav-buttons>button:hover{ background:#ebe7e5; }
+
+/* ===== naslov iz FC ===== */
+.fc-toolbar-title{ font-size:1.4rem; color:var(--fc-ink); text-transform:lowercase; }
+
+/* ===== heder dani ===== */
+.fc-dayheader{ font-weight:600; color:#544941; }
+
+/* ===== osnovni grid ===== */
+.fc .fc-daygrid-day{ background:#fff; }
+.fc .fc-daygrid-day-frame{ padding:6px; position:relative; border-left:1px solid var(--fc-border-color); border-bottom:1px solid var(--fc-border-color); }
+.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-frame{ background:#fff5ef; box-shadow:inset 0 0 0 2px rgba(183,103,27,.25); }
+
+/* vikend svetliji */
+.fc .fc-daycell.is-weekend .fc-daygrid-day-frame{ background:#faf9f8; }
+
+/* broj dana (bez link stila) */
+.fc .daynum{ font-size:12px; color:#7a6a60; }
+.fc .fc-daygrid-day:hover .daynum{ color:var(--fc-accent); }
+
+/* bedž broja događaja u ćošku */
+.fc .daybadge{
+  position:absolute; top:6px; right:6px; min-width:18px; height:18px;
+  padding:0 6px; border-radius:999px; font-size:11px; line-height:18px;
+  text-align:center; color:#fff; background:var(--fc-accent); display:none;
+}
+.fc .daybadge.has{ display:inline-block; }
+
+/* lep hover na celu ćeliju */
+.fc .fc-daygrid-day:hover .fc-daygrid-day-frame{ background:#fffbf7; }
+
+/* event “pill” izgled */
+.fc .evpill{
+  display:flex; align-items:center; gap:6px;
+  background:var(--fc-accent); color:#fff; border-radius:8px; padding:2px 6px;
+  max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px;
+}
+.fc .evpill .dot{ width:6px; height:6px; border-radius:999px; background:#fff; opacity:.9; flex:0 0 6px; }
+
+/* "+N" link */
+.fc-daygrid-more-link{ color:var(--fc-accent); font-weight:600; }
+.fc-daygrid-more-link:hover{ text-decoration:underline; }
+
+/* popover koji se otvara na "+N" (ako koristiš) */
+.fc-popover{ border-radius:10px; border:1px solid #eee; box-shadow:0 10px 30px rgba(0,0,0,.12); }
+.fc-popover .fc-popover-header{ background:#fff; color:var(--fc-ink); }
+
+/* modal (lista događaja za dan) – tvoje postojeće */
+.modal-backdrop{ position:fixed; inset:0; background:rgba(20,20,20,.35); display:flex; align-items:center; justify-content:center; z-index:50; }
+.modal{ width:min(520px,92vw); background:#fff; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.15); padding:14px; }
+.modal-header{ display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #eee; padding-bottom:8px; margin-bottom:10px; }
+.modal-title{ font-size:16px; font-weight:600; color:var(--fc-ink); text-transform:capitalize; }
+.modal-close{ background:transparent; border:none; font-size:20px; cursor:pointer; line-height:1; color:#7a6a60; }
+.empty{ padding:8px; color:var(--fc-sub); }
+.event-list{ list-style:none; padding:0; margin:0; }
+.event-item + .event-item{ margin-top:6px; }
+.event-link{
+  width:100%; display:flex; align-items:center; gap:8px; text-align:left;
+  background:#fff5ef; color:#5a3b2e; border:1px solid #f0e0d7; border-radius:10px; padding:10px 12px; cursor:pointer;
+}
+.event-link:hover{ background:#ffefe6; }
+.event-link .dot{ width:8px; height:8px; background:var(--fc-accent); border-radius:999px; flex:0 0 8px; }
+
+/* Selectovi u toolbaru – nateraj tekst da bude vidljiv */
+.picker-select { color: #2c2a28 !important; -webkit-text-fill-color: #2c2a28 !important; }
+.picker-select option { color: #2c2a28 !important; background: #fff; }
+
