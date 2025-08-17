@@ -80,18 +80,18 @@ public class UserService : IUserService
             Subject = new ClaimsIdentity(new[]
             {
                 new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.NameIdentifier, user.Id ?? string.Empty), // ADD user id claim
                 new Claim("IsPosetilac", user.IsPosetilac.ToString().ToLower())
             }),
             Expires = DateTime.UtcNow.AddDays(1),
-            Issuer = _config["Jwt:Issuer"],      
-            Audience = _config["Jwt:Audience"],    
+            Issuer = _config["Jwt:Issuer"],
+            Audience = _config["Jwt:Audience"],
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256)
         };
 
         var token = tokenHandler.CreateToken(tokenDescriptor);
         return tokenHandler.WriteToken(token);
     }
-
 
     public async Task SendResetPasswordTokenAsync(string email)
     {
@@ -118,14 +118,13 @@ public class UserService : IUserService
         await _emailService.SendEmailAsync(emailDto);
     }
 
-
     public async Task ResetPasswordAsync(ResetPasswordDto dto)
     {
         var user = await _users.Find(u =>
             u.PasswordResetToken == dto.Token &&
             u.ResetTokenExpires > DateTime.UtcNow).FirstOrDefaultAsync();
 
-        if (user==null) 
+        if (user==null)
             throw new Exception("Nevazeci token");
 
         PasswordHelper.CreatePasswordHash(dto.NewPassword, out byte[] hash, out byte[] salt);
@@ -149,10 +148,38 @@ public class UserService : IUserService
         await _emailService.SendEmailAsync(email);
     }
 
-
     public async Task<List<User>> GetAllUsersAsync()
     {
         return await _users.Find(_ => true).ToListAsync();
     }
 
+    public async Task<bool> AddToWallet(string userId, decimal amount)
+    {
+        if (amount <= 0m || amount > 1_000_000m) return false;
+
+        const decimal maxBalance = 1_000_000m;
+
+        // Dozvoli dodavanje samo ako bi novo stanje ostalo ≤ maxBalance
+        var filter = Builders<User>.Filter.Where(u => u.Id == userId && u.Wallet <= maxBalance - amount);
+        var update = Builders<User>.Update.Inc(u => u.Wallet, amount);
+
+        var result = await _users.UpdateOneAsync(filter, update);
+        return result.ModifiedCount == 1;
+    }
+
+    public async Task<bool> SubtractFromWallet(string userId, decimal amount)
+    {
+        if (amount <= 0m || amount > 1_000_000m) return false;
+
+        var filter = Builders<User>.Filter.Where(u => u.Id == userId && u.Wallet >= amount);
+        var update = Builders<User>.Update.Inc(u => u.Wallet, -amount);
+
+        var result = await _users.UpdateOneAsync(filter, update);
+        return result.ModifiedCount == 1;
+    }
+    public async Task<decimal> GetWalletBalanceAsync(string userId)
+    {
+        var user = await _users.Find(u => u.Id == userId).FirstOrDefaultAsync();
+        return user?.Wallet ?? 0m;
+    }
 }

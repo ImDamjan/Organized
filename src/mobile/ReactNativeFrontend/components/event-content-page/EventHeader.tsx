@@ -65,10 +65,12 @@ const EventHeader = ({ event }: EventHeaderProps) => {
 const styles = StyleSheet.create({
   image: {
     width: "100%",
-    height: 180,
+    height: 220,
     borderRadius: 5,
     marginTop: 12,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#aaa"
   },
   date: {
     fontSize: 14,
@@ -89,11 +91,14 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontFamily: "Rubik-Bold",
-    marginVertical: 12,
+    marginTop: 12,
+    marginBottom: 5,
     color: "#333333",
+    textTransform: 'uppercase',
   },
   attendanceBlock: {
     marginTop: 5,
+    marginBottom: -10,
     flexDirection: "row",
   },
   attendance: {
@@ -101,7 +106,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#333333",
     marginLeft: 2,
-    marginBottom: 10,
   },
   bold: {
     fontFamily: 'Rubik',

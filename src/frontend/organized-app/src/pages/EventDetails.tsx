@@ -171,7 +171,7 @@ const EventDetails = () => {
                 />
                 {new Date(event.datumPocetka).getDate()}–
                 {new Date(event.datumZavrsetka).getDate()}.{" "}
-                {new Date(event.datumPocetka).toLocaleDateString("sr-RS", {
+                {new Date(event.datumPocetka).toLocaleDateString("sr-Latn-RS", {
                   month: "long",
                   year: "numeric",
                 })}{" "}
@@ -181,7 +181,7 @@ const EventDetails = () => {
                 <div>
                   BROJ PRIJAVLJENIH:{" "}
                   <span className="highlight-brown">
-                    {event.brojPrijavljenih.toLocaleString("sr-RS")}
+                    {event.brojPrijavljenih.toLocaleString("sr-Latn-RS")}
                   </span>
                 </div>
                 <div>
@@ -194,7 +194,7 @@ const EventDetails = () => {
                     <span className="highlight-brown">
                       {(
                         event.maxPosetilaca - event.brojPrijavljenih
-                      ).toLocaleString("sr-RS")}
+                      ).toLocaleString("sr-Latn-RS")}
                     </span>
                   )}
                 </div>
@@ -420,7 +420,7 @@ const EventDetails = () => {
                     position: "absolute",
                     top: "30px",
                     right: "10px",
-                    zIndex: 999,
+                    zIndex: 99,
                     backgroundColor: "#ffffff73",
                     border: "none",
                     padding: "8px 12px",

@@ -42,7 +42,7 @@ body {
 form {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px;
   text-align: left;
 }
 
@@ -82,7 +82,7 @@ input {
 }
 
 .register-link {
-  margin-top: 15px;
+  margin-top: 0px;
   font-size: 13px;
   color: #666;
 }
@@ -94,6 +94,22 @@ input {
 }
 
 .register-link a:hover {
+  text-decoration: underline;
+}
+
+.forgot-password-link {
+  margin-top: 15px;
+  font-size: 13px;
+  color: #666;
+}
+
+.forgot-password-link a {
+  color: #b35c1e;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.forgot-password-link a:hover {
   text-decoration: underline;
 }
 

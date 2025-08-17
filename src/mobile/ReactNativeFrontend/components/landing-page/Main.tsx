@@ -22,9 +22,7 @@ function Main() {
         >
           <Text style={styles.primaryButtonText}>Započni</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>Saznaj više →</Text>
-        </TouchableOpacity>
+        
       </View>
     </View>
   );

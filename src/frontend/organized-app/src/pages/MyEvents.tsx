@@ -4,22 +4,21 @@ import { FaSearch } from "react-icons/fa";
 import Navbar from "./editEventPage/Navbar";
 import { Link } from "react-router-dom";
 import { getMyEvents } from "../services/api";
-import { useUserContext } from "../UserContext";
 import Footer from "./components/Footer";
 
 const MyEvents = () => {
-  const [events, setEvents] = useState<MyEvent[]>([]);
+  const [organizedEvents, setOrganizedEvents] = useState<MyEvent[]>([]);
+  const [registeredEvents, setRegisteredEvents] = useState<MyEvent[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filteredEvents, setFilteredEvents] = useState<MyEvent[]>([]);
-  const { role } = useUserContext();
+  const [selectedView, setSelectedView] = useState<"organized" | "registered">("organized");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     getMyEvents()
       .then((data) => {
-        setEvents(data);
-        setFilteredEvents(data);
+        setOrganizedEvents(data.organized || []);
+        setRegisteredEvents(data.registered || []);
         setLoading(false);
       })
       .catch(() => {
@@ -29,17 +28,17 @@ const MyEvents = () => {
   }, []);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setSearchTerm(value);
-    if (!value.trim()) {
-      setFilteredEvents(events);
-      return;
-    }
-    const filtered = events.filter((event) =>
-      event.eventName.toLowerCase().includes(value.toLowerCase()),
-    );
-    setFilteredEvents(filtered);
+    setSearchTerm(e.target.value);
   };
+
+  const getDisplayedEvents = () => {
+    const list = selectedView === "organized" ? organizedEvents : registeredEvents;
+    return list.filter((event) =>
+      event.eventName.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  };
+
+  const displayedEvents = getDisplayedEvents();
 
   return (
     <div className="moji-dogadjaji-wrapper-myevents">
@@ -47,12 +46,28 @@ const MyEvents = () => {
       <div className="moji-dogadjaji-container-myevents">
         <div className="header-section-myevents">
           <h1 className="page-title-myevents">Moji događaji</h1>
-          {role !== "posetilac" && (
-            <Link to="/createEvent" className="kreiraj-dogadjaj-btn-myevents">
-              Kreiraj događaj
-            </Link>
-          )}
+          <Link to="/createEvent" className="kreiraj-dogadjaj-btn-myevents">
+            Kreiraj događaj
+          </Link>
         </div>
+
+        <div className="toggle-section-myevents">
+          <div className={`toggle-container-myevents ${selectedView === "registered" ? "registered" : ""}`}>
+            <span 
+              className={`toggle-label ${selectedView === "organized" ? "active" : ""}`}
+              onClick={() => setSelectedView("organized")}
+            >
+              Organizovani događaji
+            </span>
+            <span 
+              className={`toggle-label ${selectedView === "registered" ? "active" : ""}`}
+              onClick={() => setSelectedView("registered")}
+            >
+              Prijavljeni događaji
+            </span>
+          </div>
+        </div>
+
         <div className="search-section-myevents">
           <div className="search-bar-container-myevents">
             <input
@@ -67,6 +82,7 @@ const MyEvents = () => {
             </div>
           </div>
         </div>
+
         <div className="events-table-container-myevents">
           {loading ? (
             <div className="empty-state-myevents">
@@ -76,47 +92,49 @@ const MyEvents = () => {
             <div className="empty-state-myevents">
               <p>{error}</p>
             </div>
+          ) : displayedEvents.length === 0 ? (
+            <div className="empty-state-myevents">
+              <p>Nema događaja za prikaz.</p>
+            </div>
           ) : (
-            <>
-              <table className="events-table-myevents">
-                <tbody>
-                  {filteredEvents.map((event: any) => (
-                    <tr key={event.eventId}>
-                      <td className="event-name-myevents">{event.eventName}</td>
-                      <td className="event-date-myevents">
-                        {new Date(event.endDate).toLocaleString()}
-                      </td>
-                      <td>
-                        <span
-                          className={`status-badge-myevents ${event.isActive ? "active" : "expired"}`}
-                        >
-                          {event.isActive ? "Aktivan" : "Istekao"}
-                        </span>
-                      </td>
+            <table className="events-table-myevents">
+              <tbody>
+                {displayedEvents.map((event: any) => (
+                  <tr key={event.eventId}>
+                    <td className="event-name-myevents">{event.eventName}</td>
+                    <td className="event-date-myevents">
+                      {new Date(event.endDate).toLocaleString("en-GB")}
+                    </td>
+                    <td>
+                      <span
+                        className={`status-badge-myevents ${
+                          event.isActive ? "active" : "expired"
+                        }`}
+                      >
+                        {event.isActive ? "Aktivan" : "Istekao"}
+                      </span>
+                    </td>
+                    {/* Prikaži broj prijavljenih samo za organizovane događaje */}
+                    {selectedView === "organized" && (
                       <td className="attendees-count-myevents">
                         {event.registeredCount} prijavljenih
                       </td>
-                      <td>
-                        {role !== "posetilac" && (
-                          <Link
-                            to={`/createEvent`}
-                            className="view-btn-myevents"
-                          >
-                            Uredi
-                          </Link>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
+                    )}
+                    <td>
+                      {selectedView === "organized" && (
+                        <Link to={`/createEvent`} className="view-btn-myevents">
+                          Uredi
+                        </Link>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </div>
       </div>
-      <div>
-        <Footer/>
-      </div>
+      <Footer />
     </div>
   );
 };

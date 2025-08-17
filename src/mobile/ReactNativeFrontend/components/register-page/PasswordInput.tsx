@@ -11,22 +11,34 @@ import {
 type Props = {
   value: string;
   onChangeText: (value: string) => void;
+  label?: string;
+  placeholder?: string;
 };
 
-function PasswordInput({ value, onChangeText }: Props) {
+function PasswordInput({ 
+  value, 
+  onChangeText, 
+  label = "Lozinka", 
+  placeholder 
+}: Props) {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
     <View style={styles.inputGroup}>
-      <Text style={styles.label}>Lozinka</Text>
+      {label && <Text style={styles.label}>{label}</Text>}
       <View style={styles.passwordContainer}>
         <TextInput
           style={styles.input}
           secureTextEntry={!showPassword}
           value={value}
           onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#888"
         />
-        <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+        <TouchableOpacity 
+          onPress={() => setShowPassword(!showPassword)}
+          style={styles.eyeButton}
+        >
           <Image
             source={
               showPassword
@@ -63,12 +75,16 @@ const styles = StyleSheet.create({
     fontFamily: "Rubik",
     flex: 1,
     padding: 12,
+    color: "#333",
   },
   icon: {
     width: 20,
     height: 20,
     tintColor: "#888",
-    marginLeft: 10,
+  },
+  eyeButton: {
+    padding: 8,
+    marginLeft: 4,
   },
 });
 

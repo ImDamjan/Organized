@@ -1,3 +1,11 @@
+.popup-body-error {
+  border: 1px solid red !important;
+}
+
+.error-message {
+  color: red;
+  margin-top: 0;
+}
 .popup-overlay {
   position: fixed;
   top: 0;
@@ -68,10 +76,13 @@ button {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 10px;
   border: 1px solid #ccc;
   background: white;
   cursor: pointer;
+}
+
+.tab-icon {
+  height: 100%;
 }
 
 .tab.active {
@@ -93,7 +104,7 @@ button {
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 10px;
+  gap: 6px;
 }
 
 .map-placeholder {
@@ -127,6 +138,7 @@ button {
 }
 
 .stand-title {
+  height: 36px;
   text-align: left;
   font-size: 20px;
   font-weight: bold;
@@ -166,4 +178,39 @@ button {
   box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
   border-radius: 8px;
   padding: 8px;
+}
+
+.item-list {
+  height: 80px;
+  width: 300px;
+  overflow-y: auto;
+  margin-top: 0;
+  padding: 0;
+  padding-left: 12px;
+  padding-right: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.item-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid gray;
+  border-radius: 10px;
+  padding: 5px;
+}
+.item-list button {
+  padding: 0;
+}
+
+.item-list li::marker {
+  padding-left: 0;
+}
+
+.stavke {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }

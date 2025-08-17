@@ -13,13 +13,12 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
 import axios from "axios";
 import { API_URL } from "../config";
-
-// Komponente
 import SmallHeader from "../components/events-page/SmallHeader";
 import SearchBar from "../components/events-page/SearchBar";
 import FilterModal from "../components/events-page/FilterModal";
 import EventCard from "../components/events-page/EventCard";
 import FilterButton from "../components/events-page/FilterButton";
+import Navbar from "../components/util/Navbar";
 
 type Event = {
   id: string;
@@ -116,14 +115,15 @@ const EventsPage = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <SmallHeader />
-      <SearchBar
-        searchText={searchText}
-        setSearchText={setSearchText}
-        onSearch={handleSearch}
-      />
-
-      <FilterButton onPress={() => setFilterModalVisible(true)} />
+      <View style={styles.paddedContainer}>
+        <SmallHeader />
+        <SearchBar
+          searchText={searchText}
+          setSearchText={setSearchText}
+          onSearch={handleSearch}
+        />
+        <FilterButton onPress={() => setFilterModalVisible(true)} />
+      </View>
 
       <FilterModal
         visible={filterModalVisible}
@@ -132,43 +132,43 @@ const EventsPage = () => {
       />
 
       {loading ? (
-        <ActivityIndicator size="large" color="#B8651B" style={styles.loader} />
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color="#B8651B" />
+        </View>
       ) : error ? (
-        <Text style={styles.errorText}>{error}</Text>
+        <View style={styles.loaderContainer}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
       ) : filteredEvents.length === 0 ? (
-        <Text style={styles.noResults}>Nema rezultata za prikaz.</Text>
+        <View style={styles.loaderContainer}>
+          <Text style={styles.noResults}>Nema rezultata za prikaz.</Text>
+        </View>
       ) : (
         <FlatList
           data={filteredEvents}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={styles.contentContainer}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
-            <EventCard
-              onPress={() => {
-                navigation.navigate("EventContent", { eventId: item.id });
-              }}
-              date={formatDate(item.datumPocetka)}
-              title={item.name}
-              attendeesCount={item.brojPrijavljenih || 0}
-              location={`${item.grad}, ${item.drzava}`}
-              description={item.opis || "Nema opisa"}
-              tags={item.kategorije || []}
-              image={{ uri: `${API_URL}/${item.image}` }}
-              eventId={item.id}
-            />
+            <View style={styles.paddedContainer}>
+              <EventCard
+                onPress={() => {
+                  navigation.navigate("EventContent", { eventId: item.id });
+                }}
+                date={formatDate(item.datumPocetka)}
+                title={item.name}
+                attendeesCount={item.brojPrijavljenih || 0}
+                location={`${item.grad}, ${item.drzava}`}
+                description={item.opis || "Nema opisa"}
+                tags={item.kategorije || []}
+                image={{ uri: `${API_URL}/${item.image}` }}
+                eventId={item.id}
+              />
+            </View>
           )}
         />
       )}
-
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity
-          style={styles.createButton}
-          onPress={() => navigation.navigate("CreateEvent")}
-        >
-          <Text style={styles.createButtonText}>Kreiraj događaj</Text>
-        </TouchableOpacity>
-      </View>
+      <Navbar  />
     </SafeAreaView>
   );
 };
@@ -176,44 +176,33 @@ const EventsPage = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingVertical: 20,
-    paddingHorizontal: 20,
     backgroundColor: "#FAF4EF",
   },
-  loader: {
-    marginTop: 50,
+  paddedContainer: {
+    paddingHorizontal: 16, 
+  },
+  contentContainer: {
+    paddingBottom: 80, 
+  },
+  navbar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+  },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16, 
   },
   errorText: {
     color: "#FF0000",
-    textAlign: "center",
-    marginTop: 50,
     fontSize: 16,
   },
   noResults: {
-    textAlign: "center",
-    marginTop: 50,
     fontSize: 16,
     color: "#666",
-  },
-  createButton: {
-    backgroundColor: "#B8651B",
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 10,
-  },
-  createButtonText: {
-    color: "#fff",
-    fontFamily: "Rubik-Medium",
-    fontSize: 16,
-  },
-  buttonContainer: {
-    position: "absolute",
-    bottom: 20,
-    left: 20,
-    right: 20,
   },
 });
 

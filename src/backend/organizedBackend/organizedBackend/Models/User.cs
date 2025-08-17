@@ -48,4 +48,7 @@ public class User
     [BsonIgnoreIfNull]
     public DateTime? ResetTokenExpires { get; set; }
 
+    [BsonElement("wallet")]
+    public decimal Wallet { get; set; } = 0;
+
 }

@@ -36,7 +36,8 @@ public class DatabaseSeeder
             LozinkaHash = userHash,
             LozinkaSalt = userSalt,
             IsPosetilac = true,
-            Profilna = ""
+            Profilna = "",
+            Wallet=1
         };
 
         var organizer = existingOrganizer ?? new User
@@ -51,7 +52,8 @@ public class DatabaseSeeder
             LozinkaHash = orgHash,
             LozinkaSalt = orgSalt,
             IsPosetilac = false,
-            Profilna = ""
+            Profilna = "",
+            Wallet=1
         };
 
         if (existingUser == null)

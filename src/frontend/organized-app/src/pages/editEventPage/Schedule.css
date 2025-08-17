@@ -85,3 +85,19 @@
   border-color: #a85e1a;
   box-shadow: 0 0 4px #a85e1a;
 }
+
+.schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.schedule-list button {
+  padding: 2px;
+}
+
+.schedule-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}

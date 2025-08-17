@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using organizedBackend.DTOs;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 [ApiController]
 [Route("[controller]")]
@@ -34,37 +35,36 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> Login(LoginDto dto)
     {
         try
-        {
-            var result = await _userService.LoginAsync(dto);
-            if (result.token == null) return Unauthorized("Invalid credentials");
-
-            // Set the JWT token as a cookie
-            Response.Cookies.Append("jwt", result.token, new CookieOptions
             {
-                HttpOnly = true,
-                Secure = true, // Set to true if using HTTPS
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddDays(1)
-            });
+                var result = await _userService.LoginAsync(dto);
+                if (result.token == null) return Unauthorized("Invalid credentials");
 
-            return Ok(new { message = "Login successful", isPosetilac = result.isPosetilac });
-        }
-        catch (Exception ex)
-        {
-            return Unauthorized(ex.Message);
-        }
+                // Set the JWT token as a cookie
+                Response.Cookies.Append("jwt", result.token, new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = true, // Set to true if using HTTPS
+                    SameSite = SameSiteMode.Strict,
+                    Expires = DateTimeOffset.UtcNow.AddDays(1)
+                });
+
+                return Ok(new { message = "Login successful", isPosetilac = result.isPosetilac });
+            }
+            catch (Exception ex)
+            {
+                return Unauthorized(ex.Message);
+            }
     }
 
     [HttpPost("logout")]
     public IActionResult Logout()
     {
-        // Remove the JWT cookie by setting it to expire immediately
         Response.Cookies.Append("jwt", "", new CookieOptions
         {
             HttpOnly = true,
             Secure = true, // Set to true if using HTTPS
             SameSite = SameSiteMode.Strict,
-            Expires = DateTimeOffset.UtcNow.AddDays(-1) // Expire the cookie
+            Expires = DateTimeOffset.UtcNow.AddDays(-1)
         });
 
         return Ok(new { message = "Logout successful" });
@@ -149,5 +149,49 @@ public class UsersController : ControllerBase
             bool.TryParse(isPosetilacClaim, out isPosetilac);
         }
         return Ok(new { isLoggedIn = true, email, isPosetilac });
+    }
+
+    // Changed: no userId in route, use JWT claim instead
+    [Authorize]
+    [HttpPost("wallet/add")]
+    public async Task<IActionResult> AddFunds([FromBody] WalletAmountDto dto)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized(new { message = "User ID not found in token." });
+
+        var success = await _userService.AddToWallet(userId, dto.Amount);
+        if (!success) return BadRequest("Dodavanje nije uspelo.");
+        return Ok("Dodato na novčanik.");
+    }
+
+    // Changed: no userId in route, use JWT claim instead
+    [Authorize]
+    [HttpPost("wallet/subtract")]
+    public async Task<IActionResult> SubtractFunds([FromBody] WalletAmountDto dto)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized(new { message = "User ID not found in token." });
+
+        var success = await _userService.SubtractFromWallet(userId, dto.Amount);
+        if (!success) return BadRequest("Nema dovoljno sredstava.");
+        return Ok("Novac skinut sa novčanika.");
+    }
+
+    [Authorize]
+    [HttpGet("wallet")]
+    public async Task<IActionResult> GetWalletBalance()
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized(new { message = "User ID not found in token." });
+
+        var balance = await _userService.GetWalletBalanceAsync(userId);
+        return Ok(new { balance });
     }
 }

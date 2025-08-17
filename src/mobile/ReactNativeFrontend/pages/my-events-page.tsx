@@ -1,93 +1,214 @@
-import React, { useState } from "react";
-import { View, FlatList, StyleSheet, Text } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  FlatList,
+  StyleSheet,
+  Text,
+  SafeAreaView,
+  ActivityIndicator,
+  TouchableOpacity,
+} from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { RootStackParamList } from "../navigation/types";
 import SearchBar from "../components/my-events-page/SearchBar";
 import EventCard from "../components/my-events-page/EventCard";
 import CreateEventButton from "../components/my-events-page/CreateEventButton";
-import { SafeAreaView } from "react-native-safe-area-context";
+import axios from "axios";
+import { API_URL } from "../config";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export type EventCardProps = {
-  event: {
-    id: string;
-    title: string;
-    dateTime: string;
-    status: string;
-    views: number;
-  };
+type ApiEvent = {
+  eventId: string;
+  eventName: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  registeredCount: number;
 };
 
-const dummyEvents = [
-  {
-    id: "1",
-    title: "Sabor Vrela Homolja",
-    dateTime: "6. 7. 2025. u 12.00",
-    status: "Aktivan",
-    views: 1495,
-  },
-  {
-    id: "2",
-    title: "Protestna šetnja od Čačka do Kragujevca",
-    dateTime: "2. 3. 2025. u 8.00",
-    status: "Istekao",
-    views: 102,
-  },
-  {
-    id: "3",
-    title: "Akira Fest",
-    dateTime: "22. 7. 2026. u 20.00",
-    status: "Aktivan",
-    views: 0,
-  },
-  {
-    id: "4",
-    title: "Sabor Vrela Homolja",
-    dateTime: "6. 7. 2025. u 12.00",
-    status: "Aktivan",
-    views: 1495,
-  },
-  {
-    id: "5",
-    title: "Protestna šetnja od Čačka do Kragujevca",
-    dateTime: "2. 3. 2025. u 8.00",
-    status: "Istekao",
-    views: 102,
-  },
-  {
-    id: "6",
-    title: "Akira Fest",
-    dateTime: "22. 7. 2026. u 20.00",
-    status: "Aktivan",
-    views: 0,
-  }
-];
+type FormattedEvent = {
+  id: string;
+  title: string;
+  dateTime: string;
+  status: string;
+  views: number;
+  type: 'organized' | 'registered';
+};
+
+type MyEventsResponse = {
+  organized: ApiEvent[];
+  registered: ApiEvent[];
+};
 
 const MyEventsPage = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [search, setSearch] = useState("");
+  const [events, setEvents] = useState<FormattedEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedTab, setSelectedTab] = useState<'organized' | 'registered'>('organized');
 
-  const filteredEvents = dummyEvents.filter((event) =>
-    event.title.toLowerCase().includes(search.toLowerCase())
-  );
+  const fetchMyEvents = async () => {
+    try {
+      const token = await AsyncStorage.getItem("token");
+      if (!token) {
+        throw new Error("Niste prijavljeni");
+      }
+
+      const verifyResponse = await axios.get(`${API_URL}/Users/verify-login`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (verifyResponse.data?.isPosetilac) {
+        throw new Error("Samo organizatori mogu videti svoje događaje");
+      }
+
+      const response = await axios.get<MyEventsResponse>(`${API_URL}/Events/my-events`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (!response.data) {
+        throw new Error("Neočekivani format podataka");
+      }
+
+      const formatEvents = (events: ApiEvent[], type: 'organized' | 'registered') => {
+        return events.map((event: ApiEvent) => {
+          const endDate = new Date(event.endDate);
+          const now = new Date();
+          
+          const formatDate = (date: Date) => {
+            const day = date.getDate().toString().padStart(2, '0');
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}.${month}.${year}.`;
+          };
+
+          return {
+            id: event.eventId,
+            title: event.eventName,
+            dateTime: formatDate(endDate),
+            status: now > endDate ? "Istekao" : "Aktivan",
+            views: event.registeredCount || 0,
+            type: type
+          };
+        });
+      };
+
+      const allEvents = [
+        ...formatEvents(response.data.organized || [], 'organized'),
+        ...formatEvents(response.data.registered || [], 'registered')
+      ];
+
+      setEvents(allEvents);
+      setError("");
+    } catch (error: any) {
+      console.error("[DEBUG] Error details:", {
+        message: error.message,
+        response: error.response?.data,
+        stack: error.stack
+      });
+      setError(error.message || "Došlo je do greške");
+      setEvents([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMyEvents();
+  }, []);
+
+  const filteredEvents = events
+    .filter(event => selectedTab === 'organized' ? event.type === 'organized' : event.type === 'registered')
+    .filter(event => event.title.toLowerCase().includes(search.toLowerCase()));
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.wrapper}>
+        <View style={styles.container}>
+          <ActivityIndicator size="large" color="#B8651B" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.wrapper}>
+        <View style={styles.container}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity 
+            style={styles.retryButton}
+            onPress={fetchMyEvents}
+          >
+            <Text style={styles.retryButtonText}>Pokušaj ponovo</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.wrapper}>
       <View style={styles.container}>
-      <Text style={styles.heading}>Moji događaji</Text>
-      <SearchBar value={search} onChangeText={setSearch} />
-      <FlatList
-        data={filteredEvents}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <EventCard event={item} />}
-        contentContainerStyle={{ gap: 12 }}
-        showsVerticalScrollIndicator={false}
-      />
-      <CreateEventButton />
-    </View>
+        <Text style={styles.heading}>Moji događaji</Text>
+        
+        <View style={styles.toggleContainer}>
+          <TouchableOpacity
+            style={[
+              styles.toggleButton,
+              selectedTab === 'organized' && styles.activeToggle
+            ]}
+            onPress={() => setSelectedTab('organized')}
+          >
+            <Text style={selectedTab === 'organized' ? styles.activeToggleText : styles.toggleText}>
+              Organizovani
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.toggleButton,
+              selectedTab === 'registered' && styles.activeToggle
+            ]}
+            onPress={() => setSelectedTab('registered')}
+          >
+            <Text style={selectedTab === 'registered' ? styles.activeToggleText : styles.toggleText}>
+              Prijavljeni
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <SearchBar value={search} onChangeText={setSearch} />
+        
+        <FlatList
+          data={filteredEvents}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <EventCard 
+              event={item}
+              
+            />
+          )}
+          contentContainerStyle={{ gap: 12 }}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>
+              {selectedTab === 'organized' 
+                ? "Nemate organizovanih događaja" 
+                : "Niste prijavljeni ni na jedan događaj"}
+            </Text>
+          }
+        />
+        
+        <CreateEventButton />
+      </View>
     </SafeAreaView>
-    
   );
 };
 
 const styles = StyleSheet.create({
-  wrapper:{
+  wrapper: {
     flex: 1,
     backgroundColor: "#fff"
   },
@@ -101,6 +222,51 @@ const styles = StyleSheet.create({
     fontFamily: "Rubik-Semibold",
     marginBottom: 16,
     color: "#333333",
+  },
+  toggleContainer: {
+    flexDirection: 'row',
+    backgroundColor: "#E8D9C8",
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 16,
+  },
+  toggleButton: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  activeToggle: {
+    backgroundColor: "#B8651B",
+  },
+  toggleText: {
+    fontFamily: "Rubik-Medium",
+    color: "#5D4037",
+  },
+  activeToggleText: {
+    color: "#FFFFFF",
+  },
+  errorText: {
+    color: "red",
+    textAlign: "center",
+    marginTop: 20,
+    fontSize: 16,
+  },
+  emptyText: {
+    textAlign: "center",
+    marginTop: 20,
+    color: "#666",
+    fontSize: 16,
+  },
+  retryButton: {
+    backgroundColor: "#B8651B",
+    padding: 12,
+    borderRadius: 8,
+    alignSelf: 'center',
+    marginTop: 16,
+  },
+  retryButtonText: {
+    color: "#FFFFFF",
+    fontFamily: "Rubik-Medium",
   },
 });
 

@@ -59,3 +59,8 @@
 .upload-actions button:hover {
   background: #449d48;
 }
+
+.error-message {
+  color: red;
+  font-size: 0.9rem;
+}
