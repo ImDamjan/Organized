@@ -91,25 +91,72 @@ export default function CalendarPage() {
     calRef.current?.getApi().gotoDate(new Date(pickerYear, pickerMonth, 1));
   };
 
-  // Mapiranje sa bekenda → FullCalendar EventInput
-  const mapToFc = (e: EventDto) => {
-    const start = e.datumPocetka;
-    const end = e.datumZavrsetka || undefined;
 
-    // Ako backend vraća samo datum bez vremena i to je all-day:
-    const allDay = !start.includes("T") && (!end || !end.includes("T"));
+  // Uzimamo samo "YYYY-MM-DD" deo iz ISO stringa
+        function toDateOnly(iso: string) {
+        return iso.slice(0, 10);
+        }
 
-    return {
-        id: e.id,
-        title: e.name,
-        start,
-        end,
-        allDay,
-        backgroundColor: e.colorHex || "#b7671b",
-        borderColor: e.colorHex || "#b7671b",
-        textColor: "#ffffff",
-    };
-    };
+        // Da li string izgleda kao celodnevni: nema 'T' ili je 'T00:00'
+        function isAllDayLike(iso?: string) {
+        if (!iso) return false;
+        return !iso.includes("T") || /T00:00(:00)?/.test(iso);
+        }
+
+        // Dodaj N dana na "YYYY-MM-DD" i vrati opet "YYYY-MM-DD"
+        function addDaysDateOnly(yyyy_mm_dd: string, n: number) {
+        const d = new Date(yyyy_mm_dd + "T00:00:00");
+        d.setDate(d.getDate() + n);
+        return d.toISOString().slice(0, 10);
+        }
+
+
+  // Mapiranje sa bekenda → FullCalendar EventInput (ispravno za višednevne)
+        const mapToFc = (e: EventDto) => {
+            const startIso = e.datumPocetka;
+            const endIso = e.datumZavrsetka;
+
+            // Ako i početak i kraj izgledaju kao celodnevni (date-only ili T00:00)
+            const isAllDay = isAllDayLike(startIso) && (!endIso || isAllDayLike(endIso));
+
+            if (isAllDay) {
+                const startDay = toDateOnly(startIso);
+                // backend ti tipično šalje poslednji dan UKLJUČIVO (npr. 23–26)
+                const inclusiveEnd = endIso ? toDateOnly(endIso) : startDay;
+                const exclusiveEnd = addDaysDateOnly(inclusiveEnd, 1); // ⬅️ poslednji dan +1
+
+                return {
+                id: e.id,
+                title: e.name,
+                start: startDay,       // "YYYY-MM-DD"
+                end: exclusiveEnd,     // "YYYY-MM-DD" (ekskluzivno, obuhvata sve dane)
+                allDay: true,
+                backgroundColor: e.colorHex || "#b7671b",
+                borderColor: e.colorHex || "#b7671b",
+                textColor: "#ffffff",
+                };
+            }
+
+            // Timed: ako nema end, dodaj +1 minut da ne bude “tačka”
+            let timedEnd = endIso;
+            if (!timedEnd) {
+                const s = new Date(startIso);
+                timedEnd = new Date(s.getTime() + 60 * 1000).toISOString();
+            }
+
+            return {
+                id: e.id,
+                title: e.name,
+                start: startIso,
+                end: timedEnd,
+                allDay: false,
+                backgroundColor: e.colorHex || "#b7671b",
+                borderColor: e.colorHex || "#b7671b",
+                textColor: "#ffffff",
+            };
+            };
+
+    
 
   const fetchEvents = async (fetchInfo: any, success: any, failure: any) => {
     try {
@@ -133,12 +180,27 @@ export default function CalendarPage() {
         const json = await res.json();
         const list: EventDto[] = Array.isArray(json) ? json : (json.events || []);
 
-        success(list.map(mapToFc));
-    } catch (err) {
-        console.error("Calendar fetch failed:", err);
-        failure(err);
-    }
-    };
+        const fcEvents = list.flatMap((e: EventDto) => {
+            const startDay = e.datumPocetka.slice(0, 10);
+            const endDay   = (e.datumZavrsetka ?? e.datumPocetka).slice(0, 10);
+
+            // Ako raspon pokriva VIŠE datuma (23..26), prikaži SVAKI dan kao all-day
+            if (endDay > startDay) {
+                return expandAllDayMulti(e);
+            }
+
+            // Inače ostavi kako jeste (jednodnevni / timed)
+            return [mapToFc(e)];
+            });
+            success(fcEvents);
+
+
+            success(fcEvents);
+                } catch (err) {
+                    console.error("Calendar fetch failed:", err);
+                    failure(err);
+                }
+                };
 
     function startOfDay(d: Date) {
         return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -261,7 +323,24 @@ export default function CalendarPage() {
             selectMirror={true}
             select={(arg) => handleDateClick(arg)}
             dateClick={(arg) => handleDateClick(arg)}
-            eventClick={handleEventClick}
+            eventClick={(info) => {
+                info.jsEvent.preventDefault();
+
+                // koji je dan kliknut? (za višednevne evente ne želimo uvek datum početka)
+                let day = info.event.start!;
+                const cell = (info.jsEvent.target as HTMLElement).closest(".fc-daygrid-day") as HTMLElement | null;
+                if (cell?.dataset?.date) {
+                    day = new Date(cell.dataset.date); // dataset.date = "YYYY-MM-DD"
+                }
+
+                const cal = calRef.current as any;
+                if (!cal) return;
+
+                const todays = getEventsForDate(cal, day);
+                setDayEvents(todays);
+                setDayModalDate(day);
+                setDayModalOpen(true);
+                }}
             // Naslov tipa "avgust 2025" — Intl sa 'sr-Latn'
             titleFormat={(arg) => {
             const d = arg.date.marker;
@@ -275,7 +354,23 @@ export default function CalendarPage() {
             const s = new Intl.DateTimeFormat("sr-Latn", { weekday: "short" }).format(arg.date);
             return s.charAt(0).toUpperCase() + s.slice(1);
             }}
+            /* vikendi: dodaj klasu na sub/ned */
+            dayCellClassNames={(arg) => {
+            const cls = ["fc-daycell"];
+            const day = arg.date.getDay(); // 0=ned,6=sub
+            if (day === 0 || day === 6) cls.push("is-weekend");
+            return cls;
+            }}
+
+            /* broj dana + bedž u gornjem desnom uglu */
+            dayCellContent={(arg) => {
+            const dayNum = arg.date.getDate();
+            return { html: `<div class="daynum">${dayNum}</div><div class="daybadge" data-date="${arg.date.toISOString().slice(0,10)}"></div>` };
+            }}
             
+
+
+
             
         />
 
@@ -304,7 +399,8 @@ export default function CalendarPage() {
                     <li key={ev.id} className="event-item">
                         <button
                         className="event-link"
-                        onClick={() => nav(`/event/${ev.id}`)}
+                        onClick={() => nav(`/event/${(ev.extendedProps as any)?.masterId ?? ev.id}`)}
+
                         title="Otvori detalje događaja"
                         >
                         <span className="dot" />
@@ -324,3 +420,30 @@ export default function CalendarPage() {
   );
   
 }
+function expandAllDayMulti(e: EventDto): any[] {
+  // uzmi samo datum (ignoriši vreme)
+  const startDay = e.datumPocetka.slice(0, 10);                      // "YYYY-MM-DD"
+  const endDay   = (e.datumZavrsetka ?? e.datumPocetka).slice(0, 10);
+
+  // iteracija u LOKALNOJ zoni, tačno po danima
+  const start = new Date(startDay + "T00:00:00");
+  const end   = new Date(endDay   + "T00:00:00");
+
+  const out: any[] = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const dayStr = d.toISOString().slice(0, 10); // vrati "YYYY-MM-DD"
+    out.push({
+      id: `${e.id}:${dayStr}`,              // jedinstven ID po danu
+      title: e.name,
+      start: dayStr,                        // single-day, all-day
+      allDay: true,
+      backgroundColor: e.colorHex || "#b7671b",
+      borderColor: e.colorHex || "#b7671b",
+      textColor: "#ffffff",
+      extendedProps: { masterId: e.id },    // da modal vodi na originalni /event/{id}
+    });
+  }
+  return out;
+}
+
+
