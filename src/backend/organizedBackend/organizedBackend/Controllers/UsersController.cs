@@ -149,18 +149,45 @@ public class UsersController : ControllerBase
 
     [Authorize]
     [HttpPut("update")]
-    public async Task<IActionResult> UpdateUser([FromBody] UpdateUserDto dto)
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UpdateUser([FromForm] string ime, [FromForm] string prezime, [FromForm] string telefon, IFormFile? profileImage)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
-
         var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
         if (string.IsNullOrEmpty(email))
             return Unauthorized("User not authenticated.");
 
         try
         {
-            await _userService.UpdateUserAsync(email, dto);
+            string? profileImagePath = null;
+
+            // Handle profile image upload
+            if (profileImage != null)
+            {
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "profileImages");
+                if (!Directory.Exists(uploadsFolder))
+                    Directory.CreateDirectory(uploadsFolder);
+
+                var fileExtension = Path.GetExtension(profileImage.FileName);
+                var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
+                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await profileImage.CopyToAsync(stream);
+                }
+
+                profileImagePath = Path.Combine("profileImages", uniqueFileName).Replace("\\", "/");
+            }
+
+            // Update user information
+            var dto = new UpdateUserDto
+            {
+                Ime = ime,
+                Prezime = prezime,
+                Telefon = telefon
+            };
+
+            await _userService.UpdateUserAsync(email, dto, profileImagePath);
             return Ok(new { message = "User information updated successfully." });
         }
         catch (Exception ex)

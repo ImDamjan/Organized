@@ -152,16 +152,20 @@ public class UserService : IUserService
         return await _users.Find(_ => true).ToListAsync();
     }
 
-    public async Task UpdateUserAsync(string currentEmail, UpdateUserDto dto)
+    public async Task UpdateUserAsync(string email, UpdateUserDto dto, string? profileImagePath)
     {
-        var user = await _users.Find(u => u.Email == currentEmail).FirstOrDefaultAsync();
+        var user = await _users.Find(u => u.Email == email).FirstOrDefaultAsync();
         if (user == null)
             throw new Exception("User not found.");
 
-        // Only update allowed fields
+        // Update allowed fields
         user.Ime = dto.Ime;
         user.Prezime = dto.Prezime;
         user.Telefon = dto.Telefon;
+
+        // Update profile image if provided
+        if (!string.IsNullOrEmpty(profileImagePath))
+            user.Profilna = profileImagePath;
 
         // Ensure the filter uses a valid ObjectId
         if (string.IsNullOrEmpty(user.Id) || !ObjectId.TryParse(user.Id, out var objectId))

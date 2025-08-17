@@ -65,7 +65,7 @@ const UploadProfileImage = ({
     reader.onload = () => {
       if (croppieInstance.current) croppieInstance.current.destroy();
 
-      const croppie = new Croppie(croppieContainerRef.current, {
+      const croppie = new Croppie(croppieContainerRef.current!, {
         showZoomer: true,
         enableOrientation: true,
         mouseWheelZoom: true,
@@ -96,8 +96,10 @@ const UploadProfileImage = ({
         size: "viewport",
       });
 
-      setUploadedBlob(blob);
-      setValue("profileImage", blob, { shouldValidate: true });
+      const file = new File([blob], "profileImage.png", { type: blob.type });
+
+      setUploadedBlob(file); // sad je ovo File, ne čist Blob
+      setValue("profileImage", file, { shouldValidate: true });
 
       croppieInstance.current.destroy();
       croppieInstance.current = null;

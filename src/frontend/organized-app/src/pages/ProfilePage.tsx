@@ -12,7 +12,7 @@ import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import UploadProfileImage from "./editEventPage/popups/UploadProfileImage";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { updateUser, getUserData } from "../services/api";
+import { updateUser, getUserData, changePassword } from "../services/api";
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -40,13 +40,13 @@ const passwordSchema = z
   .object({
     oldPassword: z
       .string()
-      .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
+      .min(2, { message: "Lozinka mora imati makar 8 karaktera." }),
     newPassword: z
       .string()
-      .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
+      .min(2, { message: "Lozinka mora imati makar 8 karaktera." }),
     confirmPassword: z
       .string()
-      .min(8, { message: "Lozinka mora imati makar 8 karaktera." }),
+      .min(2, { message: "Lozinka mora imati makar 8 karaktera." }),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Nova lozinka i potvrda moraju se poklapati.",
@@ -96,13 +96,14 @@ const ProfilePage = () => {
   const [showWallet, setShowWallet] = useState(false);
 
   const [isUploadShown, setIsUploadShown] = useState(false);
+  const [passwordSuccessMessage, setPasswordSuccessMessage] = useState("");
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
 
   useEffect(() => {
     async function loadUserData() {
       try {
         const data = await getUserData();
-        setAvatarPreview(`${url}${data.profilna}` || "");
+        setAvatarPreview(`${url}/${data.profilna}` || "");
         setValue("formData", {
           ime: data.ime || "",
           prezime: data.prezime || "",
@@ -143,8 +144,18 @@ const ProfilePage = () => {
 
   const onProfileSubmit: SubmitHandler<ProfileSchema> = async (data) => {
     try {
-      const { ime, prezime, telefon } = data.formData;
-      await updateUser({ ime, prezime, telefon });
+      const formData = new FormData();
+      formData.append("ime", data.formData.ime);
+      formData.append("prezime", data.formData.prezime);
+      formData.append("telefon", data.formData.telefon);
+      if (uploadedBlob) {
+        formData.append("profileImage", uploadedBlob);
+      }
+      console.log("FormData Contents:");
+      for (const [key, value] of formData.entries()) {
+        console.log(`${key}:`, value);
+      }
+      await updateUser(formData);
       setIsEditing(false);
     } catch (error) {
       console.error(error);
@@ -152,7 +163,15 @@ const ProfilePage = () => {
   };
 
   const onPasswordSubmit: SubmitHandler<PasswordSchema> = async (data) => {
-    console.log("Password change data:", data);
+    try {
+      await changePassword(data.oldPassword, data.newPassword);
+      passwordForm.reset();
+      setPasswordSuccessMessage("Uspešno si izmenio šifru!");
+      setTimeout(() => setPasswordSuccessMessage(""), 5000);
+    } catch (error) {
+      console.error(error);
+      alert("Failed to change password");
+    }
   };
 
   return (
@@ -248,7 +267,7 @@ const ProfilePage = () => {
               <div className="profile-actions-row">
                 {!isEditing ? (
                   <button type="button" onClick={handleEdit}>
-                    Uredi
+                    Izmeni
                   </button>
                 ) : (
                   <>
@@ -268,6 +287,9 @@ const ProfilePage = () => {
             {/* PASSWORD CHANGE FORM */}
             <form onSubmit={handlePasswordSubmit(onPasswordSubmit)}>
               <h2>Izmeni lozinku</h2>
+              <p style={{ color: "green", margin: 0 }}>
+                {passwordSuccessMessage || <>&nbsp;</>}
+              </p>
               <div className="password-wrapper profile-input">
                 <div className="profile-field">
                   <label>Stara lozinka</label>
@@ -287,7 +309,6 @@ const ProfilePage = () => {
                           oldPassword: !prev.oldPassword,
                         }))
                       }
-                      style={{ position: "absolute", right: 5, top: 5 }}
                     >
                       {!showPassword.oldPassword ? <FiEyeOff /> : <FiEye />}
                     </button>
@@ -315,7 +336,6 @@ const ProfilePage = () => {
                           newPassword: !prev.newPassword,
                         }))
                       }
-                      style={{ position: "absolute", right: 5, top: 5 }}
                     >
                       {!showPassword.newPassword ? <FiEyeOff /> : <FiEye />}
                     </button>
@@ -343,7 +363,6 @@ const ProfilePage = () => {
                           confirmPassword: !prev.confirmPassword,
                         }))
                       }
-                      style={{ position: "absolute", right: 5, top: 5 }}
                     >
                       {!showPassword.confirmPassword ? <FiEyeOff /> : <FiEye />}
                     </button>
