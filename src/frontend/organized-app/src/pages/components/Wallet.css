@@ -1,6 +1,6 @@
 .wallet-container {
   width: 315px; /* Vraćena originalna širina */
-  height: auto;
+  height: 260px;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background: transparent;
   display: flex;
@@ -82,7 +82,7 @@
   z-index: 1;
   display: flex;
   gap: 12px;
-  margin-top: 5px;
+  margin-top: 0px;
 }
 
 .wallet-buttons-container {
@@ -90,7 +90,7 @@
   z-index: 1;
   display: flex;
   gap: 12px;
-  margin-top: 10px;
+  margin-top: 0px;
 }
 
 .wallet-input {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useUserContext } from "../UserContext";
 import "./Login.css";
 import { login } from "../services/api";
+import logo from '../assets/images/OrganizedLogo.png';
 
 type Props = {
   setShowLogin: React.Dispatch<React.SetStateAction<boolean>>;
@@ -37,7 +38,7 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
       }}
     >
       <div className="login-box">
-        <img src="/OrganizedLogo.png" alt="Logo" className="login-logo" />
+        <img src={logo} alt="Logo" className="login-logo" />
         <div className="login-title">ORGANIZED</div>
         <form onSubmit={handleSubmit}>
           <label>Email</label>
@@ -60,6 +61,9 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
             Prijavi me
           </button>
         </form>
+        <p className="forgot-password-link">
+          Zaboravio si lozinku? <a href="/register">Resetuj</a>
+        </p>
         <p className="register-link">
           Nemaš nalog? <a href="/register">Registruj se</a>
         </p>
