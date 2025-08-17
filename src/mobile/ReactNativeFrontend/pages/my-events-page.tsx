@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   ActivityIndicator,
   TouchableOpacity,
+  ScrollView
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -17,8 +18,11 @@ import CreateEventButton from "../components/my-events-page/CreateEventButton";
 import axios from "axios";
 import { API_URL } from "../config";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Modal } from 'react-native';
+import EventsCalendar from '../components/my-events-page/EventsCalendar';
 
-type ApiEvent = {
+
+export type ApiEvent = {
   eventId: string;
   eventName: string;
   startDate: string;
@@ -27,7 +31,7 @@ type ApiEvent = {
   registeredCount: number;
 };
 
-type FormattedEvent = {
+export type FormattedEvent = {
   id: string;
   title: string;
   dateTime: string;
@@ -42,6 +46,7 @@ type MyEventsResponse = {
 };
 
 const MyEventsPage = () => {
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [search, setSearch] = useState("");
   const [events, setEvents] = useState<FormattedEvent[]>([]);
@@ -152,8 +157,16 @@ const MyEventsPage = () => {
   return (
     <SafeAreaView style={styles.wrapper}>
       <View style={styles.container}>
-        <Text style={styles.heading}>Moji događaji</Text>
-        
+        <View style={styles.header}>
+          <Text style={styles.heading}>Moji događaji</Text>
+          <TouchableOpacity 
+            style={styles.calendarButton}
+            onPress={() => setIsCalendarVisible(true)}
+          >
+            <Text style={styles.calendarButtonText}>Kalendar</Text>
+          </TouchableOpacity>
+        </View>
+
         <View style={styles.toggleContainer}>
           <TouchableOpacity
             style={[
@@ -187,7 +200,6 @@ const MyEventsPage = () => {
           renderItem={({ item }) => (
             <EventCard 
               event={item}
-              
             />
           )}
           contentContainerStyle={{ gap: 12 }}
@@ -200,6 +212,15 @@ const MyEventsPage = () => {
             </Text>
           }
         />
+        
+        <Modal visible={isCalendarVisible} animationType="slide">
+          <ScrollView contentContainerStyle={styles.modalContainer}>
+            <TouchableOpacity style={styles.closeButton} onPress={() => setIsCalendarVisible(false)}>
+              <Text style={styles.closeButtonText}>×</Text>
+            </TouchableOpacity>
+            <EventsCalendar events={events} />
+          </ScrollView>
+        </Modal>
         
         <CreateEventButton />
       </View>
@@ -217,10 +238,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fff",
   },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   heading: {
     fontSize: 22,
     fontFamily: "Rubik-Semibold",
-    marginBottom: 16,
     color: "#333333",
   },
   toggleContainer: {
@@ -267,6 +293,38 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: "#FFFFFF",
     fontFamily: "Rubik-Medium",
+  },
+  calendarButton: {
+    backgroundColor: '#E8D9C8',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+  calendarButtonText: {
+    color: '#5D4037',
+    fontFamily: 'Rubik-Medium',
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: '#FAF4EF',
+    paddingTop: 50,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    zIndex: 1,
+    backgroundColor: '#B8651B',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  closeButtonText: {
+    color: 'white',
+    fontSize: 24,
+    lineHeight: 24,
   },
 });
 

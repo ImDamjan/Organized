@@ -28,6 +28,7 @@ type Event = {
   grad: string;
   drzava: string;
   datumPocetka: string;
+  datumZavrsetka: string; // Added end date field
   brojPrijavljenih: number;
   kategorije: string[];
   image: string;
@@ -52,8 +53,14 @@ const EventsPage = () => {
     setLoading(true);
     try {
       const response = await axios.get<Event[]>(`${API_URL}/Events`);
-      setEvents(response.data || []);
-      setFilteredEvents(response.data || []);
+      // Filter out events that have already ended
+      const currentDate = new Date();
+      const upcomingEvents = (response.data || []).filter(event => {
+        const endDate = new Date(event.datumZavrsetka);
+        return endDate >= currentDate;
+      });
+      setEvents(upcomingEvents);
+      setFilteredEvents(upcomingEvents);
     } catch (err) {
       console.error("Greška pri učitavanju:", err);
       setError("Došlo je do greške pri učitavanju događaja");

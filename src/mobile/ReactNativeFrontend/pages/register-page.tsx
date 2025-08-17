@@ -59,8 +59,8 @@ function RegisterPage() {
         Grad: form.grad,
         Email: form.email,
         Password: form.lozinka,
-        Profilna: "",
-        IsPosetilac: false, // Možete postaviti na false po defaultu ili ukloniti iz DTO-a na backendu
+        Profilna: "../assets/images/app-logo.png",
+        IsPosetilac: false,
       };
 
       const response = await fetch(`${API_URL}/users/register`, {
