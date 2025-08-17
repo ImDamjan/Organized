@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import LabeledInput from "../components/register-page/LabeledInput";
 import DescriptionInput from "../components/account-page/DescriptionInput";
 import PasswordInput from "../components/register-page/PasswordInput";
@@ -43,7 +43,7 @@ const AccountPage = () => {
 
   useEffect(() => {
     const loadToken = async () => {
-      const storedToken = await AsyncStorage.getItem('userToken');
+      const storedToken = await AsyncStorage.getItem("userToken");
       setToken(storedToken);
     };
     loadToken();
@@ -129,7 +129,9 @@ const AccountPage = () => {
         });
         setModalVisible(false);
       } else {
-        throw new Error(data.greska || "Došlo je do greške pri promeni lozinke");
+        throw new Error(
+          data.greska || "Došlo je do greške pri promeni lozinke"
+        );
       }
     } catch (error) {
       Alert.alert("Greška");
@@ -141,6 +143,38 @@ const AccountPage = () => {
       <SafeAreaView style={styles.container}>
         <Text style={styles.heading}>Profil</Text>
 
+        <View style={{ alignItems: "center", marginTop: 30, marginBottom: 20 }}>
+          <TouchableOpacity
+            style={{
+              width: 160,
+              height: 160,
+              borderRadius: 80,
+              borderWidth: 1.5,
+              borderStyle: "dashed",
+              borderColor: "#B8651B",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+            onPress={pickImage}
+          >
+            {form.profilna ? (
+              <Image
+                source={{ uri: form.profilna }}
+                style={{ width: 160, height: 160, borderRadius: 80 }}
+              />
+            ) : (
+              <View style={{ alignItems: "center", justifyContent: "center" }}>
+                <Image
+                  source={require("../assets/images/profilna.png")}
+                  style={{ width: 32, height: 32 }}
+                  resizeMode="contain"
+                />
+                <Text style={styles.uploadText}>Podesi profilnu</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+
         {Object.keys(labelMap).map((field) => (
           <LabeledInput
             key={field}
@@ -150,21 +184,6 @@ const AccountPage = () => {
             keyboardType={field === "telefon" ? "number-pad" : "default"}
           />
         ))}
-
-        <TouchableOpacity style={styles.imageUpload} onPress={pickImage}>
-          {form.profilna ? (
-            <Image source={{ uri: form.profilna }} style={styles.image} />
-          ) : (
-            <View style={{ alignItems: "center" }}>
-              <Image
-                source={require("../assets/images/profilna.png")}
-                style={styles.iconImage}
-                resizeMode="contain"
-              />
-              <Text style={styles.uploadText}>Podesi profilnu</Text>
-            </View>
-          )}
-        </TouchableOpacity>
 
         <DescriptionInput
           label="Opis"
@@ -207,26 +226,29 @@ const AccountPage = () => {
           <View style={styles.centeredView}>
             <View style={styles.modalView}>
               <Text style={styles.modalTitle}>Promena lozinke</Text>
-              
+
               <PasswordInput
                 label="Prethodna lozinka"
                 value={passwordForm.currentPassword}
-                onChangeText={(value) => handlePasswordChange("currentPassword", value)}
-               
+                onChangeText={(value) =>
+                  handlePasswordChange("currentPassword", value)
+                }
               />
-              
+
               <PasswordInput
                 label="Nova lozinka"
                 value={passwordForm.newPassword}
-                onChangeText={(value) => handlePasswordChange("newPassword", value)}
-               
+                onChangeText={(value) =>
+                  handlePasswordChange("newPassword", value)
+                }
               />
-              
+
               <PasswordInput
                 label="Potvrda nove lozinke"
                 value={passwordForm.confirmPassword}
-                onChangeText={(value) => handlePasswordChange("confirmPassword", value)}
-               
+                onChangeText={(value) =>
+                  handlePasswordChange("confirmPassword", value)
+                }
               />
 
               <View style={styles.modalButtonContainer}>
@@ -338,22 +360,22 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: "rgba(0,0,0,0.5)",
   },
   modalView: {
     margin: 20,
     backgroundColor: "white",
     borderRadius: 10,
     padding: 25,
-    width: '90%',
+    width: "90%",
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
-      height: 2
+      height: 2,
     },
     shadowOpacity: 0.25,
     shadowRadius: 4,
-    elevation: 5
+    elevation: 5,
   },
   modalTitle: {
     fontSize: 20,

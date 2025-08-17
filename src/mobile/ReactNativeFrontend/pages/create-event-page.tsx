@@ -35,7 +35,6 @@ const CreateEventPage = () => {
 
   const [form, setForm] = useState({
     naziv: "",
-    brojPosetilaca: "",
     opis: "",
     datumPocetka: "",
     datumZavrsetka: "",
@@ -125,7 +124,6 @@ const CreateEventPage = () => {
     try {
       setIsGeocoding(true);
       
-      
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       const response = await axios.get(
@@ -154,8 +152,7 @@ const CreateEventPage = () => {
     }
   };
 
-  const handleLocationFound = async (location: { address: string; lat: number; lng: number }) => {
-    
+  const handleLocationFound = async (location: { address: string; lat: number; lng: number; city: string }) => {
     if (!validateAddress(location.address)) {
       Alert.alert(
         "Neispravan format adrese",
@@ -164,12 +161,10 @@ const CreateEventPage = () => {
       return;
     }
 
-    const city = await reverseGeocode(location.lat, location.lng);
-    
     setForm({
       ...form,
-      adresa: toLatin(location.address), 
-      grad: city || toLatin(form.grad),
+      adresa: location.address, 
+      grad: location.city,
       koordinate: {
         lat: location.lat,
         lng: location.lng
@@ -232,10 +227,6 @@ const CreateEventPage = () => {
       { field: imageUri, message: "Molimo odaberite glavnu sliku događaja." },
       { field: form.naziv, message: "Molimo unesite naziv događaja." },
       { field: form.organizator, message: "Molimo unesite organizatora događaja." },
-      {
-        field: form.brojPosetilaca,
-        message: "Molimo unesite maksimalan broj posetilaca.",
-      },
       { field: form.opis, message: "Molimo unesite opis događaja." },
       {
         field: form.datumPocetka,
@@ -311,10 +302,13 @@ const CreateEventPage = () => {
         })),
       }));
 
+      // Calculate max attendees from tickets
+      const maxPosetilaca = karte.reduce((sum, ticket) => sum + ticket.maxKolicina, 0);
+
       const finalPayload = {
         name: form.naziv,
         organizator: form.organizator,
-        maxPosetilaca: Number(form.brojPosetilaca) || 0,
+        maxPosetilaca: maxPosetilaca,
         adresa: [
           {
             label: form.adresa,
@@ -365,22 +359,19 @@ const CreateEventPage = () => {
   };
 
   const validateAddress = (address: string): boolean => {
- 
-  
-  const parts = address.split(',');
-  if (parts.length < 2) return false;
-  
-  const streetPart = parts[0].trim();
-  const cityPart = parts[1].trim();
-  
-  if (!streetPart || !cityPart) return false;
-  
- 
-  const streetWords = streetPart.split(' ');
-  if (streetWords.length < 1) return false;
-  
-  return true;
-};
+    const parts = address.split(',');
+    if (parts.length < 2) return false;
+    
+    const streetPart = parts[0].trim();
+    const cityPart = parts[1].trim();
+    
+    if (!streetPart || !cityPart) return false;
+    
+    const streetWords = streetPart.split(' ');
+    if (streetWords.length < 1) return false;
+    
+    return true;
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
@@ -401,15 +392,6 @@ const CreateEventPage = () => {
           value={form.organizator}
           onChangeText={(v) => handleChange("organizator", v)}
           placeholder="Unesite organizatora događaja"
-        />
-
-        <Text style={styles.label}>Maksimalan broj posetilaca*</Text>
-        <TextInput
-          style={styles.input}
-          value={form.brojPosetilaca}
-          onChangeText={(v) => handleChange("brojPosetilaca", v)}
-          keyboardType="numeric"
-          placeholder="Unesite broj"
         />
 
         <Text style={styles.label}>Opis*</Text>
@@ -480,9 +462,10 @@ const CreateEventPage = () => {
         )}
 
         <Text style={styles.label}>Adresa*</Text>
-        <LocationSearch 
+        <LocationSearch
+          value={form.adresa}
+          onChangeText={(text) => handleChange("adresa", text)}
           onLocationFound={handleLocationFound}
-          initialAddress={form.adresa}
         />
 
         {form.koordinate.lat !== 0 && form.koordinate.lng !== 0 && (
@@ -582,11 +565,11 @@ const CreateEventPage = () => {
             />
 
             <ContentSection
-  sadrzaj={sadrzaj}
-  setSadrzaj={setSadrzaj}
-  onDeleteSadrzaj={removeSadrzaj}
-  eventLocation={form.koordinate.lat !== 0 ? form.koordinate : undefined}
-/>
+              sadrzaj={sadrzaj}
+              setSadrzaj={setSadrzaj}
+              onDeleteSadrzaj={removeSadrzaj}
+              eventLocation={form.koordinate.lat !== 0 ? form.koordinate : undefined}
+            />
 
             <TicketList
               karte={karte}
@@ -594,6 +577,8 @@ const CreateEventPage = () => {
               eventStart={new Date(form.datumPocetka)}
               eventEnd={new Date(form.datumZavrsetka)}
             />
+
+            
           </>
         )}
 
