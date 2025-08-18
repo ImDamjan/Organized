@@ -151,10 +151,6 @@ const ProfilePage = () => {
       if (uploadedBlob) {
         formData.append("profileImage", uploadedBlob);
       }
-      console.log("FormData Contents:");
-      for (const [key, value] of formData.entries()) {
-        console.log(`${key}:`, value);
-      }
       await updateUser(formData);
       setIsEditing(false);
     } catch (error) {
@@ -170,7 +166,8 @@ const ProfilePage = () => {
       setTimeout(() => setPasswordSuccessMessage(""), 5000);
     } catch (error) {
       console.error(error);
-      alert("Failed to change password");
+      setPasswordSuccessMessage("Vaša trenutna lozinka nije ispravna.");
+      setTimeout(() => setPasswordSuccessMessage(""), 5000);
     }
   };
 
@@ -223,10 +220,7 @@ const ProfilePage = () => {
                   <div style={{ width: "100%" }}>
                     <div className="profile-field" style={{ flex: 1 }}>
                       <label>Email</label>
-                      <input
-                        {...register("formData.email")}
-                        disabled={!isEditing}
-                      />
+                      <input {...register("formData.email")} disabled={true} />
                     </div>
                     <span className="error-message">
                       {formState.errors?.formData?.email?.message || (
@@ -287,7 +281,14 @@ const ProfilePage = () => {
             {/* PASSWORD CHANGE FORM */}
             <form onSubmit={handlePasswordSubmit(onPasswordSubmit)}>
               <h2>Izmeni lozinku</h2>
-              <p style={{ color: "green", margin: 0 }}>
+              <p
+                style={{
+                  color: passwordSuccessMessage.includes("nije ispravna")
+                    ? "red"
+                    : "green",
+                  margin: 0,
+                }}
+              >
                 {passwordSuccessMessage || <>&nbsp;</>}
               </p>
               <div className="password-wrapper profile-input">

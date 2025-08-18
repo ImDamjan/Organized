@@ -158,6 +158,18 @@ public class UserService : IUserService
         if (user == null)
             throw new Exception("User not found.");
 
+        // Delete the old profile image if a new one is provided
+        if (!string.IsNullOrEmpty(profileImagePath) && !string.IsNullOrEmpty(user.Profilna))
+        {
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var oldImagePath = Path.Combine(uploadsFolder, user.Profilna);
+
+            if (System.IO.File.Exists(oldImagePath))
+            {
+                System.IO.File.Delete(oldImagePath);
+            }
+        }
+
         // Update allowed fields
         user.Ime = dto.Ime;
         user.Prezime = dto.Prezime;

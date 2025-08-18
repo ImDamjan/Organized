@@ -187,6 +187,7 @@ public class UsersController : ControllerBase
                 Telefon = telefon
             };
 
+            // Pass the new profile image path to the service
             await _userService.UpdateUserAsync(email, dto, profileImagePath);
             return Ok(new { message = "User information updated successfully." });
         }
@@ -234,13 +235,22 @@ public class UsersController : ControllerBase
             if (user == null)
                 return NotFound("User not found.");
 
+            // Check if the profile image exists
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var profileImagePath = Path.Combine(uploadsFolder, user.Profilna ?? string.Empty);
+            var defaultImagePath = Path.Combine("profileImages", "defaultUserIcon.svg").Replace("\\", "/");
+
+            var profileImage = System.IO.File.Exists(profileImagePath)
+                ? user.Profilna
+                : defaultImagePath;
+
             var userInfo = new
             {
                 ime = user.Ime,
                 prezime = user.Prezime,
                 brojTelefona = user.Telefon,
                 email = user.Email,
-                profilna = user.Profilna 
+                profilna = profileImage
             };
 
             return Ok(userInfo);
