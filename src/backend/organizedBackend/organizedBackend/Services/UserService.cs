@@ -33,15 +33,11 @@ public class UserService : IUserService
         {
             Ime = dto.Ime,
             Prezime = dto.Prezime,
-            Adresa = dto.Adresa,
             Telefon = dto.Telefon,
-            Drzava = dto.Drzava,
-            Grad = dto.Grad,
             Email = dto.Email,
             LozinkaHash = hash,
             LozinkaSalt = salt,
-            Profilna = dto.Profilna,
-            IsPosetilac = dto.IsPosetilac,
+            Profilna = "/profileImages/defaultUserIcon.svg",
         };
 
         await _users.InsertOneAsync(user);
@@ -67,7 +63,8 @@ public class UserService : IUserService
             throw new Exception("Pogrešan email ili lozinka.");
 
         var token = GenerateJwt(user);
-        return (token, user.IsPosetilac);
+        bool isPosetilac = false; 
+        return (token, isPosetilac);
     }
 
     private string GenerateJwt(User user)
@@ -81,7 +78,6 @@ public class UserService : IUserService
             {
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.NameIdentifier, user.Id ?? string.Empty), // ADD user id claim
-                new Claim("IsPosetilac", user.IsPosetilac.ToString().ToLower())
             }),
             Expires = DateTime.UtcNow.AddDays(1),
             Issuer = _config["Jwt:Issuer"],
@@ -181,5 +177,59 @@ public class UserService : IUserService
     {
         var user = await _users.Find(u => u.Id == userId).FirstOrDefaultAsync();
         return user?.Wallet ?? 0m;
+    }
+    public async Task UpdateUserAsync(string email, UpdateUserDto dto, string? profileImagePath)
+    {
+        var user = await _users.Find(u => u.Email == email).FirstOrDefaultAsync();
+        if (user == null)
+            throw new Exception("User not found.");
+
+        // Delete the old profile image if a new one is provided
+        if (!string.IsNullOrEmpty(profileImagePath) && !string.IsNullOrEmpty(user.Profilna))
+        {
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var oldImagePath = Path.Combine(uploadsFolder, user.Profilna);
+
+            if (System.IO.File.Exists(oldImagePath))
+            {
+                System.IO.File.Delete(oldImagePath);
+            }
+        }
+
+        // Update allowed fields
+        user.Ime = dto.Ime;
+        user.Prezime = dto.Prezime;
+        user.Telefon = dto.Telefon;
+
+        // Update profile image if provided
+        if (!string.IsNullOrEmpty(profileImagePath))
+            user.Profilna = profileImagePath;
+
+        // Ensure the filter uses a valid ObjectId
+        if (string.IsNullOrEmpty(user.Id) || !ObjectId.TryParse(user.Id, out var objectId))
+            throw new Exception("Invalid or missing user ID.");
+
+        // Update the user in the database
+        var result = await _users.ReplaceOneAsync(u => u.Id == user.Id, user);
+        if (!result.IsAcknowledged || result.ModifiedCount == 0)
+            throw new Exception("Failed to update user information.");
+    }
+
+    public async Task ChangePasswordAsync(string email, ChangePasswordDto dto)
+    {
+        var user = await _users.Find(u => u.Email == email).FirstOrDefaultAsync();
+        if (user == null)
+            throw new Exception("User not found.");
+
+        if (!PasswordHelper.VerifyPasswordHash(dto.CurrentPassword, user.LozinkaHash, user.LozinkaSalt))
+            throw new Exception("Current password is incorrect.");
+
+        PasswordHelper.CreatePasswordHash(dto.NewPassword, out byte[] hash, out byte[] salt);
+        user.LozinkaHash = hash;
+        user.LozinkaSalt = salt;
+
+        var result = await _users.ReplaceOneAsync(u => u.Id == user.Id, user);
+        if (!result.IsAcknowledged || result.ModifiedCount == 0)
+            throw new Exception("Failed to change password.");
     }
 }

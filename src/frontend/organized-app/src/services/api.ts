@@ -1,6 +1,6 @@
 const mainUrl = import.meta.env.VITE_API_URL;
 
-type methodType = "GET" | "POST";
+type methodType = "GET" | "POST" | "PUT";
 
 const fetchAPI = async (
   endpoint: string,
@@ -63,6 +63,46 @@ export function getFilteredEvents({
   if (pageSize !== undefined) params.append("pageSize", pageSize.toString());
 
   return fetchAPI(`events/filter?${params.toString()}`, "GET");
+}
+
+export async function getUserData() {
+  const response = await fetchAPI("users/me", "GET");
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch user data");
+  }
+
+  return response.json();
+}
+
+export async function updateUser(payload: FormData | object) {
+  return fetchAPI(
+    "users/update",
+    "PUT",
+    payload,
+    payload instanceof FormData ? "formdata" : "json",
+  ).then((response) => {
+    if (!response.ok) {
+      throw new Error("Failed to update user information");
+    }
+    return response.json();
+  });
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+) {
+  const response = await fetchAPI("users/change-password", "PUT", {
+    currentPassword,
+    newPassword,
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to change password");
+  }
+
+  return response.json();
 }
 
 export async function getEventById(id: string): Promise<IncomingDogadjaj> {
