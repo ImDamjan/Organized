@@ -101,9 +101,7 @@ const Navbar = () => {
           </div>
           <div className="smallerWrapper2">
             <nav className="nav-links">
-              {isLoggedIn && (
-                <>
-                <Link
+              <Link
                   to="/calendar"
                   className="calendar-link"
                   title="Kalendar"
@@ -111,6 +109,9 @@ const Navbar = () => {
                 >
                   <img src={CalendarIcon} alt="Kalendar" className="calendar-icon" />
                 </Link>
+              {isLoggedIn && (
+                <>
+                
                 
                 <Link to="/myEvents">Moji događaji</Link>
               </>
