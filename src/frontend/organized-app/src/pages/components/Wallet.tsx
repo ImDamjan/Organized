@@ -4,9 +4,11 @@ import "./Wallet.css";
 
 interface WalletProps {
   className?: string;
+  onBalanceChange?: (balance: number) => void; // DODATO ranije
+  refreshKey?: number; // DODATO: signal iz parent-a da refetch-uje
 }
 
-const Wallet: React.FC<WalletProps> = ({ className = "" }) => {
+const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refreshKey }) => {
   const [balance, setBalance] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [processing, setProcessing] = useState<boolean>(false);
@@ -23,7 +25,7 @@ const Wallet: React.FC<WalletProps> = ({ className = "" }) => {
       setLoading(true);
       const b = await getWalletBalance();
       setBalance(b);
-      setError(null);
+      onBalanceChange?.(b); // DODATO
     } catch {
       // prikazi samo neutralnu poruku ili ništa (bez backend teksta)
       setError("Greška pri učitavanju stanja novčanika");
@@ -33,40 +35,24 @@ const Wallet: React.FC<WalletProps> = ({ className = "" }) => {
   };
 
   const handleAddFunds = async () => {
-    if (addAmount <= 0) {
-      setError("Iznos mora biti veći od 0");
-      return;
-    }
+    if (addAmount <= 0) return;
     try {
       setProcessing(true);
-      setError(null);
       await addFunds(addAmount);
       setAddAmount(0);
-      await fetchBalance();
-    } catch {
-      setError("Greška pri uplati sredstava");
+      await fetchBalance(); // onBalanceChange će se pozvati iz fetchBalance
     } finally {
       setProcessing(false);
     }
   };
 
   const handleWithdraw = async () => {
-    if (withdrawAmount <= 0) {
-      setError("Iznos mora biti veći od 0");
-      return;
-    }
-    if (withdrawAmount > balance) {
-      setError("Nemate dovoljno sredstava");
-      return;
-    }
+    if (withdrawAmount <= 0 || withdrawAmount > balance) return;
     try {
       setProcessing(true);
-      setError(null);
       await withdrawFunds(withdrawAmount);
       setWithdrawAmount(0);
-      await fetchBalance();
-    } catch {
-      setError("Greška pri isplati sredstava");
+      await fetchBalance(); // onBalanceChange će se pozvati iz fetchBalance
     } finally {
       setProcessing(false);
     }
@@ -78,6 +64,19 @@ const Wallet: React.FC<WalletProps> = ({ className = "" }) => {
       currency: "RSD",
       minimumFractionDigits: 2,
     }).format(amount);
+
+  // Emituj promenu parent-u kad god se lokalni balance promeni
+  React.useEffect(() => {
+    onBalanceChange?.(balance);
+  }, [balance, onBalanceChange]);
+
+  // Omogući parent-u da forsira refetch (npr. posle kupovine)
+  React.useEffect(() => {
+    // ignoriše undefined na mount-u; radi refetch kad refreshKey promeni vrednost
+    if (refreshKey !== undefined) {
+      fetchBalance();
+    }
+  }, [refreshKey]);
 
   if (loading) {
     return (
