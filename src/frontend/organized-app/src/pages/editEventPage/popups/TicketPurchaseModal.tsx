@@ -3,6 +3,7 @@ import "./TicketPurchaseModal.css";
 import Wallet from "../../components/Wallet";
 import "../../components/Wallet.css";
 import { KalendarSvg, TicketIconSvg, KorpaSvg } from "../../../assets/images";
+import { purchaseTickets, getWalletBalance, withdrawFunds } from "../../../services/api";
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -11,10 +12,7 @@ type TicketPurchaseModalProps = {
   event: IncomingDogadjaj;
 };
 
-const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
-  onClose,
-  event,
-}) => {
+const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, event }) => {
   const [selectedTickets, setSelectedTickets] = useState<{
     [key: string]: number;
   }>({});
@@ -46,7 +44,9 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
   const [openedDescriptions, setOpenedDescriptions] = useState<{
     [key: string]: boolean;
   }>({});
-  const [balance, setBalance] = useState(21000);
+  const [paying, setPaying] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [walletRefreshKey, setWalletRefreshKey] = useState(0); // DODATO
 
   const ukupanRacun = karte.reduce((sum, karta) => {
     if (!karta) return sum;
@@ -66,6 +66,52 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
       ...prev,
       [ticketId]: !prev[ticketId],
     }));
+  };
+
+  // Učitaj wallet balance kad se modal otvori
+  React.useEffect(() => {
+    (async () => {
+      try {
+        const b = await getWalletBalance();
+        setWalletBalance(b);
+      } catch {}
+    })();
+  }, []);
+
+  // Klik na “Plati”
+  const handlePay = async () => {
+    // pripremi stavke iz selekcije
+    const items = karte
+      .filter((k: any) => (selectedTickets[k.id] || 0) > 0)
+      .map((k: any) => ({
+        ticketTypeId: k.id,
+        eventId: event.id,
+        quantity: selectedTickets[k.id],
+      }));
+
+    if (items.length === 0) return;
+
+    try {
+      setPaying(true);
+
+      const current = await getWalletBalance();
+      setWalletBalance(current);
+      if (current < ukupanRacun) return;
+
+      await purchaseTickets(items);
+      await withdrawFunds(ukupanRacun);
+
+      // Refetch i sinhronizuj Wallet u modalu
+      const newBal = await getWalletBalance();
+      setWalletBalance(newBal);
+      setWalletRefreshKey((k) => k + 1); // FORSIRAJ Wallet da refetch-uje prikaz
+
+      handleResetCart();
+    } catch {
+      // no UI msg
+    } finally {
+      setPaying(false);
+    }
   };
 
   return (
@@ -110,11 +156,8 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
           <div className="modal-wallet">
             <div className="wallet-placeholder">
               <Wallet
-                balance={balance}
-                onAddFunds={() => setBalance((prev) => prev + 1000)}
-                onWithdraw={() =>
-                  setBalance((prev) => Math.max(prev - 1000, 0))
-                }
+                onBalanceChange={setWalletBalance}   // dobija novi balans odmah kad se menja u Wallet-u
+                refreshKey={walletRefreshKey}         // parent može da natera Wallet da refetch-uje
               />
             </div>
           </div>
@@ -283,13 +326,20 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                   alignItems: "center",
                 }}
               >
-                <button className="pay-button">Plati {ukupanRacun} RSD</button>
+                <button
+                  className="pay-button"
+                  onClick={handlePay}
+                  disabled={paying || ukupanRacun <= 0 || walletBalance < ukupanRacun}
+                  title={walletBalance < ukupanRacun ? "Nedovoljno sredstava" : undefined}
+                >
+                  {paying ? "Plaćam..." : `Plati ${ukupanRacun} RSD`}
+                </button>
                 <button
                   onClick={() => {
                     if (!confirmReset) {
                       setConfirmReset(true);
                       setShakeReset(true);
-                      setTimeout(() => setShakeReset(false), 500); // trajanje tresenja
+                      setTimeout(() => setShakeReset(false), 500);
                       setTimeout(() => setConfirmReset(false), 1000);
                     } else {
                       handleResetCart();
@@ -300,7 +350,6 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
                 >
                   <img src={KorpaSvg} alt="Isprazni korpu" />
                 </button>
-
               </div>
             </div>
           </div>

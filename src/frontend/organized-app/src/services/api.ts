@@ -194,3 +194,16 @@ export async function withdrawFunds(amount: number): Promise<void> {
   }
   // backend vraća plain text -> ne parsiramo JSON ovde
 }
+
+type PurchaseItem = {
+  ticketTypeId: string;
+  eventId: string;
+  quantity: number;
+};
+
+export async function purchaseTickets(items: PurchaseItem[]): Promise<string[]> {
+  const res = await fetchAPI("api/Ticket/purchase", "POST", { items });
+  if (!res.ok) throw new Error("Failed to purchase tickets");
+  const data = await res.json();
+  return data.ticketIds as string[];
+}

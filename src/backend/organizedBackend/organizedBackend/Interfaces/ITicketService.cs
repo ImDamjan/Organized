@@ -1,4 +1,5 @@
-﻿using organizedBackend.Models;
+﻿using organizedBackend.DTOs;
+using organizedBackend.Models;
 
 namespace organizedBackend.Interfaces
 {
@@ -8,7 +9,7 @@ namespace organizedBackend.Interfaces
 
         Task<List<Ticket>> GetTicketsForUserAsync(string userId);
         Task<List<Ticket>> GetTicketsForEventAsync(string eventId);
-
+        Task<List<string>> PurchaseCartAsync(PurchaseCartDto dto);
         Task CreateIndexAsync();
     }
 }

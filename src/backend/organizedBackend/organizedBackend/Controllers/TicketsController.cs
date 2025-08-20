@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using organizedBackend.DTOs;
 using organizedBackend.Interfaces;
 using organizedBackend.Services;
-using organizedBackend.DTOs;
+using System.Security.Claims;
 
 namespace organizedBackend.Controllers
 {
@@ -44,6 +46,28 @@ namespace organizedBackend.Controllers
             var tickets = await _ticketService.GetTicketsForEventAsync(eventId);
             return Ok(tickets);
         }
+
+        [Authorize]
+        [HttpPost("purchase")]
+        public async Task<IActionResult> Purchase([FromBody] PurchaseCartDto dto)
+        {
+            try
+            {
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { message = "User ID not found in token." });
+
+                dto.UserId = userId;
+
+                var ticketIds = await _ticketService.PurchaseCartAsync(dto);
+                return Ok(new { ticketIds });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
     }
 
 }
