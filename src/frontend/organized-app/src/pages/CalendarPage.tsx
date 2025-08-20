@@ -7,6 +7,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import { getFilteredEvents } from "../services/api";
 import Navbar from "./editEventPage/Navbar";
 import Footer from "./components/Footer";
+import chevronSvg from "../assets/images/dropdown-icon.svg";
 
 
 import "./CalendarPage.css";
@@ -63,6 +64,14 @@ function isSameDay(d: Date, target: Date) {
 export default function CalendarPage() {
   const nav = useNavigate();
   const calRef = useRef<FullCalendar | null>(null);
+  const goto = (year: number, monthIndex: number) => {
+  const api = calRef.current?.getApi();
+  if (!api) return;
+  const d = new Date(year, monthIndex, 1);
+  api.gotoDate(d);
+  setViewDate(d);            // ako koristiš viewDate za naslov
+};
+
 
   // Modal state: odabrani datum i lista događaja tog dana
   const [dayModalOpen, setDayModalOpen] = useState(false);
@@ -87,9 +96,6 @@ export default function CalendarPage() {
     []
   );
 
-  const gotoPicked = () => {
-    calRef.current?.getApi().gotoDate(new Date(pickerYear, pickerMonth, 1));
-  };
 
 
   // Uzimamo samo "YYYY-MM-DD" deo iz ISO stringa
@@ -268,6 +274,11 @@ export default function CalendarPage() {
     }
   };
 
+  const [viewDate, setViewDate] = useState<Date>(new Date());
+const fmtMonthYear = (d: Date) =>
+  new Intl.DateTimeFormat("sr-Latn", { month: "long", year: "numeric" }).format(d);
+
+
   return (
     <div>
         <Navbar/>
@@ -276,37 +287,70 @@ export default function CalendarPage() {
         {/* Month / Year picker */}
         <div className="calendar-toolbar">
             <div className="picker">
-            <select
+              <select
                 value={pickerMonth}
-                onChange={(e) => setPickerMonth(parseInt(e.target.value))}
+                onChange={(e) => {
+                  const m = Number(e.target.value);
+                  setPickerMonth(m);
+                  goto(pickerYear, m);          // ⬅ odmah promeni mesec
+                }}
                 className="picker-select"
                 aria-label="Mesec"
-            >
-                {months.map((m, idx) => (
-                <option key={m} value={idx}>{m}</option>
+              >
+                {months.map((mName, idx) => (
+                  <option key={mName} value={idx}>{mName}</option>
                 ))}
-            </select>
+              </select>
 
-            <select
+              <select
                 value={pickerYear}
-                onChange={(e) => setPickerYear(parseInt(e.target.value))}
+                onChange={(e) => {
+                  const y = Number(e.target.value);
+                  setPickerYear(y);
+                  goto(y, pickerMonth);         // ⬅ odmah promeni godinu
+                }}
                 className="picker-select"
                 aria-label="Godina"
-            >
+              >
                 {years.map((y) => (
-                <option key={y} value={y}>{y}</option>
+                  <option key={y} value={y}>{y}</option>
                 ))}
-            </select>
-
-            <button className="picker-apply" onClick={gotoPicked}>Prikaži</button>
+              </select>
             </div>
-
             <div className="nav-buttons">
-            <button onClick={() => calRef.current?.getApi().today()}>Danas</button>
-            <button onClick={() => calRef.current?.getApi().prev()}>Prethodni</button>
-            <button onClick={() => calRef.current?.getApi().next()}>Sledeći</button>
+              <button onClick={() => calRef.current?.getApi().today()}>
+                Danas
+              </button>
             </div>
+
+
         </div>
+
+        <div className="month-strip">
+          <div className="month-center">
+            <button
+              className="chev chev-left"
+              onClick={() => calRef.current?.getApi().prev()}
+              aria-label="Prethodni mesec"
+              title="Prethodni mesec"
+            >
+              <img src={chevronSvg} alt="" />
+            </button>
+
+            <h2 className="month-title">{fmtMonthYear(viewDate)}</h2>
+
+            <button
+              className="chev chev-right"
+              onClick={() => calRef.current?.getApi().next()}
+              aria-label="Sledeći mesec"
+              title="Sledeći mesec"
+            >
+              <img src={chevronSvg} alt="" />
+            </button>
+          </div>
+        </div>
+
+
 
         <FullCalendar
         
@@ -323,6 +367,8 @@ export default function CalendarPage() {
             selectMirror={true}
             select={(arg) => handleDateClick(arg)}
             dateClick={(arg) => handleDateClick(arg)}
+            eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+
             eventClick={(info) => {
                 info.jsEvent.preventDefault();
 
@@ -348,7 +394,16 @@ export default function CalendarPage() {
             return fmt.format(d);
             }}
             // Header držimo minimalnim jer imamo sopstveni toolbar iznad:
-            headerToolbar={{ left: "", center: "title", right: "" }}
+            headerToolbar={false}
+            footerToolbar={false}
+            datesSet={(arg) => {
+              const d = arg.view.currentStart;
+              setViewDate(d);
+              setPickerMonth(d.getMonth());       // ⬅ sinhronizuj dropdown meseca
+              setPickerYear(d.getFullYear());     // ⬅ sinhronizuj dropdown godine
+            }}
+
+
             // Prikaz skraćenih naziva dana velikim slovima (latinica)
             dayHeaderContent={(arg) => {
             const s = new Intl.DateTimeFormat("sr-Latn", { weekday: "short" }).format(arg.date);
@@ -395,19 +450,30 @@ export default function CalendarPage() {
                 <div className="empty">Nema događaja</div>
                 ) : (
                 <ul className="event-list">
-                    {dayEvents.map((ev) => (
-                    <li key={ev.id} className="event-item">
-                        <button
-                        className="event-link"
-                        onClick={() => nav(`/event/${(ev.extendedProps as any)?.masterId ?? ev.id}`)}
+                    {dayEvents.map((ev) => {
+                      const isAllDay = ev.allDay;
+                      const s = ev.start!;
+                      const hh = String(s.getHours()).padStart(2, "0");
+                      const mm = String(s.getMinutes()).padStart(2, "0");
+                      const time = isAllDay ? "00:00" : `${hh}:${mm}`; // ako želiš "Ceo dan", promeni ovde
 
-                        title="Otvori detalje događaja"
-                        >
-                        <span className="dot" />
-                        {ev.title}
-                        </button>
-                    </li>
-                    ))}
+                      return (
+                        <li key={ev.id} className="event-item">
+                          <button
+                            className="event-link"
+                            onClick={() =>
+                              nav(`/event/${(ev.extendedProps as any)?.masterId ?? ev.id}`)
+                            }
+                            title="Otvori detalje događaja"
+                          >
+                            <span className="dot" />
+                            <span className="evt-title">{ev.title}</span>
+                            <span className="evt-time">{time}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+
                 </ul>
                 )}
             </div>

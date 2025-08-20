@@ -218,3 +218,118 @@
 }
 
 
+/* ==== Strip sa naslovom meseca/godine i strelicama ==== */
+/* ==== Strip sa naslovom i strelicama (fiksne pozicije) ==== */
+.month-strip{
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 12px;
+}
+
+.month-center{
+  position: relative;
+  /* širina centralne zone → dovoljno za najduži mesec/godinu, a responsivno */
+  width: clamp(280px, 36vw, 420px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.month-title{
+  margin: 0;
+  /* prostor za strelice levo/desno da se ne sudaraju sa tekstom */
+  padding: 0 20px !important;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--fc-ink);
+  text-transform: lowercase;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chev{
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  border: 1px solid rgba(183,103,27,.35);
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+  width: 28px !important;
+  height: 28px !important;
+}
+.chev:hover{ background: rgba(183,103,27,.08); border-color: rgba(183,103,27,.5); }
+
+.chev-left  { left: 10px !important;}
+.chev-right { right: 10px !important; }
+
+.chev img{ width: 18px; height: 18px; display: block; }
+/* ikona “dropdown” rotirana u levo/desno */
+.chev-left  img{ transform: rotate(90deg);  }
+.chev-right img{ transform: rotate(-90deg); }
+
+.chev{
+  width:34px; height:34px; border-radius:999px;
+  border: 1px solid rgba(183,103,27,.35);
+  background:#fff; display:inline-flex; align-items:center; justify-content:center;
+  cursor:pointer; transition: background .15s, border-color .15s; 
+}
+.chev:hover{ background: rgba(183,103,27,.08); border-color: rgba(183,103,27,.5); }
+.chev img{ width:18px; height:18px; display:block; }
+
+
+/* Modal: zadrži identičan stil kao pre, samo dodaj vreme desno */
+.event-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;                 /* isto kao ranije; po potrebi smanji/povećaj */
+}
+
+.event-link .evt-title {
+  flex: 1 1 auto;
+  min-width: 0;            /* da može ellipsis */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;           /* ključ: NE preuzimaj velika slova iz globalne .title */
+  font-weight: inherit;
+}
+
+.event-link .evt-time {
+  margin-left: 12px;       /* gurne vreme skroz desno */
+  font-size: 12px;
+  color: #7a6a60;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums; /* lepše poravnanje cifara */
+}
+.chev:focus,
+.chev:focus-visible,
+.chev:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* ako želiš isto i za dugme Danas */
+.nav-buttons > button:focus,
+.nav-buttons > button:focus-visible,
+.nav-buttons > button:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* mobilni Chrome highlight */
+.chev, .nav-buttons > button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Firefox interni border */
+.chev::-moz-focus-inner,
+.nav-buttons > button::-moz-focus-inner {
+  border: 0;
+}

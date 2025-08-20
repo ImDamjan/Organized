@@ -101,10 +101,25 @@ const MyEvents = () => {
               <tbody>
                 {displayedEvents.map((event: any) => (
                   <tr key={event.eventId}>
-                    <td className="event-name-myevents">{event.eventName}</td>
-                    <td className="event-date-myevents">
-                      {new Date(event.endDate).toLocaleString("en-GB")}
+                    <td className="event-name-myevents">
+                      <Link
+                        to={`/event/${event.eventId}`}
+                        className="event-name-link"
+                        title="Otvori detalje događaja"
+                      >
+                        {event.eventName}
+                      </Link>
                     </td>
+
+                    <td className="event-date-myevents">
+                      {new Date(event.endDate).toLocaleDateString("en-GB")},{" "}
+                      {new Date(event.endDate).toLocaleTimeString("en-GB", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      })}
+                    </td>
+
                     <td>
                       <span
                         className={`status-badge-myevents ${
