@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "../Login";
 import { verifyLogin, logout } from "../../services/api";
 import { useUserContext } from "../../UserContext";
+import CalendarIcon from '../../assets/images/Kalendar.svg';
 
 const Navbar = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -100,7 +101,22 @@ const Navbar = () => {
           </div>
           <div className="smallerWrapper2">
             <nav className="nav-links">
-              {isLoggedIn && <Link to="/myEvents">Moji događaji</Link>}
+              <Link
+                  to="/calendar"
+                  className="calendar-link"
+                  title="Kalendar"
+                  aria-label="Kalendar"
+                >
+                  <img src={CalendarIcon} alt="Kalendar" className="calendar-icon" />
+                </Link>
+              {isLoggedIn && (
+                <>
+                
+                
+                <Link to="/myEvents">Moji događaji</Link>
+              </>
+            
+            )}
               <Link to="/">Početna</Link>
               <a href="/o-nama">O nama</a>
             </nav>

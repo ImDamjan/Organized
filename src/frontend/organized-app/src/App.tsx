@@ -14,6 +14,7 @@ import MyEvents from "./pages/MyEvents";
 import ProfilePage from './pages/ProfilePage';
 import TestState from "./pages/TestState";
 import AboutPage from './pages/ONama';
+import CalendarPage from './pages/CalendarPage';
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 
@@ -46,6 +47,7 @@ function App() {
               <Route path="/profil" element={<ProfilePage />} />
               <Route path="/test" element={<TestState />} />
               <Route path="/o-nama" element={<AboutPage />} />
+              <Route path="/calendar" element={<CalendarPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Routes>
