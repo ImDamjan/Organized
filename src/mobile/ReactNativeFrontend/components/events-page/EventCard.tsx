@@ -1,59 +1,67 @@
-  import React from 'react';
-  import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
 
-  type EventCardProps = {
-    onPress: () => void;
-    date: string;
-    title: string;
-    attendeesCount: number;
-    location: string;
-    description: string;
-    tags: string[];
-    image: any;
-    eventId: string;
+type EventCardProps = {
+  date: string;
+  title: string;
+  attendeesCount: number;
+  location: string;
+  description: string;
+  tags: string[];
+  image: any;
+  eventId: string;
+  onPress:() => void;
+};
+
+const EventCard = ({
+  eventId,
+  date,
+  title,
+  attendeesCount,
+  location,
+  description,
+  tags,
+  image,
+}: EventCardProps) => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'EventContent'>>();
+
+  const handlePress = () => {
+    navigation.navigate('EventContent', { eventId });
   };
 
-  const EventCard = ({
-    onPress,
-    eventId,
-    date,
-    title,
-    attendeesCount,
-    location,
-    description,
-    tags,
-    image,
-  }: EventCardProps) => {
-    return (
-      <TouchableOpacity style={styles.card} activeOpacity={1} onPress={onPress}>
-        <Image source={image} style={styles.image} resizeMode="cover" />
-        <View style={styles.content}>
-          <View style={styles.calendarCombo}>
-            <Image 
-              source={require("../../assets/images/calendar.png")} 
-              style={styles.calendar}
-            />
-            <Text style={styles.date}>{date}</Text>
-          </View>
-          <Text style={styles.title}>{title}</Text>
-          <View style={styles.info}>
-            <Text style={styles.attendees}>{attendeesCount} prijavljeno</Text>
-            <Text style={styles.location}>{location}</Text>
-          </View>
-          <Text style={styles.description}>
-            {description.length > 100 ? description.slice(0, 120) + "..." : description}
-          </Text>
-          <View style={styles.tags}>
-            {(tags || []).map((tag, index) => (
-              <Text style={styles.tag} key={index}>{tag}</Text>
-            ))}
-          </View>
+  return (
+    <TouchableOpacity style={styles.card} activeOpacity={1} onPress={handlePress}>
+      <Image source={image} style={styles.image} resizeMode="cover" />
+      <View style={styles.content}>
+        <View style={styles.calendarCombo}>
+          <Image 
+            source={require("../../assets/images/calendar.png")} 
+            style={styles.calendar}
+          />
+          <Text style={styles.date}>{date}</Text>
         </View>
-      </TouchableOpacity>
-    );
-  };
+        <Text style={styles.title}>{title}</Text>
+        <View style={styles.info}>
+          <Text style={styles.attendees}>{attendeesCount} prijavljeno</Text>
+          <Text style={styles.location}>{location}</Text>
+        </View>
+        <Text style={styles.description}>
+          {description.length > 100 ? description.slice(0, 120) + "..." : description}
+        </Text>
+        <View style={styles.tags}>
+          {(tags || []).map((tag, index) => (
+            <Text style={styles.tag} key={index}>{tag}</Text>
+          ))}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+};
 
-  // Stilovi ostaju isti kao u vašem originalnom fajlu
+ 
   const styles = StyleSheet.create({
     card: {
       borderRadius: 12,

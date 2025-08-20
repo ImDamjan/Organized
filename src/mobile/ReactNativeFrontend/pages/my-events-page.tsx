@@ -15,12 +15,10 @@ import { RootStackParamList } from "../navigation/types";
 import SearchBar from "../components/my-events-page/SearchBar";
 import EventCard from "../components/my-events-page/EventCard";
 import CreateEventButton from "../components/my-events-page/CreateEventButton";
-import axios from "axios";
-import { API_URL } from "../config";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Modal } from 'react-native';
 import EventsCalendar from '../components/my-events-page/EventsCalendar';
-
+import api from '../api/axios';
 
 export type ApiEvent = {
   eventId: string;
@@ -40,11 +38,6 @@ export type FormattedEvent = {
   type: 'organized' | 'registered';
 };
 
-type MyEventsResponse = {
-  organized: ApiEvent[];
-  registered: ApiEvent[];
-};
-
 const MyEventsPage = () => {
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -56,43 +49,25 @@ const MyEventsPage = () => {
 
   const fetchMyEvents = async () => {
     try {
-      const token = await AsyncStorage.getItem("token");
-      if (!token) {
-        throw new Error("Niste prijavljeni");
+      setLoading(true);
+      
+      const jwt = await AsyncStorage.getItem('jwt');
+      if (!jwt) {
+        navigation.navigate('Login');
+        return;
       }
 
-      const verifyResponse = await axios.get(`${API_URL}/Users/verify-login`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      if (verifyResponse.data?.isPosetilac) {
-        throw new Error("Samo organizatori mogu videti svoje događaje");
-      }
-
-      const response = await axios.get<MyEventsResponse>(`${API_URL}/Events/my-events`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      if (!response.data) {
-        throw new Error("Neočekivani format podataka");
-      }
-
-      const formatEvents = (events: ApiEvent[], type: 'organized' | 'registered') => {
-        return events.map((event: ApiEvent) => {
+      const response = await api.get('/Events/my-events');
+      
+      const formatEvents = (events: any[], type: 'organized' | 'registered') => {
+        return events.map((event) => {
           const endDate = new Date(event.endDate);
           const now = new Date();
           
-          const formatDate = (date: Date) => {
-            const day = date.getDate().toString().padStart(2, '0');
-            const month = (date.getMonth() + 1).toString().padStart(2, '0');
-            const year = date.getFullYear();
-            return `${day}.${month}.${year}.`;
-          };
-
           return {
             id: event.eventId,
             title: event.eventName,
-            dateTime: formatDate(endDate),
+            dateTime: endDate.toLocaleDateString('sr-RS'),
             status: now > endDate ? "Istekao" : "Aktivan",
             views: event.registeredCount || 0,
             type: type
@@ -108,13 +83,12 @@ const MyEventsPage = () => {
       setEvents(allEvents);
       setError("");
     } catch (error: any) {
-      console.error("[DEBUG] Error details:", {
-        message: error.message,
-        response: error.response?.data,
-        stack: error.stack
-      });
-      setError(error.message || "Došlo je do greške");
-      setEvents([]);
+      if (error.response?.status === 401) {
+        await AsyncStorage.removeItem('jwt');
+        navigation.navigate('Login');
+      } else {
+        setError(error.message || "Došlo je do greške");
+      }
     } finally {
       setLoading(false);
     }
