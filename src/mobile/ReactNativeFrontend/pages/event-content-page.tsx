@@ -13,7 +13,7 @@ import axios from 'axios';
 import { API_URL } from "../config";
 import Navbar from "../components/util/Navbar";
 import StaticMapView from "./../components/util/StaticMapView";
-
+import { RootStackParamList } from "../navigation/types";
 type Marker = {
   lat: number;
   lng: number;
@@ -26,9 +26,7 @@ type Marker = {
   }[];
 };
 
-type RootStackParamList = {
-  EventContent: { eventId: string }; 
-};
+
 
 type EventContentRouteProp = RouteProp<RootStackParamList, 'EventContent'>;
 
@@ -271,11 +269,12 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
             })) || []} 
           />
           <ParticipateButton 
-            eventId={event.id} 
-            tickets={event.karte || []}
-            loading={ticketsLoading}
-            error={ticketsError}
-          />
+  eventId={event.id}
+  eventName={event.name} // Dodajte ovo
+  tickets={event.karte || []}
+  loading={ticketsLoading}
+  error={ticketsError}
+/>
         </View>
       </ScrollView>
       <Navbar />

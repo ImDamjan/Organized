@@ -1,50 +1,131 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import type { SubmitErrorHandler, SubmitHandler } from "react-hook-form";
+import z from "zod";
+import { useForm, Controller, FormProvider } from "react-hook-form";
+import PhoneInput from "react-phone-number-input";
+import "react-phone-number-input/style.css";
+import { isValidPhoneNumber } from "react-phone-number-input";
 import "./ProfilePage.css";
 import Wallet from "./components/Wallet";
 import "./components/Wallet.css";
 import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import UploadProfileImage from "./editEventPage/popups/UploadProfileImage";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { updateUser, getUserData, changePassword } from "../services/api";
+
+const url = import.meta.env.VITE_API_URL;
+
+// Profile info schema
+const profileSchema = z.object({
+  formData: z.object({
+    ime: z
+      .string()
+      .min(2, { message: "Ime i prezime moraju imati makar 2 karaktera." }),
+    prezime: z
+      .string()
+      .min(2, { message: "Ime i prezime moraju imati makar 2 karaktera." }),
+    email: z.email({ message: "Molimo unesite ispravnu email adresu." }),
+    telefon: z.string().refine((value) => isValidPhoneNumber(value || ""), {
+      message: "Molimo unesite ispravan broj telefona.",
+    }),
+  }),
+  profileImage: z.instanceof(Blob).optional(),
+});
+
+type ProfileSchema = z.infer<typeof profileSchema>;
+
+// Password change schema
+const passwordSchema = z
+  .object({
+    oldPassword: z
+      .string()
+      .min(2, { message: "Lozinka mora imati makar 8 karaktera." }),
+    newPassword: z
+      .string()
+      .min(2, { message: "Lozinka mora imati makar 8 karaktera." }),
+    confirmPassword: z
+      .string()
+      .min(2, { message: "Lozinka mora imati makar 8 karaktera." }),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Nova lozinka i potvrda moraju se poklapati.",
+    path: ["confirmPassword"],
+  });
+
+type PasswordSchema = z.infer<typeof passwordSchema>;
 
 const ProfilePage = () => {
-  const [user, setUser] = useState<any>(null);
-  const [editUser, setEditUser] = useState<any>(null);
+  const profileForm = useForm<ProfileSchema>({
+    defaultValues: {
+      formData: {
+        ime: "",
+        prezime: "",
+        email: "",
+        telefon: "",
+      },
+    },
+    resolver: zodResolver(profileSchema),
+  });
+
+  const passwordForm = useForm<PasswordSchema>({
+    defaultValues: {
+      oldPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+    resolver: zodResolver(passwordSchema),
+  });
+
+  const { register, formState, handleSubmit, setValue, control } = profileForm;
+  const {
+    register: registerPassword,
+    formState: passwordState,
+    handleSubmit: handlePasswordSubmit,
+  } = passwordForm;
+
+  const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState({
+    oldPassword: false,
+    newPassword: false,
+    confirmPassword: false,
+  });
   const [avatarPreview, setAvatarPreview] = useState("");
   const [balance, setBalance] = useState(21000);
-  const [newPassword, setNewPassword] = useState("");
   const [showWallet, setShowWallet] = useState(false);
 
-  // --- DODATO za modal upload-a ---
   const [isUploadShown, setIsUploadShown] = useState(false);
+  const [passwordSuccessMessage, setPasswordSuccessMessage] = useState("");
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
 
-  const emailRef = useRef<HTMLInputElement>(null);
-  const confirmPasswordRef = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
-    fetch("/profil.json")
-      .then((res) => res.json())
-      .then((data) => {
-        console.log(data);
-        setUser(data);
-        setEditUser(data);
-        setAvatarPreview(data.profilna || "");
-      });
-  }, []);
+    async function loadUserData() {
+      try {
+        const data = await getUserData();
+        setAvatarPreview(`${url}/${data.profilna}` || "");
+        setValue("formData", {
+          ime: data.ime || "",
+          prezime: data.prezime || "",
+          email: data.email || "",
+          telefon: data.brojTelefona || "",
+        });
+        setIsLoading(false);
+      } catch (error) {
+        console.error("Failed to load user data", error);
+      }
+    }
+    loadUserData();
+  }, [setValue]);
 
-  // --- Prikaži preview slike kad se uploaduje ---
   useEffect(() => {
     if (!uploadedBlob) return;
     const url = URL.createObjectURL(uploadedBlob);
     setAvatarPreview(url);
-    // Clean up
     return () => URL.revokeObjectURL(url);
   }, [uploadedBlob]);
 
-  if (!user || !editUser)
+  if (isLoading)
     return (
       <>
         <Navbar />
@@ -58,258 +139,249 @@ const ProfilePage = () => {
       </>
     );
 
-  const handleEdit = () => {
-    setEditUser(user);
-    setNewPassword("");
-    setConfirmPassword("");
-    setIsEditing(true);
-    setAvatarPreview(user.profilna);
-  };
+  const handleEdit = () => setIsEditing(true);
+  const handleCancel = () => setIsEditing(false);
 
-  const handleCancel = () => {
-    setEditUser(user);
-    setNewPassword("");
-    setConfirmPassword("");
-    setIsEditing(false);
-    setAvatarPreview(user.profilna);
-    setUploadedBlob(null);
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEditUser({
-      ...editUser,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleConfirm = () => {
-    // EMAIL validacija
-    if (isEditing && emailRef.current && !emailRef.current.checkValidity()) {
-      emailRef.current.reportValidity();
-      return;
-    }
-    // LOZINKE validacija
-    if (isEditing && (newPassword || confirmPassword)) {
-      if (newPassword !== confirmPassword) {
-        if (confirmPasswordRef.current) {
-          confirmPasswordRef.current.setCustomValidity(
-            "Lozinke se ne poklapaju!",
-          );
-          confirmPasswordRef.current.reportValidity();
-        }
-        return;
-      } else {
-        if (confirmPasswordRef.current) {
-          confirmPasswordRef.current.setCustomValidity("");
-        }
+  const onProfileSubmit: SubmitHandler<ProfileSchema> = async (data) => {
+    try {
+      const formData = new FormData();
+      formData.append("ime", data.formData.ime);
+      formData.append("prezime", data.formData.prezime);
+      formData.append("telefon", data.formData.telefon);
+      if (uploadedBlob) {
+        formData.append("profileImage", uploadedBlob);
       }
+      await updateUser(formData);
+      setIsEditing(false);
+    } catch (error) {
+      console.error(error);
     }
-    let updatedUser = { ...editUser };
-    if (newPassword && confirmPassword && newPassword === confirmPassword) {
-      updatedUser.lozinka = newPassword;
-    }
-    setUser({
-      ...updatedUser,
-      profilna: avatarPreview,
-    });
-    setIsEditing(false);
-    setNewPassword("");
-    setConfirmPassword("");
-    setUploadedBlob(null);
   };
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/[^0-9+ ]/g, "");
-    setEditUser({
-      ...editUser,
-      telefon: value,
-    });
+  const onPasswordSubmit: SubmitHandler<PasswordSchema> = async (data) => {
+    try {
+      await changePassword(data.oldPassword, data.newPassword);
+      passwordForm.reset();
+      setPasswordSuccessMessage("Uspešno si izmenio šifru!");
+      setTimeout(() => setPasswordSuccessMessage(""), 5000);
+    } catch (error) {
+      console.error(error);
+      setPasswordSuccessMessage("Vaša trenutna lozinka nije ispravna.");
+      setTimeout(() => setPasswordSuccessMessage(""), 5000);
+    }
   };
 
   return (
     <>
       <Navbar />
       <div className="profile-container">
-        <div className="profile-content">
-          {/* LEVA STRANA */}
+        <FormProvider {...profileForm}>
+          <UploadProfileImage
+            isUploadShown={isUploadShown}
+            setIsUploadShown={setIsUploadShown}
+            setUploadedBlob={setUploadedBlob}
+            isProfileAvatar={true}
+          />
+
           <div className="profile-form">
-            <h2>Profil</h2>
-            <div className="profile-input">
-              <div className="profile-row">
-                <div className="profile-field">
-                  <label>Ime</label>
-                  <input
-                    type="text"
-                    name="ime"
-                    value={isEditing ? editUser.ime : user.ime}
-                    onChange={isEditing ? handleChange : undefined}
-                    disabled={!isEditing}
-                    autoComplete="off"
-                  />
-                </div>
-                <div className="profile-field">
-                  <label>Prezime</label>
-                  <input
-                    type="text"
-                    name="prezime"
-                    value={isEditing ? editUser.prezime : user.prezime}
-                    onChange={isEditing ? handleChange : undefined}
-                    disabled={!isEditing}
-                    autoComplete="off"
-                  />
-                </div>
-              </div>
-              {/* Email */}
-              <div className="profile-row">
-                <div className="profile-field" style={{ flex: 1 }}>
-                  <label>Email</label>
-                  <input
-                    ref={emailRef}
-                    type="email"
-                    name="email"
-                    value={isEditing ? editUser.email : user.email}
-                    onChange={isEditing ? handleChange : undefined}
-                    disabled={!isEditing}
-                    autoComplete="off"
-                    required
-                  />
-                </div>
-              </div>
-              {/* Adresa */}
-              <div className="profile-row">
-                <div className="profile-field" style={{ flex: 1 }}>
-                  <label>Adresa</label>
-                  <input
-                    type="text"
-                    name="adresa"
-                    value={isEditing ? editUser.adresa : user.adresa}
-                    onChange={isEditing ? handleChange : undefined}
-                    disabled={!isEditing}
-                    autoComplete="off"
-                  />
-                </div>
-              </div>
-              {/* Grad | Država */}
-              <div className="profile-row">
-                <div className="profile-field">
-                  <label>Grad</label>
-                  <input
-                    type="text"
-                    name="grad"
-                    value={isEditing ? editUser.grad : user.grad}
-                    onChange={isEditing ? handleChange : undefined}
-                    disabled={!isEditing}
-                    autoComplete="off"
-                  />
-                </div>
-                <div className="profile-field">
-                  <label>Država</label>
-                  <input
-                    type="text"
-                    name="drzava"
-                    value={isEditing ? editUser.drzava : user.drzava}
-                    onChange={isEditing ? handleChange : undefined}
-                    disabled={!isEditing}
-                    autoComplete="off"
-                  />
-                </div>
-              </div>
-              {/* Broj telefona */}
-              <div className="profile-row">
-                <div className="profile-field" style={{ flex: 1 }}>
-                  <label>Broj telefona</label>
-                  <input
-                    type="tel"
-                    name="telefon"
-                    value={isEditing ? editUser.telefon : user.telefon}
-                    onChange={isEditing ? handlePhoneChange : undefined}
-                    disabled={!isEditing}
-                    autoComplete="off"
-                    maxLength={20}
-                  />
-                </div>
-              </div>
-              {/* Lozinka */}
-              <div className="profile-row">
-                <div className="profile-field" style={{ flex: 1 }}>
-                  <label>{isEditing ? "Nova lozinka" : "Lozinka"}</label>
-                  <div className="password-wrapper">
-                    {isEditing ? (
+            {/* PROFILE INFO FORM */}
+            <form onSubmit={handleSubmit(onProfileSubmit)}>
+              <h2>Profil</h2>
+              <div className="profile-input">
+                <div>
+                  <div className="profile-row">
+                    <div className="profile-field">
+                      <label>Ime</label>
                       <input
-                        type={showPassword ? "text" : "password"}
-                        name="newPassword"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        autoComplete="new-password"
-                        className="form-field"
-                      />
-                    ) : (
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        name="lozinka"
-                        value={user.lozinka}
-                        readOnly
+                        {...register("formData.ime")}
+                        type="text"
                         disabled={!isEditing}
-                        className="form-field"
                       />
-                    )}
-                    {
-                      <button
-                        type="button"
-                        className="toggle-password"
-                        onClick={() => setShowPassword((p) => !p)}
-                        tabIndex={-1}
-                        aria-label="Toggle password visibility"
-                      >
-                        {showPassword ? <FiEyeOff /> : <FiEye />}
-                      </button>
-                    }
-                  </div>
-                </div>
-              </div>
-              {/* Potvrdi lozinku samo u edit modu */}
-              {isEditing && (
-                <div className="profile-row">
-                  <div className="profile-field" style={{ flex: 1 }}>
-                    <label>Potvrdi lozinku</label>
-                    <div className="password-wrapper">
+                    </div>
+                    <div className="profile-field">
+                      <label>Prezime</label>
                       <input
-                        ref={confirmPasswordRef}
-                        type={showPassword ? "text" : "password"}
-                        name="confirmPassword"
-                        className="form-field"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        autoComplete="new-password"
+                        {...register("formData.prezime")}
+                        type="text"
+                        disabled={!isEditing}
+                        autoComplete="off"
                       />
                     </div>
                   </div>
+                  <span className="error-message">
+                    {formState.errors?.formData?.ime?.message ||
+                      formState.errors?.formData?.prezime?.message || (
+                        <>&nbsp;</>
+                      )}
+                  </span>
                 </div>
-              )}
-            </div>
-            {/* Dugmad */}
-            <div className="profile-actions-row">
-              {!isEditing ? (
-                <button type="button" onClick={handleEdit}>
-                  Uredi
-                </button>
-              ) : (
-                <>
-                  <button type="button" onClick={handleConfirm}>
-                    Potvrdi
+                {/* Email */}
+                <div className="profile-row">
+                  <div style={{ width: "100%" }}>
+                    <div className="profile-field" style={{ flex: 1 }}>
+                      <label>Email</label>
+                      <input {...register("formData.email")} disabled={true} />
+                    </div>
+                    <span className="error-message">
+                      {formState.errors?.formData?.email?.message || (
+                        <>&nbsp;</>
+                      )}
+                    </span>
+                  </div>
+                </div>
+                {/* Phone */}
+                <div className="profile-row">
+                  <div className="profile-field" style={{ flex: 1 }}>
+                    <label>Broj telefona</label>
+                    <div>
+                      <Controller
+                        name="formData.telefon"
+                        control={control}
+                        render={({ field }) => (
+                          <PhoneInput
+                            {...field}
+                            onChange={(value) => {
+                              if (isEditing) {
+                                field.onChange(value);
+                              }
+                            }}
+                            disabled={!isEditing}
+                          />
+                        )}
+                      />
+                      <span className="error-message">
+                        {formState.errors?.formData?.telefon?.message || (
+                          <>&nbsp;</>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="profile-actions-row">
+                {!isEditing ? (
+                  <button type="button" onClick={handleEdit}>
+                    Izmeni
                   </button>
-                  <button
-                    className="otkazi-btn"
-                    type="button"
-                    onClick={handleCancel}
-                  >
-                    Otkaži
-                  </button>
-                </>
-              )}
-            </div>
+                ) : (
+                  <>
+                    <button type="submit">Potvrdi</button>
+                    <button
+                      className="otkazi-btn"
+                      type="button"
+                      onClick={handleCancel}
+                    >
+                      Otkaži
+                    </button>
+                  </>
+                )}
+              </div>
+            </form>
+
+            {/* PASSWORD CHANGE FORM */}
+            <form onSubmit={handlePasswordSubmit(onPasswordSubmit)}>
+              <h2>Izmeni lozinku</h2>
+              <p
+                style={{
+                  color: passwordSuccessMessage.includes("nije ispravna")
+                    ? "red"
+                    : "green",
+                  margin: 0,
+                }}
+              >
+                {passwordSuccessMessage || <>&nbsp;</>}
+              </p>
+              <div className="password-wrapper profile-input">
+                <div className="profile-field">
+                  <label>Stara lozinka</label>
+                  <div style={{ position: "relative" }}>
+                    <input
+                      type={showPassword.oldPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      className="form-field"
+                      {...registerPassword("oldPassword")}
+                    />
+                    <button
+                      type="button"
+                      className="toggle-password"
+                      onClick={() =>
+                        setShowPassword((prev) => ({
+                          ...prev,
+                          oldPassword: !prev.oldPassword,
+                        }))
+                      }
+                    >
+                      {!showPassword.oldPassword ? <FiEyeOff /> : <FiEye />}
+                    </button>
+                  </div>
+                </div>
+                <span className="error-message">
+                  {passwordState.errors?.oldPassword?.message || <>&nbsp;</>}
+                </span>
+
+                <div className="profile-field">
+                  <label>Nova lozinka</label>
+                  <div style={{ position: "relative" }}>
+                    <input
+                      type={showPassword.newPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      {...registerPassword("newPassword")}
+                      className="form-field"
+                    />
+                    <button
+                      type="button"
+                      className="toggle-password"
+                      onClick={() =>
+                        setShowPassword((prev) => ({
+                          ...prev,
+                          newPassword: !prev.newPassword,
+                        }))
+                      }
+                    >
+                      {!showPassword.newPassword ? <FiEyeOff /> : <FiEye />}
+                    </button>
+                  </div>
+                </div>
+                <span className="error-message">
+                  {passwordState.errors?.newPassword?.message || <>&nbsp;</>}
+                </span>
+
+                <div className="profile-field">
+                  <label>Potvrda nove lozinke</label>
+                  <div style={{ position: "relative" }}>
+                    <input
+                      type={showPassword.confirmPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      className="form-field"
+                      {...registerPassword("confirmPassword")}
+                    />
+                    <button
+                      type="button"
+                      className="toggle-password"
+                      onClick={() =>
+                        setShowPassword((prev) => ({
+                          ...prev,
+                          confirmPassword: !prev.confirmPassword,
+                        }))
+                      }
+                    >
+                      {!showPassword.confirmPassword ? <FiEyeOff /> : <FiEye />}
+                    </button>
+                  </div>
+                </div>
+                <span className="error-message">
+                  {passwordState.errors?.confirmPassword?.message || (
+                    <>&nbsp;</>
+                  )}
+                </span>
+              </div>
+              <div className="profile-actions-row">
+                <button type="submit">Promeni šifru</button>
+              </div>
+            </form>
           </div>
-          {/* DESNA STRANA */}
+
+          {/* RIGHT SIDE */}
           <div className="profile-side">
             <div
               className="profile-avatar"
@@ -340,67 +412,58 @@ const ProfilePage = () => {
               >
                 Novčanik
               </button>
-              <button type="button" hidden={isEditing}>
-                Moje karte
-              </button>
             </div>
           </div>
-        </div>
-        {/* WALLET MODAL */}
-        {showWallet && (
-          <div
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: "rgba(0,0,0,0.4)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 9999,
-            }}
-            onClick={() => setShowWallet(false)}
-          >
+
+          {/* WALLET MODAL */}
+          {showWallet && (
             <div
-              onClick={(e) => e.stopPropagation()}
               style={{
-                background: "#fdefe4",
-                padding: 32,
-                borderRadius: 16,
-                minWidth: 360,
-                minHeight: 220,
-                boxShadow: "0 2px 18px rgba(0,0,0,0.15)",
+                position: "fixed",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                background: "rgba(0,0,0,0.4)",
                 display: "flex",
-                flexDirection: "column",
                 alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999,
               }}
+              onClick={() => setShowWallet(false)}
             >
-              <Wallet
-                balance={balance}
-                onAddFunds={() => setBalance((prev) => prev + 1000)}
-                onWithdraw={() =>
-                  setBalance((prev) => Math.max(prev - 1000, 0))
-                }
-              />
-              <button
-                className="wallet-btn"
-                style={{ marginTop: 24 }}
-                onClick={() => setShowWallet(false)}
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  background: "#fdefe4",
+                  padding: 32,
+                  borderRadius: 16,
+                  minWidth: 360,
+                  minHeight: 220,
+                  boxShadow: "0 2px 18px rgba(0,0,0,0.15)",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                }}
               >
-                Zatvori
-              </button>
+                <Wallet
+                  balance={balance}
+                  onAddFunds={() => setBalance((prev) => prev + 1000)}
+                  onWithdraw={() =>
+                    setBalance((prev) => Math.max(prev - 1000, 0))
+                  }
+                />
+                <button
+                  className="wallet-btn"
+                  style={{ marginTop: 24 }}
+                  onClick={() => setShowWallet(false)}
+                >
+                  Zatvori
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-        {/* UPLOAD MODAL ZA SLIKU */}
-        <UploadProfileImage
-          isUploadShown={isUploadShown}
-          setIsUploadShown={setIsUploadShown}
-          setUploadedBlob={setUploadedBlob}
-          isProfileAvatar={true}
-        />
+          )}
+        </FormProvider>
       </div>
     </>
   );

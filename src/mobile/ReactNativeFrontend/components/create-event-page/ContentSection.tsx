@@ -7,12 +7,12 @@ import {
   StyleSheet,
   Alert,
   Image,
-  Modal
+  Modal,
+  ScrollView
 } from "react-native";
 import LocationPicker from "../util/LocationPicker";
-import ColorPicker from 'react-native-wheel-color-picker';
 import { useState } from "react";
-
+import Slider from '@react-native-community/slider';
 type Stavka = {
   imeStavke: string;
   kolicinaStavke: string;
@@ -37,6 +37,11 @@ type ContentSectionProps = {
   onDeleteSadrzaj: (index: number) => void;
   eventLocation?: { lat: number; lng: number };
 };
+
+const COLORS = [
+  '#B8651B', '#FF5733', '#33FF57', '#3357FF', '#F033FF',
+  '#33FFF5', '#FF33A8', '#8A33FF', '#FFC733', '#33FFBD'
+];
 
 const ContentSection: React.FC<ContentSectionProps> = ({
   sadrzaj,
@@ -141,7 +146,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
       nazivStanda: "",
       dobavljac: "",
       lokacija: { lat: 0, lng: 0 },
-      stavke: [],
+      stavke: [{ imeStavke: "", kolicinaStavke: "" }],
     });
     setSadrzaj(copy);
   };
@@ -167,6 +172,12 @@ const ContentSection: React.FC<ContentSectionProps> = ({
     setSadrzaj(copy);
   };
 
+  const removeStavka = (sIndex: number, standIndex: number, stavkaIndex: number) => {
+    const copy = [...sadrzaj];
+    copy[sIndex].stand[standIndex].stavke.splice(stavkaIndex, 1);
+    setSadrzaj(copy);
+  };
+
   const updateStavka = (
     sIndex: number,
     standIndex: number,
@@ -188,7 +199,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <View style={{ flex: 1 }}>
               <TextInput
-                placeholder="Tip sadržaja (npr. Hrana)"
+                placeholder="Tip sadržaja* (npr. Hrana)"
                 value={s.tip}
                 onChangeText={(v) => updateSadrzajTip(i, v)}
                 style={styles.input}
@@ -212,14 +223,16 @@ const ContentSection: React.FC<ContentSectionProps> = ({
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity
-            onPress={() => addStand(i)}
-            style={{ marginVertical: 6 }}
-          >
-            <Text style={{ color: "#B8651B", marginLeft: 12, fontFamily: "Rubik" }}>
-              + Dodaj štand
-            </Text>
-          </TouchableOpacity>
+          {s.stand.length === 0 && (
+            <TouchableOpacity
+              onPress={() => addStand(i)}
+              style={{ marginVertical: 6 }}
+            >
+              <Text style={{ color: "#B8651B", marginLeft: 12, fontFamily: "Rubik" }}>
+                + Dodaj štand*
+              </Text>
+            </TouchableOpacity>
+          )}
 
           {s.stand.map((stand, si) => (
             <View key={si} style={styles.standBox}>
@@ -247,7 +260,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
                   setSadrzaj(copy);
                 }}
               />
-              <Text style={{ marginBottom: 4 }}>Stavke:</Text>
+              <Text style={{ marginBottom: 4 }}>Stavke:*</Text>
               {stand.stavke.map((stavka, svi) => (
                 <View key={svi} style={styles.stavkaRow}>
                   <TextInput
@@ -263,13 +276,34 @@ const ContentSection: React.FC<ContentSectionProps> = ({
                     onChangeText={(v) => updateStavka(i, si, svi, "kolicinaStavke", v)}
                     style={[styles.input, { width: 80 }]}
                   />
+                  {stand.stavke.length > 1 && (
+                    <TouchableOpacity 
+                      onPress={() => removeStavka(i, si, svi)}
+                      style={styles.removeStavkaButton}
+                    >
+                      <Text style={styles.removeStavkaText}>×</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               ))}
-              <TouchableOpacity onPress={() => addStavka(i, si)}>
-                <Text style={{ color: "#B8651B", marginTop: 5, marginLeft: 10 }}>
-                  + Dodaj stavku
-                </Text>
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <TouchableOpacity onPress={() => addStavka(i, si)}>
+                  <Text style={{ color: "#B8651B", marginTop: 5 }}>
+                    + Dodaj stavku
+                  </Text>
+                </TouchableOpacity>
+                {s.stand.length > 1 && (
+                  <TouchableOpacity onPress={() => {
+                    const copy = [...sadrzaj];
+                    copy[i].stand.splice(si, 1);
+                    setSadrzaj(copy);
+                  }}>
+                    <Text style={{ color: "red", marginTop: 5 }}>
+                      Ukloni štand
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
           ))}
         </View>
@@ -283,18 +317,40 @@ const ContentSection: React.FC<ContentSectionProps> = ({
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <ColorPicker
-              color={currentColorIndex !== null ? sadrzaj[currentColorIndex].color : '#B8651B'}
-              onColorChangeComplete={(color) => {
-                if (currentColorIndex !== null) {
-                  updateSadrzajColor(currentColorIndex, color);
-                }
-              }}
-              thumbSize={30}
-              sliderSize={30}
-              noSnap={true}
-              row={false}
-            />
+            <Text style={styles.modalTitle}>Odaberite boju</Text>
+            <ScrollView contentContainerStyle={styles.colorGrid}>
+              {COLORS.map((color) => (
+                <TouchableOpacity
+                  key={color}
+                  style={[styles.colorOption, { backgroundColor: color }]}
+                  onPress={() => {
+                    if (currentColorIndex !== null) {
+                      updateSadrzajColor(currentColorIndex, color);
+                      setShowColorPicker(false);
+                    }
+                  }}
+                />
+              ))}
+            </ScrollView>
+            <View style={styles.sliderContainer}>
+              <Text style={styles.sliderLabel}>Intenzitet:</Text>
+              <Slider
+                style={{ width: '100%', height: 40 }}
+                minimumValue={0}
+                maximumValue={1}
+                step={0.1}
+                value={1}
+                minimumTrackTintColor="#B8651B"
+                maximumTrackTintColor="#000000"
+                onValueChange={(value) => {
+                  if (currentColorIndex !== null) {
+                    const currentColor = sadrzaj[currentColorIndex].color;
+                    const newColor = `${currentColor}${Math.floor(value * 255).toString(16).padStart(2, '0')}`;
+                    updateSadrzajColor(currentColorIndex, newColor);
+                  }
+                }}
+              />
+            </View>
             <TouchableOpacity
               style={styles.colorPickerButton}
               onPress={() => setShowColorPicker(false)}
@@ -341,6 +397,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     marginBottom: 6,
+    alignItems: 'center'
   },
   input: {
     borderWidth: 1,
@@ -352,6 +409,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   addButton: {
+    marginBottom: 30,
     borderWidth: 1,
     borderColor: "#B8651B",
     backgroundColor: "#fff",
@@ -393,17 +451,57 @@ const styles = StyleSheet.create({
     width: '90%',
     maxHeight: '80%',
   },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 15,
+    textAlign: 'center'
+  },
+  colorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    marginBottom: 15
+  },
+  colorOption: {
+    width: 50,
+    height: 50,
+    margin: 5,
+    borderRadius: 5
+  },
+  sliderContainer: {
+    width: '100%',
+    marginBottom: 15
+  },
+  sliderLabel: {
+    marginBottom: 5,
+    fontFamily: 'Rubik'
+  },
   colorPickerButton: {
     backgroundColor: '#B8651B',
     padding: 12,
     borderRadius: 5,
     alignItems: 'center',
-    marginTop: 15,
   },
   colorPickerButtonText: {
     color: 'white',
     fontWeight: 'bold',
   },
+  removeStavkaButton: {
+    backgroundColor: '#ff4444',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 5
+  },
+  removeStavkaText: {
+    color: 'white',
+    fontSize: 20,
+    lineHeight: 20,
+    fontWeight: 'bold'
+  }
 });
 
 export default ContentSection;
