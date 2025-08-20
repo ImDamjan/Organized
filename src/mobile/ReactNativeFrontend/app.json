@@ -13,7 +13,7 @@
       "backgroundColor": "#ffffff"
     },
     "extra": {
-      "apiUrl": "http://192.168.0.157:5081"
+      "apiUrl": "https://192.168.0.157:5081"
     },
     "ios": {
       "supportsTablet": true

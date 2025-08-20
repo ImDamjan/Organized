@@ -41,16 +41,34 @@ const LoginPage = () => {
     setLoading(true);
 
     try {
+      // 1) očisti prethodni identitet (kritično za promenu naloga)
+      try {
+        await AsyncStorage.multiRemove(['jwt', 'email', 'isPosetilac']);
+      } catch {}
+
+      // 2) login bez lepljenja starog Bearer-a
       const response = await api.post('/users/login', {
         Email: form.email,
         Lozinka: form.lozinka,
+      }, {
+        headers: { 'Content-Type': 'application/json', 'X-No-Auth': '1' },
       });
 
-      await AsyncStorage.multiSet([
-        ['email', form.email],
-        ['isPosetilac', JSON.stringify(response.data.isPosetilac || false)],
-      ]);
+      // 3) upiši novi token ako ga backend vrati (u dev-u radimo preko Bearer-a)
+      const token = response?.data?.token as string | undefined;
+      const isPosetilac = !!(response?.data?.isPosetilac);
 
+      const kv: [string, string][] = [['email', form.email], ['isPosetilac', JSON.stringify(isPosetilac)]];
+      if (token && token.length > 0) {
+        kv.push(['jwt', token]);
+        console.log('[Login] token saved length:', token.length);
+      }
+      await AsyncStorage.multiSet(kv);
+
+      // 4) (tihi) sanity-check identiteta; ne menja UI
+      try { await api.get('/users/me'); } catch {}
+
+      // 5) tvoja ista navigacija
       navigation.reset({
         index: 0,
         routes: [{ name: 'Events' }],
@@ -58,9 +76,7 @@ const LoginPage = () => {
     } catch (error: any) {
       console.error('Greška pri prijavi:', error);
       let errorMessage = 'Došlo je do greške prilikom prijave';
-      if (error.response?.status === 401) {
-        errorMessage = 'Pogrešni email ili lozinka';
-      }
+      if (error?.response?.status === 401) errorMessage = 'Pogrešni email ili lozinka';
       Alert.alert('Greška pri prijavi', errorMessage);
     } finally {
       setLoading(false);

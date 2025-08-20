@@ -43,7 +43,7 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
         >
           {event.status}
         </Text>
-        <Text style={styles.views}>{event.views} pregleda</Text>
+        
       </View>
       <TouchableOpacity style={styles.button} onPress={handleEdit}>
         <Text style={styles.buttonText}>Uredi</Text>

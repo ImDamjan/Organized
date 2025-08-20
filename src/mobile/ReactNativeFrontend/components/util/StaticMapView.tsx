@@ -1,18 +1,15 @@
-import React from 'react';
-import { 
-  View, 
-  StyleSheet,
-  NativeSyntheticEvent,
-} from 'react-native';
-import WebView from 'react-native-webview';
+
+import React from "react";
+import { View, StyleSheet } from "react-native";
+import WebView from "react-native-webview"; 
 
 type Marker = {
   lat: number;
   lng: number;
   title?: string;
   color?: string;
-  tip?: string;  
-  stands?: {     
+  tip?: string;
+  stands?: {
     nazivStanda: string;
     stavke: string[];
   }[];
@@ -24,115 +21,125 @@ type StaticMapViewProps = {
   zoom?: number;
   style?: any;
   onPress?: (e: { nativeEvent: { latitude: number; longitude: number } }) => void;
+  onInteractChange?: (interacting: boolean) => void;
 };
 
-const StaticMapView: React.FC<StaticMapViewProps> = ({ 
-  center, 
-  markers = [], 
+const buildMarkersForHtml = (markers: Marker[]) => {
+  return markers.map((m) => {
+    const isCenter = m.title === "Glavna lokacija";
+    // tooltip tekst sklopljen u RN-u, pa prosledjen kao string (bez ugnjezdenih backtick-a)
+    let tooltip = `<b>${m.tip || "Štand"}</b><br>`;
+    if (m.stands && m.stands.length) {
+      for (const s of m.stands) {
+        tooltip += `<br><b>${s.nazivStanda}</b>: ${(s.stavke || []).join(", ")}`;
+      }
+    }
+    return {
+      lat: m.lat,
+      lng: m.lng,
+      isCenter,
+      color: m.color || "#B8651B",
+      initial: m.tip ? m.tip.charAt(0) : "S",
+      title: m.title || "",
+      tooltip,
+    };
+  });
+};
+
+const StaticMapView: React.FC<StaticMapViewProps> = ({
+  center,
+  markers = [],
   zoom = 15,
   style,
   onPress,
+  onInteractChange,
 }) => {
-  const generateHtml = () => {
-    const markersHtml = markers.map((marker, index) => {
-      
-      if (marker.title === 'Glavna lokacija') {
-        return `
-          const marker${index} = L.marker([${marker.lat}, ${marker.lng}], {
-            title: '${marker.title}',
-            icon: L.divIcon({
-              html: '<div style="background-color:${marker.color};width:24px;height:24px;border-radius:50%;border:2px solid white;display:flex;justify-content:center;align-items:center;font-weight:bold;color:white">C</div>'
-            })
-          }).addTo(map);
-          marker${index}.bindTooltip("Centar događaja");
-        `;
-      }
-      
-      
-      let tooltipContent = `<b>${marker.tip || 'Štand'}</b><br>`;
-      if (marker.stands) {
-        marker.stands.forEach(stand => {
-          tooltipContent += `<br><b>${stand.nazivStanda}</b>: `;
-          tooltipContent += stand.stavke.join(', ');
-        });
-      }
+  const markersPayload = buildMarkersForHtml(markers);
 
-      return `
-        const marker${index} = L.marker([${marker.lat}, ${marker.lng}], {
-          title: '${marker.title || ''}',
-          icon: L.divIcon({
-            html: '<div style="background-color:${marker.color};width:24px;height:24px;border-radius:50%;border:2px solid white;display:flex;justify-content:center;align-items:center;font-weight:bold;color:white">${marker.tip ? marker.tip.charAt(0) : 'S'}</div>'
-          })
-        }).addTo(map);
-        marker${index}.bindTooltip(\`${tooltipContent}\`, {permanent: false, direction: 'top'});
-      `;
-    }).join('');
-
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-          <style>
-            body, html { margin: 0; padding: 0; height: 100%; width: 100%; }
-            #map { height: 100%; width: 100%; }
-            .leaflet-tooltip {
-              font-size: 14px;
-              background: rgba(255, 255, 255, 0.9);
-              border: 1px solid #ccc;
-              border-radius: 4px;
-              padding: 8px;
-            }
-          </style>
-        </head>
-        <body>
-          <div id="map"></div>
-          <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-          <script>
-            const map = L.map('map').setView([${center.lat}, ${center.lng}], ${zoom});
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-            
-            ${onPress ? `map.on('click', function(e) {
-              window.ReactNativeWebView.postMessage(JSON.stringify({
-                latitude: e.latlng.lat,
-                longitude: e.latlng.lng
-              }));
-            });` : ''}
-            
-            ${markersHtml}
-          </script>
-        </body>
-      </html>
-    `;
-  };
-
-  const handleMessage = (event: NativeSyntheticEvent<{ data: string }>) => {
-  if (onPress) {
-    try {
-      const data = JSON.parse(event.nativeEvent.data);
-      onPress({
-        nativeEvent: {
-          latitude: data.latitude,
-          longitude: data.longitude
-        }
-      });
-    } catch (error) {
-      console.error('Error parsing location data:', error);
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body { margin:0; padding:0; height:100%; width:100%; }
+    #map { height:100%; width:100%; }
+    .leaflet-tooltip {
+      font-size:14px;
+      background:rgba(255,255,255,0.9);
+      border:1px solid #ccc;
+      border-radius:4px;
+      padding:8px;
     }
-  }
-};
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const post = (type, value) => {
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type, value }));
+      }
+    };
+
+    const MAP_CENTER = { lat: ${center.lat}, lng: ${center.lng} };
+    const MAP_ZOOM = ${zoom};
+    const MARKERS = ${JSON.stringify(markersPayload)};
+
+    const map = L.map('map', { zoomControl: true }).setView([MAP_CENTER.lat, MAP_CENTER.lng], MAP_ZOOM);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Interakcije za gašenje/paljenje parent ScrollView-a
+    ['mousedown','touchstart','dragstart','zoomstart'].forEach(evt => map.on(evt, () => post('INTERACT', true)));
+    ['mouseup','touchend','dragend','zoomend'].forEach(evt => map.on(evt, () => post('INTERACT', false)));
+
+    ${onPress ? `map.on('click', function(e){ post('CLICK', { latitude: e.latlng.lat, longitude: e.latlng.lng }); });` : ""}
+
+    // Render markera bez ugnjezdenih template stringova
+    for (var i = 0; i < MARKERS.length; i++) {
+      var m = MARKERS[i];
+      var html = '<div style="background-color:' + m.color + ';width:24px;height:24px;border-radius:50%;border:2px solid white;display:flex;justify-content:center;align-items:center;font-weight:bold;color:white">' + (m.isCenter ? 'C' : m.initial) + '</div>';
+      var marker = L.marker([m.lat, m.lng], {
+        title: m.title,
+        icon: L.divIcon({ html: html })
+      }).addTo(map);
+      if (m.isCenter) {
+        marker.bindTooltip('Centar događaja');
+      } else {
+        marker.bindTooltip(m.tooltip, { permanent: false, direction: 'top' });
+      }
+    }
+  </script>
+</body>
+</html>`;
+
+  const handleMessage = (event: any) => {
+    try {
+      const msg = JSON.parse(event.nativeEvent.data);
+      if (msg.type === "INTERACT" && typeof onInteractChange === "function") {
+        onInteractChange(!!msg.value);
+      }
+      if (msg.type === "CLICK" && onPress) {
+        onPress({ nativeEvent: { latitude: msg.value.latitude, longitude: msg.value.longitude } });
+      }
+    } catch (err) {
+      console.error("WebView postMessage parse error:", err);
+    }
+  };
 
   return (
     <View style={style}>
       <View style={styles.mapContainer}>
         <WebView
-          source={{ html: generateHtml() }}
+          originWhitelist={["*"]}
+          source={{ html }}
           style={styles.webview}
-          javaScriptEnabled={true}
-          domStorageEnabled={true}
+          javaScriptEnabled
+          domStorageEnabled
           scrollEnabled={false}
-          zoomable={false}
           onMessage={handleMessage}
         />
       </View>
@@ -141,13 +148,8 @@ const StaticMapView: React.FC<StaticMapViewProps> = ({
 };
 
 const styles = StyleSheet.create({
-  mapContainer: {
-    height: '100%',
-    width: '100%',
-  },
-  webview: {
-    flex: 1,
-  },
+  mapContainer: { height: "100%", width: "100%" },
+  webview: { flex: 1 },
 });
 
 export default StaticMapView;
