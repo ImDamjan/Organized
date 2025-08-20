@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Calendar } from 'react-native-calendars';
 import { View, StyleSheet, Text, ScrollView } from 'react-native';
 import { FormattedEvent } from '../../pages/my-events-page';
-import axios from 'axios';
-import { API_URL } from '../../config';
+import api from '../../api/axios'; // Koristimo api umesto axios
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type MarkedDates = {
@@ -35,14 +34,9 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
   useEffect(() => {
     const fetchEventDetails = async () => {
       try {
-        const token = await AsyncStorage.getItem("token");
-        if (!token) return;
-
         const eventsPromises = events.map(async (event) => {
           try {
-            const response = await axios.get(`${API_URL}/Events/${event.id}`, {
-              headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await api.get(`/Events/${event.id}`);
             
             const eventData = response.data;
             
@@ -99,6 +93,15 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
     }
   });
 
+  // Boje koje ćemo koristiti
+  const COLORS = {
+    organized: '#B8651B', // Smeđa za organizovane
+    registered: '#2E8B57', // Zelena za prijavljene
+    overlap: '#6A5ACD', // Ljubičasta za preklapanja
+    text: '#333333',
+    background: '#FAF4EF'
+  };
+
   eventsWithDates.forEach(event => {
     const startDate = new Date(event.startDate);
     const endDate = new Date(event.endDate);
@@ -110,13 +113,8 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
       const isStartingDay = currentDate.getTime() === startDate.getTime();
       const isEndingDay = currentDate.getTime() === endDate.getTime();
       
-      // Boje
-      const overlapColor = '#6A5ACD'; // Lavanda za preklapanja
-      const organizedColor = '#B8651B'; // Smeđa za organizovane
-      const registeredColor = '#2E8B57'; // Zelena za prijavljene
-      
-      const baseColor = event.type === 'organized' ? organizedColor : registeredColor;
-      const displayColor = isOverlap ? overlapColor : baseColor;
+      const baseColor = event.type === 'organized' ? COLORS.organized : COLORS.registered;
+      const displayColor = isOverlap ? COLORS.overlap : baseColor;
       
       markedDates[dateStr] = {
         ...markedDates[dateStr],
@@ -140,7 +138,7 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
             borderColor: displayColor
           },
           text: {
-            color: isOverlap ? displayColor : '#333333',
+            color: isOverlap ? displayColor : COLORS.text,
             fontWeight: 'bold'
           }
         }
@@ -191,14 +189,14 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
           markedDates={markedDates}
           onDayPress={handleDayPress}
           theme={{
-            calendarBackground: '#FAF4EF',
-            todayTextColor: '#B8651B',
-            dayTextColor: '#333333',
-            selectedDayBackgroundColor: '#B8651B',
+            calendarBackground: COLORS.background,
+            todayTextColor: COLORS.organized,
+            dayTextColor: COLORS.text,
+            selectedDayBackgroundColor: COLORS.organized,
             selectedDayTextColor: '#FFFFFF',
-            arrowColor: '#B8651B',
-            textSectionTitleColor: '#333333',
-            monthTextColor: '#333333',
+            arrowColor: COLORS.organized,
+            textSectionTitleColor: COLORS.text,
+            monthTextColor: COLORS.text,
             textDayFontFamily: 'Rubik-Regular',
             textMonthFontFamily: 'Rubik-Medium',
             textDayHeaderFontFamily: 'Rubik-Medium',
@@ -211,15 +209,15 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
 
         <View style={styles.legend}>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: '#B8651B' }]} />
+            <View style={[styles.dot, { backgroundColor: COLORS.organized }]} />
             <Text>Organizovani</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: '#2E8B57' }]} />
+            <View style={[styles.dot, { backgroundColor: COLORS.registered }]} />
             <Text>Prijavljeni</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: '#6A5ACD' }]} />
+            <View style={[styles.dot, { backgroundColor: COLORS.overlap }]} />
             <Text>Preklapanja</Text>
           </View>
         </View>
@@ -231,6 +229,8 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
             </Text>
             {selectedEvents.map(event => {
               const status = getEventStatus(event);
+              const eventColor = event.type === 'organized' ? COLORS.organized : COLORS.registered;
+              
               return (
                 <View 
                   key={event.id} 
@@ -241,7 +241,7 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
                         ? 'rgba(184, 101, 27, 0.1)' 
                         : 'rgba(46, 139, 87, 0.1)',
                       borderLeftWidth: 4,
-                      borderLeftColor: event.type === 'organized' ? '#B8651B' : '#2E8B57'
+                      borderLeftColor: eventColor
                     }
                   ]}
                 >
@@ -254,7 +254,7 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
                       </Text>
                       <Text style={[
                         styles.eventType,
-                        { color: event.type === 'organized' ? '#B8651B' : '#2E8B57' }
+                        { color: eventColor }
                       ]}>
                         {event.type === 'organized' ? 'Organizovani' : 'Prijavljeni'}
                       </Text>
@@ -263,7 +263,7 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
                       styles.eventStatus,
                       { 
                         color: status === 'Završen' ? '#B22222' : 
-                              status === 'U toku' ? '#2E8B57' : '#B8651B',
+                              status === 'U toku' ? COLORS.registered : COLORS.organized,
                         backgroundColor: status === 'Završen' ? 'rgba(178, 34, 34, 0.1)' : 
                                         status === 'U toku' ? 'rgba(46, 139, 87, 0.1)' : 'rgba(184, 101, 27, 0.1)'
                       }

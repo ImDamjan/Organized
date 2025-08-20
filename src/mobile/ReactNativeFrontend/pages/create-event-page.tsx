@@ -10,7 +10,7 @@ import {
   Modal,
   ActivityIndicator,
 } from "react-native";
-import axios from "axios";
+import api from "../api/axios";
 import { API_URL } from "../config";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import PhotoPicker from "../components/create-event-page/PhotoPicker";
@@ -120,7 +120,7 @@ const CreateEventPage = () => {
     }
   };
 
-  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+/*  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
     try {
       setIsGeocoding(true);
       
@@ -150,7 +150,7 @@ const CreateEventPage = () => {
     } finally {
       setIsGeocoding(false);
     }
-  };
+  };*/
 
   const handleLocationFound = async (location: { address: string; lat: number; lng: number; city: string }) => {
     if (!validateAddress(location.address)) {
@@ -220,143 +220,142 @@ const CreateEventPage = () => {
   };
 
   const handleSubmit = async () => {
-    if (isSubmitting || isGeocoding) return;
-    setIsSubmitting(true);
+  if (isSubmitting || isGeocoding) return;
+  setIsSubmitting(true);
 
-    const requiredFields = [
-      { field: imageUri, message: "Molimo odaberite glavnu sliku događaja." },
-      { field: form.naziv, message: "Molimo unesite naziv događaja." },
-      { field: form.organizator, message: "Molimo unesite organizatora događaja." },
-      { field: form.opis, message: "Molimo unesite opis događaja." },
-      {
-        field: form.datumPocetka,
-        message: "Molimo postavite datum početka događaja.",
-      },
-      {
-        field: form.datumZavrsetka,
-        message: "Molimo postavite datum završetka događaja.",
-      },
-      { field: form.adresa, message: "Molimo unesite adresu događaja." },
-      { field: form.grad, message: "Molimo unesite grad događaja." },
-      { field: form.drzava, message: "Molimo unesite državu događaja." },
-    ];
+  const requiredFields = [
+    { field: imageUri, message: "Molimo odaberite glavnu sliku događaja." },
+    { field: form.naziv, message: "Molimo unesite naziv događaja." },
+    { field: form.organizator, message: "Molimo unesite organizatora događaja." },
+    { field: form.opis, message: "Molimo unesite opis događaja." },
+    {
+      field: form.datumPocetka,
+      message: "Molimo postavite datum početka događaja.",
+    },
+    {
+      field: form.datumZavrsetka,
+      message: "Molimo postavite datum završetka događaja.",
+    },
+    { field: form.adresa, message: "Molimo unesite adresu događaja." },
+    { field: form.grad, message: "Molimo unesite grad događaja." },
+    { field: form.drzava, message: "Molimo unesite državu događaja." },
+  ];
 
-    const missingField = requiredFields.find((item) => !item.field);
-    if (missingField) {
-      Alert.alert("Greška", missingField.message);
-      setIsSubmitting(false);
-      return;
-    }
+  const missingField = requiredFields.find((item) => !item.field);
+  if (missingField) {
+    Alert.alert("Greška", missingField.message);
+    setIsSubmitting(false);
+    return;
+  }
 
-    if (form.koordinate.lat === 0 && form.koordinate.lng === 0) {
-      Alert.alert("Greška", "Molimo potvrdite lokaciju pomoću pretrage adrese");
-      setIsSubmitting(false);
-      return;
-    }
+  if (form.koordinate.lat === 0 && form.koordinate.lng === 0) {
+    Alert.alert("Greška", "Molimo potvrdite lokaciju pomoću pretrage adrese");
+    setIsSubmitting(false);
+    return;
+  }
 
-    if (karte.length === 0) {
-      Alert.alert("Greška", "Molimo dodajte barem jednu vrstu karte.");
-      setIsSubmitting(false);
-      return;
-    }
+  if (karte.length === 0) {
+    Alert.alert("Greška", "Molimo dodajte barem jednu vrstu karte.");
+    setIsSubmitting(false);
+    return;
+  }
 
-    if (schedule.length === 0) {
-      Alert.alert("Greška", "Molimo dodajte barem jednu aktivnost u raspored.");
-      setIsSubmitting(false);
-      return;
-    }
+  if (schedule.length === 0) {
+    Alert.alert("Greška", "Molimo dodajte barem jednu aktivnost u raspored.");
+    setIsSubmitting(false);
+    return;
+  }
 
-    if (sadrzaj.length === 0) {
-      Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
-      setIsSubmitting(false);
-      return;
-    }
+  if (sadrzaj.length === 0) {
+    Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
+    setIsSubmitting(false);
+    return;
+  }
 
-    try {
-      const rasporedZaSlanje = schedule.map((item) => ({
-        datum: item.datum.toISOString(),
-        vreme: item.vreme.toISOString(),
-        aktivnost: item.aktivnost,
-      }));
+  try {
+    const rasporedZaSlanje = schedule.map((item) => ({
+      datum: item.datum.toISOString(),
+      vreme: item.vreme.toISOString(),
+      aktivnost: item.aktivnost,
+    }));
 
-      const karteZaSlanje = karte.map((karta) => ({
-        naziv: karta.naziv,
-        cena: karta.cena,
-        opis: karta.opis,
-        vaziOd: karta.vaziOd.toISOString(),
-        vaziDo: karta.vaziDo.toISOString(),
-        maxKolicina: karta.maxKolicina,
-      }));
+    const karteZaSlanje = karte.map((karta) => ({
+      naziv: karta.naziv,
+      cena: karta.cena,
+      opis: karta.opis,
+      vaziOd: karta.vaziOd.toISOString(),
+      vaziDo: karta.vaziDo.toISOString(),
+      maxKolicina: karta.maxKolicina,
+    }));
 
-      const sadrzajArray = sadrzaj.map((item) => ({
-        tip: item.tip,
-        color: item.color,
-        stand: item.stand.map((stand) => ({
-          nazivStanda: stand.nazivStanda,
-          dobavljac: stand.dobavljac,
-          lokacija: stand.lokacija,
-          stavke: stand.stavke.map((stavka) => ({
-            imeStavke: stavka.imeStavke,
-            kolicinaStavke: stavka.kolicinaStavke,
-          })),
+    const sadrzajArray = sadrzaj.map((item) => ({
+      tip: item.tip,
+      color: item.color,
+      stand: item.stand.map((stand) => ({
+        nazivStanda: stand.nazivStanda,
+        dobavljac: stand.dobavljac,
+        lokacija: stand.lokacija,
+        stavke: stand.stavke.map((stavka) => ({
+          imeStavke: stavka.imeStavke,
+          kolicinaStavke: stavka.kolicinaStavke,
         })),
-      }));
+      })),
+    }));
 
-      // Calculate max attendees from tickets
-      const maxPosetilaca = karte.reduce((sum, ticket) => sum + ticket.maxKolicina, 0);
+    const maxPosetilaca = karte.reduce((sum, ticket) => sum + ticket.maxKolicina, 0);
 
-      const finalPayload = {
-        name: form.naziv,
-        organizator: form.organizator,
-        maxPosetilaca: maxPosetilaca,
-        adresa: [
-          {
-            label: form.adresa,
-            koordinateAdrese: form.koordinate
-          },
-        ],
-        opis: form.opis,
-        datumPocetka: new Date(form.datumPocetka).toISOString(),
-        datumZavrsetka: new Date(form.datumZavrsetka).toISOString(),
-        grad: form.grad,
-        drzava: form.drzava,
-        kategorije: kategorijeList,
-        raspored: rasporedZaSlanje,
-        karte: karteZaSlanje,
-        sadrzaj: sadrzajArray,
-      };
-
-      const formData = new FormData();
-      const uriParts = imageUri.split(".");
-      const fileType = uriParts[uriParts.length - 1].toLowerCase();
-
-      formData.append("Image", {
-        uri: imageUri,
-        name: `photo.${fileType}`,
-        type: `image/${fileType === "jpg" ? "jpeg" : fileType}`,
-      } as any);
-
-      formData.append("EventData", JSON.stringify(finalPayload));
-
-      const token = await AsyncStorage.getItem("token");
-      await axios.post(`${API_URL}/Events`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-          Authorization: `Bearer ${token}`,
+    const finalPayload = {
+      name: form.naziv,
+      organizator: form.organizator,
+      maxPosetilaca: maxPosetilaca,
+      adresa: [
+        {
+          label: form.adresa,
+          koordinateAdrese: form.koordinate
         },
-      });
+      ],
+      opis: form.opis,
+      datumPocetka: new Date(form.datumPocetka).toISOString(),
+      datumZavrsetka: new Date(form.datumZavrsetka).toISOString(),
+      grad: form.grad,
+      drzava: form.drzava,
+      kategorije: kategorijeList,
+      raspored: rasporedZaSlanje,
+      karte: karteZaSlanje,
+      sadrzaj: sadrzajArray,
+    };
 
-      Alert.alert("Uspeh", "Događaj je uspešno kreiran!");
-      navigation.navigate("Events");
-    } catch (error: any) {
-      console.error("Error creating event:", error);
-      Alert.alert(
-        "Greška",
-        error.response?.data?.message || error.message || "Došlo je do greške"
-      );
-      setIsSubmitting(false);
-    }
-  };
+    const formData = new FormData();
+    const uriParts = imageUri.split(".");
+    const fileType = uriParts[uriParts.length - 1].toLowerCase();
+
+    formData.append("Image", {
+      uri: imageUri,
+      name: `photo.${fileType}`,
+      type: `image/${fileType === "jpg" ? "jpeg" : fileType}`,
+    } as any);
+
+    formData.append("EventData", JSON.stringify(finalPayload));
+
+    // OVDE JE KLJUČNA IZMENA - koristimo api umesto axios
+    await api.post('/Events', formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+
+    Alert.alert("Uspeh", "Događaj je uspešno kreiran!");
+    navigation.navigate("Events");
+  } catch (error: any) {
+    console.error("Error creating event:", error);
+    Alert.alert(
+      "Greška",
+      error.response?.data?.message || error.message || "Došlo je do greške"
+    );
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   const validateAddress = (address: string): boolean => {
     const parts = address.split(',');
