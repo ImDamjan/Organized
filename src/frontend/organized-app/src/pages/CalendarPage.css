@@ -21,9 +21,10 @@
 
 /* ===== wrapper ===== */
 .calendar-page{
-  min-height:100vh; box-sizing:border-box; padding:16px; background:#fff;
+  min-height:100vh; box-sizing:border-box; padding:16px; background:#fff6f0; /* isto kao home */
   font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,Noto Sans,sans-serif;
 }
+
 
 /* ===== toolbar (tvoj) ===== */
 .calendar-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
@@ -333,4 +334,33 @@
 .chev::-moz-focus-inner,
 .nav-buttons > button::-moz-focus-inner {
   border: 0;
+}
+/* ===== TODAY: bela pozadina, obojen okvir ćelije + narandžast broj ===== */
+.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-frame {
+  background: #fff !important;                      /* ista pozadina kao ostale */
+  box-shadow: inset 0 0 0 2px rgba(183,103,27,.35) !important; /* obojen okvir */
+}
+
+.fc .fc-daygrid-day.fc-day-today .daynum {
+  color: var(--fc-accent) !important;               /* narandžasta #b7671b */
+  border-color: rgba(183,103,27,.55) !important;    /* ring oko broja */
+  background: transparent !important;               /* bez obojenog “badge” bg */
+  box-shadow: none !important;
+  font-weight: 700;
+}
+
+
+/* Hover boja identična kao za običnu ćeliju, i za vikend i za danas */
+.fc .fc-daygrid-day:hover .fc-daygrid-day-frame {
+  background: #fffbf7 !important; /* tvoja standardna hover-pozadina */
+}
+
+/* vikend ćelije (klasu dobijaš preko dayCellClassNames) */
+.fc .fc-daycell.is-weekend:hover .fc-daygrid-day-frame {
+  background: #fffbf7 !important;
+}
+
+/* današnja ćelija */
+.fc .fc-daygrid-day.fc-day-today:hover .fc-daygrid-day-frame {
+  background: #fffbf7 !important;
 }

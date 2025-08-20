@@ -61,7 +61,7 @@ export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
     name: z
       .string()
       .min(3, { error: "Naziv mora imati bar 3 karaktera" })
-      .max(100, { error: "Naziv može imati najviše 100 karaktera" }),
+      .max(50, { error: "Naziv može imati najviše 50 karaktera" }),
 
     organizator: z
       .string()
