@@ -1,22 +1,25 @@
+// api/auth.ts
 import api from './axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const checkAuth = async () => {
+  // 1) probaj preko cookie-a (login put je postavio HttpOnly cookie)
   try {
+    await api.get('/users/me');
+    return true;
+  } catch {
+    // 2) fallback na Bearer token iz AsyncStorage (npr. posle registracije)
     const jwt = await AsyncStorage.getItem('jwt');
     if (!jwt) return false;
-    
-    const response = await api.get('/users/verify-login');
-    return response.data?.isLoggedIn ?? false;
-  } catch {
-    return false;
+    try {
+      await api.get('/users/me', { headers: { Authorization: `Bearer ${jwt}` } });
+      return true;
+    } catch {
+      return false;
+    }
   }
 };
 
 export const logout = async () => {
-  try {
-    await api.post('/users/logout');
-  } finally {
-    await AsyncStorage.multiRemove(['jwt', 'email', 'isPosetilac']);
-  }
+  await AsyncStorage.multiRemove(['jwt', 'email', 'isPosetilac']);
 };

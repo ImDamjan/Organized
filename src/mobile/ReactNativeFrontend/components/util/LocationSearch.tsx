@@ -1,3 +1,4 @@
+// src/components/util/LocationSearch.tsx
 import React, { useState, useMemo, useRef } from "react";
 import {
   View,
@@ -55,41 +56,49 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const fetchSuggestions = useMemo(() => debounce(async (query: string) => {
-    if (!query.trim() || query.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-
-    if (abortControllerRef.current) abortControllerRef.current.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=5`,
-        {
-          signal: controller.signal,
-          headers: { Accept: "application/json", "User-Agent": "ReactNativeApp/1.0" },
+  const fetchSuggestions = useMemo(
+    () =>
+      debounce(async (query: string) => {
+        if (!query.trim() || query.length < 2) {
+          setSuggestions([]);
+          return;
         }
-      );
-      const data = await response.json();
-      setSuggestions(data || []);
-    } catch (error: any) {
-      if (error.name !== "AbortError") {
-        console.error("Suggestions fetch error:", error);
-        setSuggestions([]);
-      }
-    }
-  }, 300), []);
 
+        if (abortControllerRef.current) abortControllerRef.current.abort();
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+
+        try {
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+              query
+            )}&addressdetails=1&limit=5`,
+            {
+              signal: controller.signal,
+              headers: { Accept: "application/json", "User-Agent": "ReactNativeApp/1.0" },
+            }
+          );
+          const data = await response.json();
+          setSuggestions(data || []);
+        } catch (error: any) {
+          if (error.name !== "AbortError") {
+            console.error("Suggestions fetch error:", error);
+            setSuggestions([]);
+          }
+        }
+      }, 300),
+    []
+  );
+
+  // UZMI SAMO ULICU + GRAD (bez broja i drugih delova)
   const getShortAddress = (item: Suggestion) => {
     const addr = item.address;
     const street = addr.road || addr.street || item.display_name.split(",")[0].trim();
-    const house = addr.house_number ? ` ${addr.house_number}` : "";
     const city = addr.city || addr.town || addr.village || addr.municipality || "";
-    const short = `${street}${house}`.trim();
-    return toLatin(`${short}${city ? `, ${city}` : ""}`);
+    // bez house_number
+    const short = street ? street.trim() : "";
+    const finalText = toLatin(`${short}${city ? `, ${city}` : ""}`);
+    return finalText;
   };
 
   const getCity = (item: Suggestion) => {
@@ -97,29 +106,33 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
     return toLatin(addr.city || addr.town || addr.village || addr.municipality || "");
   };
 
-
-  const handleSelectSuggestion = async (item: Suggestion) => {
+  const commitSelection = (item: Suggestion) => {
     const shortAddress = getShortAddress(item);
     const city = getCity(item);
 
+    // 1) u input upisujemo baš kratku varijantu
     onChangeText(shortAddress);
+
+    // 2) zatvaramo listu i sklanjamo tastaturu
     setSuggestions([]);
     setShowSuggestions(false);
     Keyboard.dismiss();
 
-    setIsSearching(true);
+    // 3) javljamo parentu (koordinate + grad)
+    onLocationFound({
+      address: shortAddress,
+      lat: parseFloat(item.lat),
+      lng: parseFloat(item.lon),
+      city,
+    });
+  };
+
+  const handleSelectSuggestion = (item: Suggestion) => {
     try {
-      onLocationFound({
-        address: shortAddress,
-        lat: parseFloat(item.lat),
-        lng: parseFloat(item.lon),
-        city,
-      });
+      commitSelection(item);
     } catch (error) {
       console.error("Error in handleSelectSuggestion:", error);
       Alert.alert("Greška", "Došlo je do problema prilikom odabira lokacije");
-    } finally {
-      setIsSearching(false);
     }
   };
 
@@ -135,26 +148,16 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
 
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(value)}&addressdetails=1&limit=1`,
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+          value
+        )}&addressdetails=1&limit=1`,
         { headers: { Accept: "application/json", "User-Agent": "ReactNativeApp/1.0" } }
       );
       const data: Suggestion[] = await response.json();
 
       if (data.length > 0) {
-        const selectedItem = data[0];
-        const shortAddress = getShortAddress(selectedItem);
-        const city = getCity(selectedItem);
-
-        onChangeText(shortAddress);
-
-        onLocationFound({
-          address: shortAddress,
-          lat: parseFloat(selectedItem.lat),
-          lng: parseFloat(selectedItem.lon),
-          city,
-        });
-        setSuggestions([]);
-        setShowSuggestions(false);
+        // Normalizuj kao da je došla iz sugestije — ostaje Ulica, Grad
+        commitSelection(data[0]);
       } else {
         Alert.alert("Nema rezultata", "Nije pronađena nijedna adresa");
       }
@@ -170,7 +173,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
     <View style={styles.container}>
       <TextInput
         style={styles.input}
-        placeholder="(npr. Živojina Mišića 12, Beograd)"
+        placeholder="(npr. Živojina Mišića, Beograd)"
         value={value}
         onChangeText={(text) => {
           onChangeText(text);
@@ -195,9 +198,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
               style={styles.suggestionItem}
               onPress={() => handleSelectSuggestion(item)}
             >
-              <Text style={styles.suggestionText}>
-                {getShortAddress(item)}
-              </Text>
+              <Text style={styles.suggestionText}>{getShortAddress(item)}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>

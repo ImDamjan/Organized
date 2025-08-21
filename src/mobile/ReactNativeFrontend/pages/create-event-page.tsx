@@ -1,3 +1,4 @@
+// src/pages/create-event-page.tsx
 import React, { useState } from "react";
 import {
   ScrollView,
@@ -32,6 +33,7 @@ const CreateEventPage = () => {
   const [imageUri, setImageUri] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
+  const [mapInteracting, setMapInteracting] = useState(false); // NOVO
 
   const [form, setForm] = useState({
     naziv: "",
@@ -55,7 +57,6 @@ const CreateEventPage = () => {
   };
 
   type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
   const navigation = useNavigation<NavigationProp>();
 
   const [editTicketModalVisible, setEditTicketModalVisible] = useState(false);
@@ -108,68 +109,23 @@ const CreateEventPage = () => {
     });
   };
 
-  const handlePickImage = (uri: string) => {
-    setImageUri(uri);
-  };
+  const handlePickImage = (uri: string) => setImageUri(uri);
 
   const handleChange = (key: string, value: string | null) => {
-    if (value === null) {
-      setForm({ ...form, [key]: "" });
-    } else {
-      setForm({ ...form, [key]: value });
-    }
+    setForm((prev) => ({ ...prev, [key]: value ?? "" }));
   };
-
-/*  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
-    try {
-      setIsGeocoding(true);
-      
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      const response = await axios.get(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=sr`,
-        {
-          headers: {
-            'User-Agent': 'EventApp/1.0 (your@email.com)' 
-          }
-        }
-      );
-      
-      const address = response.data.address;
-      const city = address.city || address.town || address.municipality || "";
-      return toLatin(city); 
-    } catch (error: any) {
-      console.error("Reverse geocoding error:", error);
-      if (error.response?.status === 403) {
-        Alert.alert(
-          "Greška", 
-          "Previše zahteva u kratkom vremenu. Sačekajte malo pre ponovnog pokušaja."
-        );
-      }
-      return "";
-    } finally {
-      setIsGeocoding(false);
-    }
-  };*/
 
   const handleLocationFound = async (location: { address: string; lat: number; lng: number; city: string }) => {
     if (!validateAddress(location.address)) {
-      Alert.alert(
-        "Neispravan format adrese",
-        "Molimo unesite adresu u formatu: 'Ulica Broj, Grad'"
-      );
+      Alert.alert("Neispravan format adrese", "Molimo unesite adresu u formatu: 'Ulica, Grad'");
       return;
     }
-
-    setForm({
-      ...form,
-      adresa: location.address, 
+    setForm((prev) => ({
+      ...prev,
+      adresa: location.address,
       grad: location.city,
-      koordinate: {
-        lat: location.lat,
-        lng: location.lng
-      }
-    });
+      koordinate: { lat: location.lat, lng: location.lng }
+    }));
   };
 
   const addKategorija = (kategorija: string) => {
@@ -178,203 +134,171 @@ const CreateEventPage = () => {
     }
   };
 
-  const addSadrzaj = () => {
-    setSadrzaj([...sadrzaj, { tip: "", color: "", stand: [] }]);
-  };
-
-  const removeSadrzaj = (index: number) => {
-    setSadrzaj((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleCancel = () => {
-    navigation.goBack();
-  };
-
+  const addSadrzaj = () => setSadrzaj([...sadrzaj, { tip: "", color: "", stand: [] }]);
+  const removeSadrzaj = (index: number) => setSadrzaj((prev) => prev.filter((_, i) => i !== index));
+  const handleCancel = () => navigation.goBack();
   const openEditTicketModal = (index: number) => {
     setCurrentTicketIndex(index);
     setEditedTicket(karte[index]);
     setEditTicketModalVisible(true);
   };
-
-  const handleTicketChange = (field: keyof TicketType, value: any) => {
-    setEditedTicket(prev => ({ ...prev, [field]: value }));
-  };
+  const handleTicketChange = (field: keyof TicketType, value: any) =>
+    setEditedTicket((prev) => ({ ...prev, [field]: value }));
 
   const saveTicketChanges = () => {
-    if (!editedTicket.naziv || !editedTicket.opis || isNaN(editedTicket.cena) || 
-        isNaN(editedTicket.maxKolicina) || !editedTicket.vaziOd || !editedTicket.vaziDo) {
+    if (
+      !editedTicket.naziv ||
+      !editedTicket.opis ||
+      isNaN(editedTicket.cena) ||
+      isNaN(editedTicket.maxKolicina) ||
+      !editedTicket.vaziOd ||
+      !editedTicket.vaziDo
+    ) {
       Alert.alert("Greška", "Molimo popunite sva obavezna polja");
       return;
     }
-
     if (currentTicketIndex !== null) {
-      const updatedTickets = [...karte];
-      updatedTickets[currentTicketIndex] = editedTicket;
-      setKarte(updatedTickets);
+      const updated = [...karte];
+      updated[currentTicketIndex] = editedTicket;
+      setKarte(updated);
     }
     setEditTicketModalVisible(false);
   };
-
-  const cancelTicketEdit = () => {
-    setEditTicketModalVisible(false);
-  };
+  const cancelTicketEdit = () => setEditTicketModalVisible(false);
 
   const handleSubmit = async () => {
-  if (isSubmitting || isGeocoding) return;
-  setIsSubmitting(true);
+    if (isSubmitting || isGeocoding) return;
+    setIsSubmitting(true);
 
-  const requiredFields = [
-    { field: imageUri, message: "Molimo odaberite glavnu sliku događaja." },
-    { field: form.naziv, message: "Molimo unesite naziv događaja." },
-    { field: form.organizator, message: "Molimo unesite organizatora događaja." },
-    { field: form.opis, message: "Molimo unesite opis događaja." },
-    {
-      field: form.datumPocetka,
-      message: "Molimo postavite datum početka događaja.",
-    },
-    {
-      field: form.datumZavrsetka,
-      message: "Molimo postavite datum završetka događaja.",
-    },
-    { field: form.adresa, message: "Molimo unesite adresu događaja." },
-    { field: form.grad, message: "Molimo unesite grad događaja." },
-    { field: form.drzava, message: "Molimo unesite državu događaja." },
-  ];
+    const requiredFields = [
+      { field: imageUri, message: "Molimo odaberite glavnu sliku događaja." },
+      { field: form.naziv, message: "Molimo unesite naziv događaja." },
+      { field: form.organizator, message: "Molimo unesite organizatora događaja." },
+      { field: form.opis, message: "Molimo unesite opis događaja." },
+      { field: form.datumPocetka, message: "Molimo postavite datum početka događaja." },
+      { field: form.datumZavrsetka, message: "Molimo postavite datum završetka događaja." },
+      { field: form.adresa, message: "Molimo unesite adresu događaja." },
+      { field: form.grad, message: "Molimo unesite grad događaja." },
+      { field: form.drzava, message: "Molimo unesite državu događaja." },
+    ];
+    const missingField = requiredFields.find((item) => !item.field);
+    if (missingField) {
+      Alert.alert("Greška", missingField.message);
+      setIsSubmitting(false);
+      return;
+    }
+    if (form.koordinate.lat === 0 && form.koordinate.lng === 0) {
+      Alert.alert("Greška", "Molimo potvrdite lokaciju pomoću pretrage adrese");
+      setIsSubmitting(false);
+      return;
+    }
+    if (karte.length === 0) {
+      Alert.alert("Greška", "Molimo dodajte barem jednu vrstu karte.");
+      setIsSubmitting(false);
+      return;
+    }
+    if (schedule.length === 0) {
+      Alert.alert("Greška", "Molimo dodajte barem jednu aktivnost u raspored.");
+      setIsSubmitting(false);
+      return;
+    }
+    if (sadrzaj.length === 0) {
+      Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
+      setIsSubmitting(false);
+      return;
+    }
 
-  const missingField = requiredFields.find((item) => !item.field);
-  if (missingField) {
-    Alert.alert("Greška", missingField.message);
-    setIsSubmitting(false);
-    return;
-  }
+    try {
+      const rasporedZaSlanje = schedule.map((item) => ({
+        datum: item.datum.toISOString(),
+        vreme: item.vreme.toISOString(),
+        aktivnost: item.aktivnost,
+      }));
 
-  if (form.koordinate.lat === 0 && form.koordinate.lng === 0) {
-    Alert.alert("Greška", "Molimo potvrdite lokaciju pomoću pretrage adrese");
-    setIsSubmitting(false);
-    return;
-  }
+      const karteZaSlanje = karte.map((karta) => ({
+        naziv: karta.naziv,
+        cena: karta.cena,
+        opis: karta.opis,
+        vaziOd: karta.vaziOd.toISOString(),
+        vaziDo: karta.vaziDo.toISOString(),
+        maxKolicina: karta.maxKolicina,
+      }));
 
-  if (karte.length === 0) {
-    Alert.alert("Greška", "Molimo dodajte barem jednu vrstu karte.");
-    setIsSubmitting(false);
-    return;
-  }
-
-  if (schedule.length === 0) {
-    Alert.alert("Greška", "Molimo dodajte barem jednu aktivnost u raspored.");
-    setIsSubmitting(false);
-    return;
-  }
-
-  if (sadrzaj.length === 0) {
-    Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
-    setIsSubmitting(false);
-    return;
-  }
-
-  try {
-    const rasporedZaSlanje = schedule.map((item) => ({
-      datum: item.datum.toISOString(),
-      vreme: item.vreme.toISOString(),
-      aktivnost: item.aktivnost,
-    }));
-
-    const karteZaSlanje = karte.map((karta) => ({
-      naziv: karta.naziv,
-      cena: karta.cena,
-      opis: karta.opis,
-      vaziOd: karta.vaziOd.toISOString(),
-      vaziDo: karta.vaziDo.toISOString(),
-      maxKolicina: karta.maxKolicina,
-    }));
-
-    const sadrzajArray = sadrzaj.map((item) => ({
-      tip: item.tip,
-      color: item.color,
-      stand: item.stand.map((stand) => ({
-        nazivStanda: stand.nazivStanda,
-        dobavljac: stand.dobavljac,
-        lokacija: stand.lokacija,
-        stavke: stand.stavke.map((stavka) => ({
-          imeStavke: stavka.imeStavke,
-          kolicinaStavke: stavka.kolicinaStavke,
+      const sadrzajArray = sadrzaj.map((item) => ({
+        tip: item.tip,
+        color: item.color,
+        stand: item.stand.map((stand) => ({
+          nazivStanda: stand.nazivStanda,
+          dobavljac: stand.dobavljac,
+          lokacija: stand.lokacija,
+          stavke: stand.stavke.map((stavka) => ({
+            imeStavke: stavka.imeStavke,
+            kolicinaStavke: stavka.kolicinaStavke,
+          })),
         })),
-      })),
-    }));
+      }));
 
-    const maxPosetilaca = karte.reduce((sum, ticket) => sum + ticket.maxKolicina, 0);
+      const maxPosetilaca = karte.reduce((sum, t) => sum + t.maxKolicina, 0);
 
-    const finalPayload = {
-      name: form.naziv,
-      organizator: form.organizator,
-      maxPosetilaca: maxPosetilaca,
-      adresa: [
-        {
-          label: form.adresa,
-          koordinateAdrese: form.koordinate
-        },
-      ],
-      opis: form.opis,
-      datumPocetka: new Date(form.datumPocetka).toISOString(),
-      datumZavrsetka: new Date(form.datumZavrsetka).toISOString(),
-      grad: form.grad,
-      drzava: form.drzava,
-      kategorije: kategorijeList,
-      raspored: rasporedZaSlanje,
-      karte: karteZaSlanje,
-      sadrzaj: sadrzajArray,
-    };
+      const finalPayload = {
+        name: form.naziv,
+        organizator: form.organizator,
+        maxPosetilaca: maxPosetilaca,
+        adresa: [
+          {
+            label: form.adresa, // već “Ulica, Grad”
+            koordinateAdrese: form.koordinate,
+          },
+        ],
+        opis: form.opis,
+        datumPocetka: new Date(form.datumPocetka).toISOString(),
+        datumZavrsetka: new Date(form.datumZavrsetka).toISOString(),
+        grad: form.grad,
+        drzava: form.drzava,
+        kategorije: kategorijeList,
+        raspored: rasporedZaSlanje,
+        karte: karteZaSlanje,
+        sadrzaj: sadrzajArray,
+      };
 
-    const formData = new FormData();
-    const uriParts = imageUri.split(".");
-    const fileType = uriParts[uriParts.length - 1].toLowerCase();
+      const formData = new FormData();
+      const fileType = imageUri.split(".").pop()?.toLowerCase() || "jpg";
+      formData.append("Image", {
+        uri: imageUri,
+        name: `photo.${fileType}`,
+        type: `image/${fileType === "jpg" ? "jpeg" : fileType}`,
+      } as any);
+      formData.append("EventData", JSON.stringify(finalPayload));
 
-    formData.append("Image", {
-      uri: imageUri,
-      name: `photo.${fileType}`,
-      type: `image/${fileType === "jpg" ? "jpeg" : fileType}`,
-    } as any);
+      await api.post("/Events", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
 
-    formData.append("EventData", JSON.stringify(finalPayload));
-
-    // OVDE JE KLJUČNA IZMENA - koristimo api umesto axios
-    await api.post('/Events', formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-
-    Alert.alert("Uspeh", "Događaj je uspešno kreiran!");
-    navigation.navigate("Events");
-  } catch (error: any) {
-    console.error("Error creating event:", error);
-    Alert.alert(
-      "Greška",
-      error.response?.data?.message || error.message || "Došlo je do greške"
-    );
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+      Alert.alert("Uspeh", "Događaj je uspešno kreiran!");
+      navigation.navigate("Events");
+    } catch (error: any) {
+      console.error("Error creating event:", error);
+      Alert.alert(
+        "Greška",
+        error.response?.data?.message || error.message || "Došlo je do greške"
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const validateAddress = (address: string): boolean => {
-    const parts = address.split(',');
+    // format: "Ulica, Grad"
+    const parts = address.split(",");
     if (parts.length < 2) return false;
-    
-    const streetPart = parts[0].trim();
-    const cityPart = parts[1].trim();
-    
-    if (!streetPart || !cityPart) return false;
-    
-    const streetWords = streetPart.split(' ');
-    if (streetWords.length < 1) return false;
-    
-    return true;
+    const street = parts[0].trim();
+    const city = parts[1].trim();
+    return !!street && !!city;
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      <ScrollView style={styles.container}>
+      <ScrollView style={styles.container} scrollEnabled={!mapInteracting}>
         <Text style={styles.heading}>Kreirajte događaj</Text>
 
         <Text style={styles.label}>Naziv događaja*</Text>
@@ -403,14 +327,9 @@ const CreateEventPage = () => {
         />
 
         <Text style={styles.label}>Datum početka*</Text>
-        <TouchableOpacity
-          style={styles.dateInput}
-          onPress={() => setShowStartDatePicker(true)}
-        >
+        <TouchableOpacity style={styles.dateInput} onPress={() => setShowStartDatePicker(true)}>
           <Text style={!form.datumPocetka ? styles.placeholderText : {}}>
-            {form.datumPocetka
-              ? formatDate(form.datumPocetka)
-              : "Izaberite datum početka"}
+            {form.datumPocetka ? formatDate(form.datumPocetka) : "Izaberite datum početka"}
           </Text>
         </TouchableOpacity>
         {showStartDatePicker && (
@@ -432,14 +351,9 @@ const CreateEventPage = () => {
         )}
 
         <Text style={styles.label}>Datum završetka*</Text>
-        <TouchableOpacity
-          style={styles.dateInput}
-          onPress={() => setShowEndDatePicker(true)}
-        >
+        <TouchableOpacity style={styles.dateInput} onPress={() => setShowEndDatePicker(true)}>
           <Text style={!form.datumZavrsetka ? styles.placeholderText : {}}>
-            {form.datumZavrsetka
-              ? formatDate(form.datumZavrsetka)
-              : "Izaberite datum završetka"}
+            {form.datumZavrsetka ? formatDate(form.datumZavrsetka) : "Izaberite datum završetka"}
           </Text>
         </TouchableOpacity>
         {showEndDatePicker && (
@@ -469,14 +383,13 @@ const CreateEventPage = () => {
 
         {form.koordinate.lat !== 0 && form.koordinate.lng !== 0 && (
           <View style={{ height: 200, marginVertical: 10 }}>
-            <StaticMapView 
+            <StaticMapView
               center={{ lat: form.koordinate.lat, lng: form.koordinate.lng }}
-              markers={[{
-                lat: form.koordinate.lat,
-                lng: form.koordinate.lng,
-                color: "#B8651B"
-              }]}
+              markers={[
+                { lat: form.koordinate.lat, lng: form.koordinate.lng, color: "#B8651B", title: "Glavna lokacija" },
+              ]}
               zoom={15}
+              onInteractChange={setMapInteracting}
             />
           </View>
         )}
@@ -510,11 +423,7 @@ const CreateEventPage = () => {
             }}
             style={styles.picker}
           >
-            <Picker.Item
-              label="Dodaj kategoriju"
-              value=""
-              style={styles.pickerPlaceholder}
-            />
+            <Picker.Item label="Dodaj kategoriju" value="" style={styles.pickerPlaceholder} />
             {categories
               .filter((category) => !kategorijeList.includes(category))
               .map((category, index) => (
@@ -529,22 +438,14 @@ const CreateEventPage = () => {
               key={index}
               style={styles.kategorijaBadge}
               onPress={() =>
-                Alert.alert(
-                  "Ukloni kategoriju",
-                  `Da li želite da uklonite kategoriju "${kategorija}"?`,
-                  [
-                    { text: "Otkaži", style: "cancel" },
-                    {
-                      text: "Ukloni",
-                      style: "destructive",
-                      onPress: () => {
-                        setKategorijeList((prev) =>
-                          prev.filter((_, i) => i !== index)
-                        );
-                      },
-                    },
-                  ]
-                )
+                Alert.alert("Ukloni kategoriju", `Da li želite da uklonite kategoriju "${kategorija}"?`, [
+                  { text: "Otkaži", style: "cancel" },
+                  {
+                    text: "Ukloni",
+                    style: "destructive",
+                    onPress: () => setKategorijeList((prev) => prev.filter((_, i) => i !== index)),
+                  },
+                ])
               }
             >
               <Text style={styles.kategorijaText}>{kategorija}</Text>
@@ -576,21 +477,14 @@ const CreateEventPage = () => {
               eventStart={new Date(form.datumPocetka)}
               eventEnd={new Date(form.datumZavrsetka)}
             />
-
-            
           </>
         )}
 
-        <Modal
-          visible={editTicketModalVisible}
-          animationType="slide"
-          transparent={true}
-          onRequestClose={cancelTicketEdit}
-        >
+        <Modal visible={editTicketModalVisible} animationType="slide" transparent onRequestClose={cancelTicketEdit}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContainer}>
               <Text style={styles.modalTitle}>Izmeni karticu</Text>
-              
+
               <Text style={styles.label}>Naziv karte*</Text>
               <TextInput
                 style={styles.input}
@@ -645,16 +539,10 @@ const CreateEventPage = () => {
               />
 
               <View style={styles.modalButtonContainer}>
-                <TouchableOpacity
-                  style={[styles.modalButton, styles.cancelButton]}
-                  onPress={cancelTicketEdit}
-                >
+                <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={cancelTicketEdit}>
                   <Text style={styles.modalButtonText}>Otkaži</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.modalButton, styles.saveButton]}
-                  onPress={saveTicketChanges}
-                >
+                <TouchableOpacity style={[styles.modalButton, styles.saveButton]} onPress={saveTicketChanges}>
                   <Text style={styles.modalButtonText}>Sačuvaj</Text>
                 </TouchableOpacity>
               </View>
@@ -668,14 +556,8 @@ const CreateEventPage = () => {
           </View>
         )}
 
-        <TouchableOpacity
-          style={styles.submitBtn}
-          onPress={handleSubmit}
-          disabled={isSubmitting || isGeocoding}
-        >
-          <Text style={styles.submitBtnText}>
-            {isSubmitting ? "Čuvanje..." : "Sačuvaj"}
-          </Text>
+        <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} disabled={isSubmitting || isGeocoding}>
+          <Text style={styles.submitBtnText}>{isSubmitting ? "Čuvanje..." : "Sačuvaj"}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
@@ -687,168 +569,45 @@ const CreateEventPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-    backgroundColor: "#fff",
-  },
-  label: {
-    fontWeight: "600",
-    marginBottom: 6,
-    fontFamily: "Rubik",
-  },
-  heading: {
-    fontSize: 28,
-    fontFamily: "Rubik-Semibold",
-    color: "#333333",
-    marginVertical: 24,
-    textAlign: "left",
-  },
+  container: { flex: 1, padding: 20, backgroundColor: "#fff" },
+  label: { fontWeight: "600", marginBottom: 6, fontFamily: "Rubik" },
+  heading: { fontSize: 28, fontFamily: "Rubik-Semibold", color: "#333333", marginVertical: 24, textAlign: "left" },
   input: {
-    borderWidth: 1,
-    borderColor: "#aaa",
-    borderRadius: 6,
-    padding: 10,
-    marginBottom: 12,
-    fontFamily: "Rubik",
+    borderWidth: 1, borderColor: "#aaa", borderRadius: 6, padding: 10, marginBottom: 12, fontFamily: "Rubik",
   },
   dateInput: {
-    borderWidth: 1,
-    borderColor: "#aaa",
-    borderRadius: 6,
-    padding: 10,
-    marginBottom: 12,
-    justifyContent: "center",
-    height: 40,
+    borderWidth: 1, borderColor: "#aaa", borderRadius: 6, padding: 10, marginBottom: 12, justifyContent: "center", height: 40,
   },
-  placeholderText: {
-    color: "#707070ff",
-  },
-  invalidInput: {
-    borderColor: "#ff0000",
-    backgroundColor: "#fff0f0",
-  },
-  errorText: {
-    color: "#ff0000",
-    fontSize: 12,
-    marginTop: -8,
-    marginBottom: 12,
-  },
-  kategorijeContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginTop: 5,
-  },
+  placeholderText: { color: "#707070ff" },
+  invalidInput: { borderColor: "#ff0000", backgroundColor: "#fff0f0" },
+  errorText: { color: "#ff0000", fontSize: 12, marginTop: -8, marginBottom: 12 },
+  kategorijeContainer: { flexDirection: "row", flexWrap: "wrap", marginTop: 5 },
   kategorijaBadge: {
-    backgroundColor: "#fff",
-    paddingHorizontal: 15,
-    paddingVertical: 6,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: "#B8651B",
-    marginRight: 8,
-    marginBottom: 8,
+    backgroundColor: "#fff", paddingHorizontal: 15, paddingVertical: 6, borderRadius: 5, borderWidth: 1,
+    borderColor: "#B8651B", marginRight: 8, marginBottom: 8,
   },
-  kategorijaText: {
-    color: "#B8651B",
-    fontSize: 14,
-    fontFamily: "Rubik",
-  },
+  kategorijaText: { color: "#B8651B", fontSize: 14, fontFamily: "Rubik" },
   submitBtn: {
-    backgroundColor: "#B8651B",
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: "center",
-    marginTop: 30,
-    marginBottom: 10,
+    backgroundColor: "#B8651B", paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 30, marginBottom: 10,
   },
-  submitBtnText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 16,
-    fontFamily: "Rubik-Medium",
-  },
+  submitBtnText: { color: "#fff", fontWeight: "bold", fontSize: 16, fontFamily: "Rubik-Medium" },
   loadingContainer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.7)",
-    zIndex: 1000,
+    position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.7)", zIndex: 1000,
   },
-  pickerContainer: {
-    borderWidth: 1,
-    borderColor: "#aaa",
-    borderRadius: 6,
-    marginBottom: 12,
-    overflow: "hidden",
-  },
-  picker: {
-    height: 50,
-    width: "100%",
-  },
-  pickerPlaceholder: {
-    color: "#707070ff",
-    fontSize: 15,
-  },
-  cancelBtn: {
-    backgroundColor: "#333333",
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: "center",
-    marginBottom: 40,
-  },
-  cancelBtnText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 16,
-    fontFamily: "Rubik",
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-  },
-  modalContainer: {
-    width: "90%",
-    backgroundColor: "white",
-    borderRadius: 10,
-    padding: 20,
-    maxHeight: "80%",
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
-    color: "#333",
-  },
-  modalButtonContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 20,
-  },
-  modalButton: {
-    padding: 12,
-    borderRadius: 5,
-    width: "48%",
-    alignItems: "center",
-  },
-  cancelButton: {
-    backgroundColor: "#ccc",
-  },
-  saveButton: {
-    backgroundColor: "#B8651B",
-  },
-  modalButtonText: {
-    color: "white",
-    fontWeight: "bold",
-    fontSize: 16,
-  },
+  pickerContainer: { borderWidth: 1, borderColor: "#aaa", borderRadius: 6, marginBottom: 12, overflow: "hidden" },
+  picker: { height: 50, width: "100%" },
+  pickerPlaceholder: { color: "#707070ff", fontSize: 15 },
+  cancelBtn: { backgroundColor: "#333333", paddingVertical: 14, borderRadius: 10, alignItems: "center", marginBottom: 40 },
+  cancelBtnText: { color: "#fff", fontWeight: "bold", fontSize: 16, fontFamily: "Rubik" },
+  modalOverlay: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "rgba(0, 0, 0, 0.5)" },
+  modalContainer: { width: "90%", backgroundColor: "white", borderRadius: 10, padding: 20, maxHeight: "80%" },
+  modalTitle: { fontSize: 20, fontWeight: "bold", marginBottom: 20, textAlign: "center", color: "#333" },
+  modalButtonContainer: { flexDirection: "row", justifyContent: "space-between", marginTop: 20 },
+  modalButton: { padding: 12, borderRadius: 5, width: "48%", alignItems: "center" },
+  cancelButton: { backgroundColor: "#ccc" },
+  saveButton: { backgroundColor: "#B8651B" },
+  modalButtonText: { color: "white", fontWeight: "bold", fontSize: 16 },
 });
 
 export default CreateEventPage;
