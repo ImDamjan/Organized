@@ -136,7 +136,19 @@ using (var scope = app.Services.CreateScope())
 
 app.UseCors("AllowFrontend");
 
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        // Prevent static file middleware from serving files in the "eventImages" folder
+        if (ctx.File.PhysicalPath.Contains(Path.Combine("wwwroot", "eventImages")))
+        {
+            ctx.Context.Response.StatusCode = StatusCodes.Status404NotFound;
+            ctx.Context.Response.ContentLength = 0;
+            ctx.Context.Response.Body.Close();
+        }
+    }
+});
 
 if (app.Environment.IsDevelopment())
 {

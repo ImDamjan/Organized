@@ -151,6 +151,20 @@ export async function handleEventPublish(payload: FormData | object) {
   );
 }
 
+export async function updateEvent(id: string, formDataToSend: FormData) {
+  const response = await fetchAPI(
+    `events/${id}`,
+    "PUT",
+    formDataToSend,
+    "formdata",
+  );
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Failed to update event: ${errorText}`);
+  }
+  return await response.json();
+}
+
 export async function getMyEvents() {
   const response = await fetchAPI("events/my-events", "GET");
 
@@ -201,7 +215,9 @@ type PurchaseItem = {
   quantity: number;
 };
 
-export async function purchaseTickets(items: PurchaseItem[]): Promise<string[]> {
+export async function purchaseTickets(
+  items: PurchaseItem[],
+): Promise<string[]> {
   const res = await fetchAPI("api/Ticket/purchase", "POST", { items });
   if (!res.ok) throw new Error("Failed to purchase tickets");
   const data = await res.json();

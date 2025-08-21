@@ -10,7 +10,9 @@ const MyEvents = () => {
   const [organizedEvents, setOrganizedEvents] = useState<MyEvent[]>([]);
   const [registeredEvents, setRegisteredEvents] = useState<MyEvent[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedView, setSelectedView] = useState<"organized" | "registered">("organized");
+  const [selectedView, setSelectedView] = useState<"organized" | "registered">(
+    "organized",
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -19,6 +21,7 @@ const MyEvents = () => {
       .then((data) => {
         setOrganizedEvents(data.organized || []);
         setRegisteredEvents(data.registered || []);
+        console.log(data.organized);
         setLoading(false);
       })
       .catch(() => {
@@ -32,9 +35,10 @@ const MyEvents = () => {
   };
 
   const getDisplayedEvents = () => {
-    const list = selectedView === "organized" ? organizedEvents : registeredEvents;
+    const list =
+      selectedView === "organized" ? organizedEvents : registeredEvents;
     return list.filter((event) =>
-      event.eventName.toLowerCase().includes(searchTerm.toLowerCase())
+      event.eventName.toLowerCase().includes(searchTerm.toLowerCase()),
     );
   };
 
@@ -52,14 +56,16 @@ const MyEvents = () => {
         </div>
 
         <div className="toggle-section-myevents">
-          <div className={`toggle-container-myevents ${selectedView === "registered" ? "registered" : ""}`}>
-            <span 
+          <div
+            className={`toggle-container-myevents ${selectedView === "registered" ? "registered" : ""}`}
+          >
+            <span
               className={`toggle-label ${selectedView === "organized" ? "active" : ""}`}
               onClick={() => setSelectedView("organized")}
             >
               Organizovani događaji
             </span>
-            <span 
+            <span
               className={`toggle-label ${selectedView === "registered" ? "active" : ""}`}
               onClick={() => setSelectedView("registered")}
             >
@@ -122,7 +128,10 @@ const MyEvents = () => {
                     )}
                     <td>
                       {selectedView === "organized" && (
-                        <Link to={`/createEvent`} className="view-btn-myevents">
+                        <Link
+                          to={`/editEvent/${event.eventId}`}
+                          className="view-btn-myevents"
+                        >
                           Uredi
                         </Link>
                       )}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FormProvider, useForm } from "react-hook-form";
+import { getEventById } from "../services/api";
 import "./CreateEvent.css";
 import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
@@ -12,10 +13,12 @@ import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
-import { handleEventPublish } from "../services/api";
+import { handleEventPublish, updateEvent } from "../services/api";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+
+const url = import.meta.env.VITE_API_URL;
 
 const standSchema = z
   .object({
@@ -143,7 +146,7 @@ const defaultSadrzaj = [
   { tip: "Smeštaj", color: "#81C784", stand: [] },
 ];
 
-const CreateEvent = () => {
+const CreateEvent = ({ isEditMode = true }: { isEditMode?: boolean }) => {
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
@@ -153,7 +156,6 @@ const CreateEvent = () => {
   const [selectedKartaId, setSelectedKartaId] = useState<string>("");
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
 
-  // State za delete dugme
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [shakeDelete, setShakeDelete] = useState(false);
 
@@ -173,6 +175,59 @@ const CreateEvent = () => {
     },
     resolver: zodResolver(dogadjajSchema),
   });
+
+  useEffect(() => {
+    if (!isEditMode) return;
+
+    async function fetchData() {
+      try {
+        const id = window.location.pathname.split("/").pop();
+        if (id == undefined) return;
+        const data = await getEventById(id);
+
+        // Extract gallery and remove from data
+        const gallery = [...(data.galerija || [])];
+        delete data.galerija;
+
+        // Fetch main event image as blob
+        const eventImageBlob = await fetch(`${url}/${data.eventImage}`, {
+          credentials: "include",
+        }).then((res) => res.blob());
+
+        // ✅ Set blob in form and preview state
+        methods.setValue("images.eventImage", eventImageBlob);
+
+        const imageUrl = URL.createObjectURL(eventImageBlob);
+        setImage(imageUrl);
+
+        methods.setValue("images.gallery", gallery);
+
+        // Fill form values
+        methods.setValue("form.name", data.name ?? "");
+        methods.setValue("form.organizator", data.owner.name ?? "");
+        methods.setValue("form.maxPosetilaca", data.maxPosetilaca ?? 0);
+        methods.setValue("form.datumPocetka", new Date(data.datumPocetka));
+        methods.setValue("form.datumZavrsetka", new Date(data.datumZavrsetka));
+        methods.setValue("form.adresa", data.adresa ?? []);
+        methods.setValue("form.grad", data.grad ?? "");
+        methods.setValue("form.opis", data.opis ?? "");
+        methods.setValue("form.sadrzaj", data.sadrzaj ?? []);
+        const karte = (data.karte || []).map(
+          ({ id, vaziOd, vaziDo, ...rest }) => ({
+            Id: id,
+            vaziOd: vaziOd ? new Date(vaziOd) : null,
+            vaziDo: vaziDo ? new Date(vaziDo) : null,
+            ...rest,
+          }),
+        );
+        methods.setValue("form.karte", karte ?? []);
+      } catch (error) {
+        console.error("Error fetching event data:", error);
+      }
+    }
+
+    fetchData();
+  }, [isEditMode, methods]);
 
   console.log(methods);
   const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
@@ -201,16 +256,18 @@ const CreateEvent = () => {
     });
 
     try {
-      const response = await handleEventPublish(formDataToSend);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Slanje neuspešno: ${errorText}`);
+      if (isEditMode) {
+        const id = window.location.pathname.split("/").pop();
+        if (id) {
+          await updateEvent(id, formDataToSend);
+        }
+      } else {
+        const response = await handleEventPublish(formDataToSend);
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Slanje neuspešno: ${errorText}`);
+        }
       }
-
-      const result = await response.json();
-      console.log("Uspešno kreiran događaj:", result);
-
       navigate("/myEvents");
     } catch (error) {
       console.error("Greška prilikom slanja događaja:", error);
@@ -236,6 +293,7 @@ const CreateEvent = () => {
     formState: { errors },
   } = methods;
 
+  console.log(isKartaPopupOpen, selectedKartaId);
   return (
     <FormProvider {...methods}>
       {isGalleryShown && <UploadGallery setIsShown={setIsGalleryShown} />}
@@ -282,8 +340,11 @@ const CreateEvent = () => {
               >
                 Obriši događaj
               </button>
-              <button type="button" onClick={methods.handleSubmit(handlePublish)}>
-                Objavi
+              <button
+                type="button"
+                onClick={methods.handleSubmit(handlePublish)}
+              >
+                {isEditMode ? "Ažuriraj" : "Objavi"}
               </button>
             </div>
           </div>
