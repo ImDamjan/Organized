@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Image, Alert, Modal, ActivityIndicator,
+  Image, Alert, Modal, ActivityIndicator, TextInput,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -30,7 +30,7 @@ const AccountPage = () => {
   const [email, setEmail] = useState("");
 
   // profilna
-  const [profilnaUri, setProfilnaUri] = useState<string>(""); // apsolutni URL do slike (bez cb)
+  const [profilnaUri, setProfilnaUri] = useState<string>("");
   const [selectedImage, setSelectedImage] = useState<{ uri: string; name: string; type: string } | null>(null);
   const [imageError, setImageError] = useState(false);
   const [cacheBust, setCacheBust] = useState<number>(0);
@@ -47,7 +47,13 @@ const AccountPage = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // ==== helpers ====
+  // ===== NOVČANIK =====
+  const [wallet, setWallet] = useState<number>(0);
+  const [walletLoading, setWalletLoading] = useState<boolean>(true);
+  const [walletModalVisible, setWalletModalVisible] = useState<boolean>(false);
+  const [walletBusy, setWalletBusy] = useState<boolean>(false);
+  const [amountStr, setAmountStr] = useState<string>("");
+
   const normalizeServerPath = (p?: string) => {
     if (!p) return "";
     let s = p.replace(/^[/\\]*wwwroot[/\\]*/i, "").replace(/\\/g, "/").replace(/^\/+/, "");
@@ -61,10 +67,8 @@ const AccountPage = () => {
     return `${API_URL}/${norm}`;
   };
 
-  // 👉 ključ: za <Image> forsiramo HTTP (da ne puca TLS na lokalnom serveru)
   const toImageFriendly = (url?: string) => {
     if (!url) return "";
-    // ako je lokalni IP/localhost preko https → prebaci na http
     if (/^https:\/\//i.test(url) && /(?:^https:\/\/(?:localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.))/i.test(url)) {
       return url.replace(/^https:\/\//i, "http://");
     }
@@ -80,7 +84,6 @@ const AccountPage = () => {
     try {
       const jwt = await AsyncStorage.getItem("jwt");
       setAuthJwt(jwt || null);
-      console.log("[Account] jwt length:", jwt ? jwt.length : 0);
 
       const res = await api.get<MeResponse>("/users/me");
       const d = res.data;
@@ -90,10 +93,7 @@ const AccountPage = () => {
       setTelefon(d.brojTelefona || "");
       setEmail(d.email || "");
 
-      console.log("[Account] profilna (raw):", d.profilna);
       const abs = toAbsoluteImageUrl(d.profilna);
-      console.log("[Account] profilna (abs):", abs);
-
       setProfilnaUri(abs || "");
       setImageError(false);
       setCacheBust(Date.now());
@@ -106,14 +106,31 @@ const AccountPage = () => {
     }
   }, [navigation]);
 
+  // >>> WALLET API
+  const fetchWallet = useCallback(async () => {
+    setWalletLoading(true);
+    try {
+      const res = await api.get<{ balance: number }>("/users/wallet");
+      setWallet(Number(res.data?.balance ?? 0));
+    } catch (e: any) {
+      const st = e?.response?.status;
+      console.log("[Account] /users/wallet error:", st || e?.message);
+      if (st === 401) (navigation as any).navigate("Login");
+    } finally {
+      setWalletLoading(false);
+    }
+  }, [navigation]);
+
   useEffect(() => {
     fetchMe();
-  }, [fetchMe]);
+    fetchWallet();
+  }, [fetchMe, fetchWallet]);
 
   useFocusEffect(
     useCallback(() => {
       fetchMe();
-    }, [fetchMe])
+      fetchWallet();
+    }, [fetchMe, fetchWallet])
   );
 
   const pickImage = async () => {
@@ -125,7 +142,7 @@ const AccountPage = () => {
       const name = (a as any).fileName || a.uri.split("/").pop() || `profile.${(a as any).mimeType?.split("/")?.[1] || "jpg"}`;
       const type = (a as any).mimeType || "image/jpeg";
       setSelectedImage({ uri: a.uri, name, type });
-      setProfilnaUri(a.uri); // lokalni preview odmah
+      setProfilnaUri(a.uri);
       setImageError(false);
       setCacheBust(Date.now());
     }
@@ -134,9 +151,7 @@ const AccountPage = () => {
   const refetchMe = async () => {
     try {
       const res = await api.get<MeResponse>("/users/me");
-      console.log("[Account] refetch profilna (raw):", res.data?.profilna);
       const abs = toAbsoluteImageUrl(res.data?.profilna);
-      console.log("[Account] refetch profilna (abs):", abs);
       setProfilnaUri(abs || "");
       setImageError(false);
       setCacheBust(Date.now());
@@ -159,12 +174,10 @@ const AccountPage = () => {
       if (selectedImage) {
         fd.append("profileImage", { uri: selectedImage.uri, name: selectedImage.name, type: selectedImage.type } as any);
       }
-
       await api.put("/users/update", fd, { headers: { "Content-Type": "multipart/form-data" } });
-
       Alert.alert("Uspeh", "Profil je uspešno sačuvan.");
       setSelectedImage(null);
-      await refetchMe(); // povuci novu sliku
+      await refetchMe();
     } catch (e: any) {
       console.log("[Account] save error:", e?.response?.status || e?.message, e?.response?.data);
       const msg = e?.response?.data?.error || e?.response?.data?.greska || e?.response?.data || "Neuspešno čuvanje profila";
@@ -203,8 +216,7 @@ const AccountPage = () => {
     } finally { setChangingPass(false); }
   };
 
-  // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-  // DODATO: Odjava (brisanje lokalnog identiteta + reset na Login)
+  // Odjava
   const handleLogout = () => {
     Alert.alert("Odjava", "Da li ste sigurni da želite da se odjavite?", [
       { text: "Otkaži", style: "cancel" },
@@ -219,7 +231,59 @@ const AccountPage = () => {
       },
     ]);
   };
-  // <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+  // ===== Helpers za novčanik =====
+  const parseAmount = (s: string) => {
+    const normalized = (s || "").replace(/\s/g, "").replace(",", ".");
+    const val = Number(normalized);
+    return isNaN(val) ? 0 : val;
+  };
+  const formatRsd = (v: number) =>
+    `${v.toLocaleString("sr-RS", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RSD`;
+
+  const ensureValidRange = (v: number) => v >= 0.01 && v <= 1_000_000;
+
+  const doWalletCall = async (endpoint: "/users/wallet/add" | "/users/wallet/subtract", amount: number) => {
+    setWalletBusy(true);
+    try {
+      await api.post(endpoint, { Amount: amount });
+      await fetchWallet();
+      setAmountStr("");
+      Alert.alert("Uspeh", endpoint.endsWith("add") ? "Sredstva su dodata." : "Sredstva su skinuta.");
+    } catch (e: any) {
+      console.log("[Account] wallet action error:", e?.response?.status || e?.message, e?.response?.data);
+      const msg =
+        e?.response?.data?.message ||
+        e?.response?.data ||
+        e?.message ||
+        (endpoint.endsWith("add") ? "Dodavanje nije uspelo." : "Nema dovoljno sredstava.");
+      Alert.alert("Greška", String(msg));
+    } finally {
+      setWalletBusy(false);
+    }
+  };
+
+  const handleAddFunds = async () => {
+    const amt = parseAmount(amountStr);
+    if (!ensureValidRange(amt)) {
+      Alert.alert("Greška", "Iznos mora biti između 0.01 i 1,000,000 RSD.");
+      return;
+    }
+    await doWalletCall("/users/wallet/add", amt);
+  };
+
+  const handleSubtractFunds = async () => {
+    const amt = parseAmount(amountStr);
+    if (!ensureValidRange(amt)) {
+      Alert.alert("Greška", "Iznos mora biti između 0.01 i 1,000,000 RSD.");
+      return;
+    }
+    if (amt > wallet) {
+      Alert.alert("Greška", "Nema dovoljno sredstava.");
+      return;
+    }
+    await doWalletCall("/users/wallet/subtract", amt);
+  };
 
   if (loadingUser) {
     return (
@@ -229,14 +293,9 @@ const AccountPage = () => {
     );
   }
 
-  // ——— priprema Image source-a ———
   const showPlaceholder = !profilnaUri || isSvg(profilnaUri) || imageError;
-
-  // za http/https dodaj cb i prebacimo na http ako je lokalni https
-  const withCb =
-    isHttp(profilnaUri) ? `${profilnaUri}${profilnaUri.includes("?") ? "&" : "?"}cb=${cacheBust}` : profilnaUri;
-
-  const deviceFriendlyUrl = toImageFriendly(withCb); // <<<<<<<<<<<<<< ključna linija
+  const withCb = isHttp(profilnaUri) ? `${profilnaUri}${profilnaUri.includes("?") ? "&" : "?"}cb=${cacheBust}` : profilnaUri;
+  const deviceFriendlyUrl = toImageFriendly(withCb);
 
   let imageSource: any;
   if (showPlaceholder) {
@@ -252,7 +311,21 @@ const AccountPage = () => {
   return (
     <ScrollView style={styles.scroll}>
       <SafeAreaView style={styles.container}>
-        <Text style={styles.heading}>Profil</Text>
+        {/* Header red: levo naslov, desno novčanik */}
+        <View style={styles.headerRow}>
+          <Text style={styles.heading}>Profil</Text>
+
+          <TouchableOpacity
+            style={styles.walletChip}
+            onPress={() => { setWalletModalVisible(true); }}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.walletChipLabel}>Novčanik</Text>
+            <Text style={styles.walletChipAmount}>
+              {walletLoading ? "…" : formatRsd(wallet)}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Profilna */}
         <View style={{ alignItems: "center", marginTop: 30, marginBottom: 20 }}>
@@ -289,11 +362,11 @@ const AccountPage = () => {
           </TouchableOpacity>
         </View>
 
-        {/* DODATO: Odjavi se */}
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.85}>
           <Text style={styles.buttonText}>Odjavi se</Text>
         </TouchableOpacity>
 
+        {/* Modal: promena lozinke */}
         <Modal animationType="slide" transparent visible={modalVisible} onRequestClose={() => setModalVisible(false)}>
           <View style={styles.centeredView}>
             <View style={styles.modalView}>
@@ -314,6 +387,75 @@ const AccountPage = () => {
             </View>
           </View>
         </Modal>
+
+        {/* Modal: novčanik */}
+        <Modal
+  animationType="fade"
+  transparent
+  visible={walletModalVisible}
+  onRequestClose={() => setWalletModalVisible(false)}
+>
+  <View style={styles.centeredView}>
+    <View style={styles.walletModal}>
+      <Text style={styles.modalTitle}>Novčanik</Text>
+
+      {/* Sekcija: stanje */}
+      <View style={styles.sectionCard}>
+        <Text style={styles.sectionLabel}>Trenutno stanje</Text>
+        <Text style={styles.balanceValue}>
+          {walletLoading ? "…" : formatRsd(wallet)}
+        </Text>
+      </View>
+
+      {/* Sekcija: iznos */}
+      <View style={styles.sectionCard}>
+        <Text style={styles.sectionLabel}>Iznos transakcije</Text>
+        <View style={styles.amountRow}>
+          <View style={styles.amountPrefixBox}>
+            <Text style={styles.amountPrefixText}>RSD</Text>
+          </View>
+          <TextInput
+            value={amountStr}
+            onChangeText={setAmountStr}
+            placeholder="0.00"
+            keyboardType="decimal-pad"
+            style={styles.amountInput}
+          />
+        </View>
+        <Text style={styles.helperText}>Unesite iznos (0.01 – 1,000,000)</Text>
+      </View>
+
+      {/* Akcije */}
+      <View style={styles.modalButtonContainer}>
+        <TouchableOpacity
+          style={[styles.walletActionBtn, styles.primaryBtn, walletBusy && styles.btnDisabled]}
+          onPress={handleAddFunds}
+          disabled={walletBusy}
+          activeOpacity={0.85}
+        >
+          {walletBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>Dodaj</Text>}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.walletActionBtn, styles.outlineBtn, walletBusy && styles.btnDisabledOutline]}
+          onPress={handleSubtractFunds}
+          disabled={walletBusy}
+          activeOpacity={0.85}
+        >
+          {walletBusy ? <ActivityIndicator /> : <Text style={styles.outlineBtnText}>Skini</Text>}
+        </TouchableOpacity>
+      </View>
+
+      <TouchableOpacity
+        style={styles.closeModalBtn}
+        onPress={() => setWalletModalVisible(false)}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.closeModalText}>Zatvori</Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+</Modal>
       </SafeAreaView>
     </ScrollView>
   );
@@ -322,7 +464,23 @@ const AccountPage = () => {
 const styles = StyleSheet.create({
   scroll: { backgroundColor: "#fff" },
   container: { paddingHorizontal: 30, marginTop: 30, backgroundColor: "#fff", flex: 1 },
-  heading: { textAlign: "center", fontSize: 28, fontFamily: "Rubik-Semibold", color: "#333333", marginVertical: 24 },
+
+  // Header red sa novčanik čipom
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  heading: { textAlign: "left", fontSize: 28, fontFamily: "Rubik-Semibold", color: "#333333", marginVertical: 24 },
+
+  walletChip: {
+    backgroundColor: "#FAF4EF",
+    borderWidth: 1,
+    borderColor: "#E8D9C8",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    alignItems: "flex-end",
+  },
+  walletChipLabel: { fontFamily: "Rubik-Medium", color: "#5D4037", fontSize: 12 },
+  walletChipAmount: { fontFamily: "Rubik-Semibold", color: "#B8651B", fontSize: 14 },
+
   avatarPicker: {
     width: 160, height: 160, borderRadius: 80, borderWidth: 1.5, borderStyle: "dashed",
     borderColor: "#B8651B", alignItems: "center", justifyContent: "center",
@@ -334,6 +492,7 @@ const styles = StyleSheet.create({
   buttonText: { color: "#fff", fontFamily: "Rubik-Medium", fontSize: 16 },
   changePasswordButton: { marginTop: 20, paddingVertical: 12, borderWidth: 1, borderColor: "#B8651B", borderRadius: 6, alignItems: "center" },
   changePasswordText: { color: "#B8651B", fontFamily: "Rubik-Medium", fontSize: 16 },
+
   centeredView: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "rgba(0,0,0,0.5)" },
   modalView: {
     margin: 20, backgroundColor: "white", borderRadius: 10, padding: 25, width: "90%",
@@ -344,8 +503,137 @@ const styles = StyleSheet.create({
   confirmPasswordButton: { flex: 1, backgroundColor: "#B8651B", paddingVertical: 12, borderRadius: 6, alignItems: "center" },
   cancelPasswordButton: { flex: 1, backgroundColor: "#666", paddingVertical: 12, borderRadius: 6, alignItems: "center" },
 
-  // DODATO: stil za "Odjavi se" (full-width, vizuelno usklađeno)
+  // Modal novčanik
+  walletModal: {
+  margin: 20,
+  backgroundColor: "white",
+  borderRadius: 12,
+  padding: 24,               // malo viši i prostraniji
+  width: "92%",
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.25,
+  shadowRadius: 4,
+  elevation: 5,
+},
+
+// kartice u modalu (stanje, iznos)
+sectionCard: {
+  backgroundColor: "#FAF4EF",
+  borderWidth: 1,
+  borderColor: "#E8D9C8",
+  borderRadius: 12,
+  padding: 14,
+  marginTop: 12,
+},
+
+sectionLabel: {
+  fontFamily: "Rubik-Medium",
+  color: "#5D4037",
+  fontSize: 12,
+  marginBottom: 6,
+},
+
+balanceValue: {
+  textAlign: "left",
+  fontFamily: "Rubik-Semibold",
+  color: "#333",
+  fontSize: 28,
+  marginTop: 2,
+},
+
+// unos iznosa
+amountRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  borderWidth: 1,
+  borderColor: "#E8D9C8",
+  borderRadius: 10,
+  backgroundColor: "#fff",
+  paddingHorizontal: 10,
+  paddingVertical: 8,
+},
+
+amountPrefixBox: {
+  backgroundColor: "#FAF4EF",
+  borderWidth: 1,
+  borderColor: "#E8D9C8",
+  borderRadius: 8,
+  paddingVertical: 6,
+  paddingHorizontal: 10,
+  marginRight: 8,
+},
+
+amountPrefixText: {
+  fontFamily: "Rubik-Medium",
+  color: "#5D4037",
+  fontSize: 12,
+},
+
+amountInput: {
+  flex: 1,
+  fontFamily: "Rubik-Medium",
+  fontSize: 18,
+  color: "#333",
+  paddingVertical: 2,
+},
+
+helperText: {
+  textAlign: "left",
+  color: "#666",
+  fontFamily: "Rubik",
+  marginTop: 8,
+},
+
+// dugmad
+walletActionBtn: {
+  flex: 1,
+  paddingVertical: 14,
+  borderRadius: 6,
+  alignItems: "center",
+},
+
+primaryBtn: {
+  backgroundColor: "#B8651B",
+},
+
+primaryBtnText: {
+  color: "#fff",
+  fontFamily: "Rubik-Medium",
+  fontSize: 16,
+},
+
+outlineBtn: {
+  borderWidth: 1,
+  borderColor: "#B8651B",
+  backgroundColor: "transparent",
+},
+
+outlineBtnText: {
+  color: "#B8651B",
+  fontFamily: "Rubik-Medium",
+  fontSize: 16,
+},
+
+btnDisabled: { opacity: 0.7 },
+btnDisabledOutline: { opacity: 0.7 },
+
+// “Zatvori”
+closeModalBtn: {
+  marginTop: 12,
+  alignItems: "center",
+  paddingVertical: 10,
+},
+closeModalText: {
+  color: "#333333",
+  fontFamily: "Rubik-Medium",
+  fontSize: 16,
+},
+
+  // “Odjavi se”
   logoutButton: { backgroundColor: "#333333", paddingVertical: 14, borderRadius: 6, alignItems: "center", marginBottom: 30 },
+
+  
 });
 
 export default AccountPage;

@@ -43,7 +43,7 @@ const EventSchedule: React.FC<EventScheduleProps> = ({ schedule }) => {
     const grouped: {[key: string]: ScheduleItem[]} = {};
     
     schedule.forEach(item => {
-      const dateKey = item.date.split('T')[0]; // Koristimo samo datumski deo za grupisanje
+      const dateKey = item.date.split('T')[0]; 
       
       if (!grouped[dateKey]) {
         grouped[dateKey] = [];
@@ -57,7 +57,7 @@ const EventSchedule: React.FC<EventScheduleProps> = ({ schedule }) => {
       new Date(a).getTime() - new Date(b).getTime()
     );
     
-    // Sortiranje aktivnosti po vremenu unutar svakog datuma
+    
     sortedDates.forEach(date => {
       grouped[date].sort((a, b) => {
         const timeA = convertTimeToMinutes(formatTime(a.time));

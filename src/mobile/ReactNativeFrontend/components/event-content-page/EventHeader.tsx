@@ -14,49 +14,51 @@ type EventHeaderProps = {
     country: string;
     gallery: string[];
   };
+  soldOut?: boolean; // NOVO
 };
 
-const EventHeader = ({ event }: EventHeaderProps) => {
-  // Formatiranje datuma ako je potrebno
+const EventHeader = ({ event, soldOut }: EventHeaderProps) => {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('sr-RS', {
-      day: 'numeric',
-      month: 'numeric',
-      year: 'numeric'
+    return date.toLocaleDateString("sr-RS", {
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
     });
   };
 
-  // Računanje preostalih mesta
-  const remainingSpots = event.maxAttendees - event.registeredAttendees;
-
   return (
     <View>
-      <Image 
-        source={{ uri: event.image }} 
-        style={styles.image} 
+      <Image
+        source={{ uri: event.image }}
+        style={styles.image}
         onError={(e) => console.log("Failed to load image", e.nativeEvent.error)}
       />
-      
+
       <View style={styles.calendarCombo}>
-        <Image 
-          source={require("../../assets/images/calendar-rewind.png")} 
-          style={styles.calendar} 
+        <Image
+          source={require("../../assets/images/calendar-rewind.png")}
+          style={styles.calendar}
         />
         <Text style={styles.date}>
           {formatDate(event.startDate)} - {formatDate(event.endDate)}
         </Text>
       </View>
-      
+
       <Text style={styles.title}>{event.name}</Text>
-      
+
       <View style={styles.attendanceBlock}>
         <Text style={styles.attendance}>
-          BROJ PRIJAVLJENIH: <Text style={styles.bold}>{event.registeredAttendees}</Text>
+          BROJ PRIJAVLJENIH:{" "}
+          <Text style={styles.bold}>{event.registeredAttendees}</Text>
         </Text>
-        <Text style={styles.capacity}>
-          PREOSTALO MESTA: <Text style={styles.bold}>{remainingSpots}</Text>
-        </Text>
+
+        {/* Umesto "PREOSTALO MESTA" prikazujemo "Rasprodato" ako je soldOut */}
+        {soldOut ? (
+          <View style={styles.soldOutBadge}>
+            <Text style={styles.soldOutText}>Rasprodato</Text>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -70,7 +72,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#aaa"
+    borderColor: "#aaa",
   },
   date: {
     fontSize: 14,
@@ -94,29 +96,38 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 5,
     color: "#333333",
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
   attendanceBlock: {
     marginTop: 5,
     marginBottom: -10,
     flexDirection: "row",
+    alignItems: "center",
   },
   attendance: {
-    fontFamily: 'Rubik-Light',
+    fontFamily: "Rubik-Light",
     fontSize: 12,
     color: "#333333",
     marginLeft: 2,
   },
   bold: {
-    fontFamily: 'Rubik',
+    fontFamily: "Rubik",
     color: "#B8651B",
   },
-  capacity: {
-    fontFamily: 'Rubik-Light',
-    fontSize: 12,
-    color: "#333333",
+  // NOVO: badge za rasprodato
+  soldOutBadge: {
     marginLeft: 10,
-    marginBottom: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: "#FFD6D6",
+    borderWidth: 1,
+    borderColor: "#FFB3B3",
+  },
+  soldOutText: {
+    color: "#B10606",
+    fontFamily: "Rubik-Medium",
+    fontSize: 12,
   },
 });
 

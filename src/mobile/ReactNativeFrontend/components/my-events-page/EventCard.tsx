@@ -45,9 +45,9 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
         </Text>
         
       </View>
-      <TouchableOpacity style={styles.button} onPress={handleEdit}>
+      {/* <TouchableOpacity style={styles.button} onPress={handleEdit}>
         <Text style={styles.buttonText}>Uredi</Text>
-      </TouchableOpacity>
+       </TouchableOpacity>*/}
     </View>
   );
 };

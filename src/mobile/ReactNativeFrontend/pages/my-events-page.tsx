@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+// src/pages/MyEventsPage.tsx
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
   FlatList,
@@ -19,17 +20,9 @@ import CreateEventButton from "../components/my-events-page/CreateEventButton";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import EventsCalendar from "../components/my-events-page/EventsCalendar";
 import api from "../api/axios";
-import { API_URL } from "../config";
+import { jwtDecode } from "jwt-decode";
 
-export type ApiEvent = {
-  eventId: string;
-  eventName: string;
-  startDate: string;
-  endDate: string;
-  isActive: boolean;
-  registeredCount: number;
-};
-
+/** ——— tipovi ——— */
 export type FormattedEvent = {
   id: string;
   title: string;
@@ -39,14 +32,64 @@ export type FormattedEvent = {
   type: "organized" | "registered";
 };
 
+type TicketRow = {
+  id: string;        // ticket.Id (kupljena karta)
+  typeName: string;  // TicketType.Naziv
+  eventName: string; // Event.Name
+  vaziOd?: string;   // TicketType.VaziOd (ISO)
+  vaziDo?: string;   // TicketType.VaziDo (ISO)
+};
+
+/** ——— mapiranje claim-a za userId ——— */
+const CLAIM_NAME_ID =
+  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
+
+function extractUserIdFromJwt(token: string): string {
+  try {
+    const decoded: any = jwtDecode(token);
+    const candidates = [
+      CLAIM_NAME_ID,
+      "nameidentifier",
+      "nameid",
+      "sub",
+      "uid",
+      "userId",
+      "UserId",
+      "id",
+      "Id",
+    ];
+    for (const k of candidates) {
+      const val = decoded?.[k];
+      if (typeof val === "string" && val.trim()) return val.trim();
+    }
+    if (Array.isArray(decoded?.claims)) {
+      const hit = decoded.claims.find(
+        (c: any) =>
+          c?.type === CLAIM_NAME_ID ||
+          /nameid(entifier)?$/i.test(String(c?.type || ""))
+      );
+      if (hit?.value) return String(hit.value);
+    }
+  } catch {
+    // ignore
+  }
+  return "";
+}
+
 const MyEventsPage = () => {
-  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [search, setSearch] = useState("");
+
   const [events, setEvents] = useState<FormattedEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedTab, setSelectedTab] = useState<"organized" | "registered">("organized");
+
+  // sve kupljene karte (ravna lista)
+  const [registeredTickets, setRegisteredTickets] = useState<TicketRow[]>([]);
+  const [ticketsLoading, setTicketsLoading] = useState(false);
 
   const formatEvents = (items: any[], type: "organized" | "registered"): FormattedEvent[] => {
     return (items || []).map((ev) => {
@@ -55,9 +98,7 @@ const MyEventsPage = () => {
       return {
         id: String(ev.eventId ?? ev.id),
         title: String(ev.eventName ?? ev.name ?? ev.naziv ?? "Bez naziva"),
-        dateTime: isNaN(endDate.getTime())
-          ? ""
-          : endDate.toLocaleDateString("sr-RS"),
+        dateTime: isNaN(endDate.getTime()) ? "" : endDate.toLocaleDateString("sr-RS"),
         status: isNaN(endDate.getTime()) ? "-" : now > endDate ? "Istekao" : "Aktivan",
         views: Number(ev.registeredCount ?? ev.brojPrijavljenih ?? 0),
         type,
@@ -71,40 +112,84 @@ const MyEventsPage = () => {
       setError("");
 
       const jwt = await AsyncStorage.getItem("jwt");
-      console.log("[MyEvents] API_URL =", API_URL);
-      console.log("[MyEvents] jwt length:", jwt ? jwt.length : 0);
-
       if (!jwt) {
-        console.log("[MyEvents] nema JWT → Login");
         navigation.navigate("Login");
         return;
       }
 
-     
+      // 1) Moji događaji (i za ORGANIZED i da dobijemo mapu eventId->title)
       const res = await api.get("/events/my-events");
-      console.log("[MyEvents] /events/my-events keys:", Object.keys(res?.data || {}));
-
       const organized = Array.isArray(res?.data?.organized) ? res.data.organized : [];
       const registered = Array.isArray(res?.data?.registered) ? res.data.registered : [];
-      console.log("[MyEvents] organized:", organized.length, "registered:", registered.length);
-
       const all = [...formatEvents(organized, "organized"), ...formatEvents(registered, "registered")];
       setEvents(all);
+
+      const eventNameById: Record<string, string> = {};
+      [...organized, ...registered].forEach((ev: any) => {
+        const id = String(ev.eventId ?? ev.id);
+        const name = String(ev.eventName ?? ev.name ?? ev.naziv ?? "Bez naziva");
+        eventNameById[id] = name;
+      });
+
+      // 2) Sve korisnikove karte
+      setTicketsLoading(true);
+
+      const userId = extractUserIdFromJwt(jwt);
+      if (!userId) {
+        setRegisteredTickets([]);
+        return;
+      }
+
+      // TicketsController => /api/Ticket/user/{userId}
+      const ticketsResp = await api.get(`/api/Ticket/user/${userId}`);
+      const ticketsList: Array<{ id: string; eventId: string; ticketTypeId: string }> =
+        Array.isArray(ticketsResp.data) ? ticketsResp.data : [];
+      if (ticketsList.length === 0) {
+        setRegisteredTickets([]);
+        return;
+      }
+
+      // 3) Svi tipovi karata (naziv + period važenja)
+      const ttResp = await api.get(`/TicketTypes`);
+      const allTypes: any[] = Array.isArray(ttResp.data) ? ttResp.data : [];
+      const ttById = new Map(
+        allTypes.map((t) => [
+          String(t.id ?? t.Id),
+          {
+            naziv: String(t.naziv ?? t.Naziv ?? "Karta"),
+            vaziOd: t.vaziOd ?? t.VaziOd,
+            vaziDo: t.vaziDo ?? t.VaziDo,
+            eventId: String(t.eventId ?? t.EventId ?? ""),
+          },
+        ])
+      );
+
+      // 4) Formiraj ravnu listu za prikaz
+      const rows: TicketRow[] = ticketsList.map((tk) => {
+        const tt = ttById.get(String(tk.ticketTypeId));
+        const evId = String(tk.eventId);
+        const evName = eventNameById[evId] ?? "Događaj";
+        return {
+          id: String(tk.id),
+          typeName: tt?.naziv ?? "Karta",
+          eventName: evName,
+          vaziOd: tt?.vaziOd,
+          vaziDo: tt?.vaziDo,
+        };
+      });
+
+      setRegisteredTickets(rows);
     } catch (e: any) {
       const status = e?.response?.status;
-      const msg = e?.message || "";
-      console.log("[MyEvents] error:", status || msg, e?.response?.data);
-
       if (status === 401) {
         await AsyncStorage.removeItem("jwt");
         navigation.navigate("Login");
         return;
       }
-
-      // Network Error / ostalo
       setError("Došlo je do greške pri učitavanju. Pokušaj ponovo.");
     } finally {
       setLoading(false);
+      setTicketsLoading(false);
     }
   };
 
@@ -112,9 +197,32 @@ const MyEventsPage = () => {
     fetchMyEvents();
   }, []);
 
-  const filteredEvents = events
-    .filter((e) => (selectedTab === "organized" ? e.type === "organized" : e.type === "registered"))
-    .filter((e) => e.title.toLowerCase().includes(search.toLowerCase()));
+  // filtriranje
+  const filteredOrganized = useMemo(
+    () =>
+      events
+        .filter((e) => e.type === "organized")
+        .filter((e) => e.title.toLowerCase().includes(search.toLowerCase())),
+    [events, search]
+  );
+
+  const filteredTickets = useMemo(
+    () =>
+      registeredTickets.filter(
+        (t) =>
+          t.typeName.toLowerCase().includes(search.toLowerCase()) ||
+          t.eventName.toLowerCase().includes(search.toLowerCase())
+      ),
+    [registeredTickets, search]
+  );
+
+  const formatInterval = (od?: string, doo?: string) => {
+    if (!od && !doo) return "-";
+    const parts: string[] = [];
+    if (od) parts.push(new Date(od).toLocaleDateString("sr-RS"));
+    if (doo) parts.push(new Date(doo).toLocaleDateString("sr-RS"));
+    return parts.join(" – ");
+  };
 
   if (loading) {
     return (
@@ -154,30 +262,59 @@ const MyEventsPage = () => {
             style={[styles.toggleButton, selectedTab === "organized" && styles.activeToggle]}
             onPress={() => setSelectedTab("organized")}
           >
-            <Text style={selectedTab === "organized" ? styles.activeToggleText : styles.toggleText}>Organizovani</Text>
+            <Text style={selectedTab === "organized" ? styles.activeToggleText : styles.toggleText}>
+              Organizovani
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.toggleButton, selectedTab === "registered" && styles.activeToggle]}
             onPress={() => setSelectedTab("registered")}
           >
-            <Text style={selectedTab === "registered" ? styles.activeToggleText : styles.toggleText}>Prijavljeni</Text>
+            <Text style={selectedTab === "registered" ? styles.activeToggleText : styles.toggleText}>
+              Prijavljeni
+            </Text>
           </TouchableOpacity>
         </View>
 
         <SearchBar value={search} onChangeText={setSearch} />
 
-        <FlatList
-          data={filteredEvents}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <EventCard event={item} />}
-          contentContainerStyle={{ gap: 12 }}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>
-              {selectedTab === "organized" ? "Nemate organizovanih događaja" : "Niste prijavljeni ni na jedan događaj"}
-            </Text>
-          }
-        />
+        {selectedTab === "organized" ? (
+          <FlatList
+            data={filteredOrganized}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => <EventCard event={item} />}
+            contentContainerStyle={{ gap: 12 }}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={<Text style={styles.emptyText}>Nemate organizovanih događaja</Text>}
+          />
+        ) : (
+          <FlatList
+            data={filteredTickets}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <View style={styles.ticketCard}>
+                <Text style={styles.ticketTitle}>{item.typeName}</Text>
+                <Text style={styles.ticketLine}>
+                  <Text style={styles.ticketLabel}>Događaj: </Text>
+                  <Text style={styles.ticketValue}>{item.eventName}</Text>
+                </Text>
+                <Text style={styles.ticketLine}>
+                  <Text style={styles.ticketLabel}>Važi: </Text>
+                  <Text style={styles.ticketValue}>{formatInterval(item.vaziOd, item.vaziDo)}</Text>
+                </Text>
+              </View>
+            )}
+            contentContainerStyle={{ gap: 12 }}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              ticketsLoading ? (
+                <ActivityIndicator size="small" color="#B8651B" />
+              ) : (
+                <Text style={styles.emptyText}>Nema kupljenih karata</Text>
+              )
+            }
+          />
+        )}
 
         <Modal visible={isCalendarVisible} animationType="slide">
           <ScrollView contentContainerStyle={styles.modalContainer}>
@@ -199,14 +336,26 @@ const styles = StyleSheet.create({
   container: { padding: 20, flex: 1, backgroundColor: "#fff" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   heading: { fontSize: 22, fontFamily: "Rubik-Semibold", color: "#333333" },
-  toggleContainer: { flexDirection: "row", backgroundColor: "#E8D9C8", borderRadius: 8, overflow: "hidden", marginBottom: 16 },
+  toggleContainer: {
+    flexDirection: "row",
+    backgroundColor: "#E8D9C8",
+    borderRadius: 8,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
   toggleButton: { flex: 1, paddingVertical: 12, alignItems: "center" },
   activeToggle: { backgroundColor: "#B8651B" },
   toggleText: { fontFamily: "Rubik-Medium", color: "#5D4037" },
   activeToggleText: { color: "#FFFFFF" },
   errorText: { color: "red", textAlign: "center", marginTop: 20, fontSize: 16 },
   emptyText: { textAlign: "center", marginTop: 20, color: "#666", fontSize: 16 },
-  retryButton: { backgroundColor: "#B8651B", padding: 12, borderRadius: 8, alignSelf: "center", marginTop: 16 },
+  retryButton: {
+    backgroundColor: "#B8651B",
+    padding: 12,
+    borderRadius: 8,
+    alignSelf: "center",
+    marginTop: 16,
+  },
   retryButtonText: { color: "#FFFFFF", fontFamily: "Rubik-Medium" },
   calendarButton: { backgroundColor: "#E8D9C8", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 10 },
   calendarButtonText: { color: "#5D4037", fontFamily: "Rubik-Medium" },
@@ -224,6 +373,40 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   closeButtonText: { color: "white", fontSize: 24, lineHeight: 24 },
+
+  // —— kartica kupljene karte (vizuelno bliža EventCard-u) ——
+  ticketCard: {
+    borderWidth: 1,
+    borderColor: "#E8D9C8",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 14,
+    // suptilna senka (iOS) / elevation (Android)
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  ticketTitle: {
+    fontFamily: "Rubik-Semibold",
+    fontSize: 16,
+    color: "#B8651B",
+    marginBottom: 6,
+  },
+  ticketLine: {
+    fontFamily: "Rubik",
+    color: "#333333",
+    marginTop: 2,
+  },
+  ticketLabel: {
+    fontFamily: "Rubik",
+    color: "#707070",
+  },
+  ticketValue: {
+    fontFamily: "Rubik-Medium",
+    color: "#333333",
+  },
 });
 
 export default MyEventsPage;

@@ -277,9 +277,10 @@ const ContentSection: React.FC<ContentSectionProps> = ({
                     style={[styles.input, { width: 80 }]}
                   />
                   {stand.stavke.length > 1 && (
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       onPress={() => removeStavka(i, si, svi)}
                       style={styles.removeStavkaButton}
+                      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                     >
                       <Text style={styles.removeStavkaText}>×</Text>
                     </TouchableOpacity>
@@ -488,20 +489,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   removeStavkaButton: {
-    backgroundColor: '#ff4444',
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 5
-  },
-  removeStavkaText: {
-    color: 'white',
-    fontSize: 20,
-    lineHeight: 20,
-    fontWeight: 'bold'
-  }
+ 
+  backgroundColor: 'transparent',
+  
+  width: 24,
+  height: 24,
+  justifyContent: 'center',
+  alignItems: 'center',
+  alignSelf: 'flex-start', 
+  marginTop: 10,
+  marginLeft: -4         
+},
+removeStavkaText: {
+  color: '#B10606',   
+  fontSize: 20,
+  lineHeight: 20,
+  fontWeight: 'bold'
+}
 });
 
 export default ContentSection;

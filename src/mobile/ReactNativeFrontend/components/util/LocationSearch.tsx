@@ -22,7 +22,13 @@ type LocationSearchProps = {
 type AddressDetails = {
   house_number?: string;
   road?: string;
+  pedestrian?: string;
+  residential?: string;
   street?: string;
+  footway?: string;
+  cycleway?: string;
+  path?: string;
+
   city?: string;
   town?: string;
   village?: string;
@@ -45,6 +51,52 @@ const debounce = <T extends (...args: any[]) => void>(func: T, wait: number) => 
   };
 };
 
+const pickCity = (addr: AddressDetails) =>
+  addr.city || addr.town || addr.village || addr.municipality || "";
+
+const pickStreet = (addr: AddressDetails, fallbackFromDisplay?: string) =>
+  addr.road ||
+  addr.pedestrian ||
+  addr.residential ||
+  addr.street ||
+  addr.footway ||
+  addr.cycleway ||
+  addr.path ||
+  (fallbackFromDisplay || "");
+
+/** Da li tekst u inputu izgleda kao „Ulica 10, Grad“ */
+const isFullAddressInput = (text: string) => {
+  const parts = (text || "").split(",");
+  if (parts.length < 2) return false;
+  const streetPart = parts[0].trim();
+  const cityPart = parts.slice(1).join(",").trim();
+
+  const hasNumber = /\d/.test(streetPart);                  // ima broj ulice
+  const hasStreetName = /[A-Za-zÀ-ÿČĆŠĐŽčćšđž]/.test(streetPart); // ima slova
+  const hasCity = /[A-Za-zÀ-ÿČĆŠĐŽčćšđž]/.test(cityPart);         // grad nije prazan
+
+  return hasNumber && hasStreetName && hasCity;
+};
+
+const hasRequiredParts = (s: Suggestion) => {
+  const addr = s.address || {};
+  const street = pickStreet(addr, s.display_name.split(",")[0]?.trim());
+  const houseNo = addr.house_number || "";
+  const city = pickCity(addr) || "";
+  return Boolean(street && houseNo && city);
+};
+
+const buildFullAddress = (s: Suggestion) => {
+  const addr = s.address || {};
+  const street = pickStreet(addr, s.display_name.split(",")[0]?.trim());
+  const houseNo = addr.house_number ? ` ${addr.house_number}` : "";
+  const city = pickCity(addr) || "";
+  const combined = city ? `${street}${houseNo}, ${city}` : `${street}${houseNo}`;
+  return toLatin(combined.trim());
+};
+
+const buildCity = (s: Suggestion) => toLatin(pickCity(s.address || {}) || "");
+
 const LocationSearch: React.FC<LocationSearchProps> = ({
   value,
   onChangeText,
@@ -59,7 +111,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
   const fetchSuggestions = useMemo(
     () =>
       debounce(async (query: string) => {
-        if (!query.trim() || query.length < 2) {
+        if (!query.trim()) {
           setSuggestions([]);
           return;
         }
@@ -72,55 +124,42 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
           const response = await fetch(
             `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
               query
-            )}&addressdetails=1&limit=5`,
+            )}&addressdetails=1&limit=10`,
             {
               signal: controller.signal,
               headers: { Accept: "application/json", "User-Agent": "ReactNativeApp/1.0" },
             }
           );
-          const data = await response.json();
-          setSuggestions(data || []);
+          const data = (await response.json()) as Suggestion[];
+          // i dalje nudimo SAMO pune adrese
+          const filtered = (Array.isArray(data) ? data : []).filter(hasRequiredParts);
+          setSuggestions(filtered);
         } catch (error: any) {
           if (error.name !== "AbortError") {
             console.error("Suggestions fetch error:", error);
             setSuggestions([]);
           }
         }
-      }, 300),
+      }, 250),
     []
   );
 
-  // UZMI SAMO ULICU + GRAD (bez broja i drugih delova)
-  const getShortAddress = (item: Suggestion) => {
-    const addr = item.address;
-    const street = addr.road || addr.street || item.display_name.split(",")[0].trim();
-    const city = addr.city || addr.town || addr.village || addr.municipality || "";
-    // bez house_number
-    const short = street ? street.trim() : "";
-    const finalText = toLatin(`${short}${city ? `, ${city}` : ""}`);
-    return finalText;
-  };
-
-  const getCity = (item: Suggestion) => {
-    const addr = item.address;
-    return toLatin(addr.city || addr.town || addr.village || addr.municipality || "");
-  };
-
   const commitSelection = (item: Suggestion) => {
-    const shortAddress = getShortAddress(item);
-    const city = getCity(item);
+    // uvek upiši PUNU adresu u input
+    const full = buildFullAddress(item);
+    const city = buildCity(item);
 
-    // 1) u input upisujemo baš kratku varijantu
-    onChangeText(shortAddress);
+    // 1) input tekst
+    onChangeText(full);
 
-    // 2) zatvaramo listu i sklanjamo tastaturu
+    // 2) zatvori listu
     setSuggestions([]);
     setShowSuggestions(false);
     Keyboard.dismiss();
 
-    // 3) javljamo parentu (koordinate + grad)
+    // 3) parent-u koordinate + grad + puna adresa
     onLocationFound({
-      address: shortAddress,
+      address: full,
       lat: parseFloat(item.lat),
       lng: parseFloat(item.lon),
       city,
@@ -128,6 +167,11 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
   };
 
   const handleSelectSuggestion = (item: Suggestion) => {
+    // ZABRANI klik dok input NIJE punog formata
+    if (!isFullAddressInput(value)) {
+      Alert.alert("Unesite punu adresu", "Upišite: Ulica broj, Grad – pa izaberite sugestiju.");
+      return;
+    }
     try {
       commitSelection(item);
     } catch (error) {
@@ -136,10 +180,14 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
     }
   };
 
-  // Dugme “Pronađi lokaciju”
   const searchAddress = async () => {
     if (!value.trim()) {
       Alert.alert("Greška", "Molimo unesite adresu");
+      return;
+    }
+    // ZABRANI pretragu dok input nije punog formata
+    if (!isFullAddressInput(value)) {
+      Alert.alert("Unesite punu adresu", "Format: Ulica broj, Grad");
       return;
     }
 
@@ -155,11 +203,10 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
       );
       const data: Suggestion[] = await response.json();
 
-      if (data.length > 0) {
-        // Normalizuj kao da je došla iz sugestije — ostaje Ulica, Grad
+      if (data.length > 0 && hasRequiredParts(data[0])) {
         commitSelection(data[0]);
       } else {
-        Alert.alert("Nema rezultata", "Nije pronađena nijedna adresa");
+        Alert.alert("Nema rezultata", "Proverite da adresa sadrži broj i grad.");
       }
     } catch (error) {
       console.error("Geocoding error:", error);
@@ -169,11 +216,13 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
     }
   };
 
+  const canSelect = isFullAddressInput(value);
+
   return (
     <View style={styles.container}>
       <TextInput
         style={styles.input}
-        placeholder="(npr. Živojina Mišića, Beograd)"
+        placeholder="(npr. Živojina Mišića 10, Beograd)"
         value={value}
         onChangeText={(text) => {
           onChangeText(text);
@@ -192,15 +241,27 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
           style={styles.suggestionsContainer}
           keyboardShouldPersistTaps="handled"
         >
-          {suggestions.map((item, idx) => (
-            <TouchableOpacity
-              key={idx.toString()}
-              style={styles.suggestionItem}
-              onPress={() => handleSelectSuggestion(item)}
-            >
-              <Text style={styles.suggestionText}>{getShortAddress(item)}</Text>
-            </TouchableOpacity>
-          ))}
+          {!canSelect && (
+            <View style={styles.lockNotice}>
+              <Text style={styles.lockNoticeText}>
+                Unesite „Ulica broj, Grad” da biste aktivirali izbor.
+              </Text>
+            </View>
+          )}
+
+          {suggestions.map((item, idx) => {
+            const full = buildFullAddress(item);
+            return (
+              <TouchableOpacity
+                key={idx.toString()}
+                style={[styles.suggestionItem, !canSelect && styles.suggestionItemDisabled]}
+                onPress={() => handleSelectSuggestion(item)}
+                disabled={!canSelect}
+              >
+                <Text style={styles.suggestionText}>{full}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       )}
 
@@ -233,6 +294,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   buttonText: { color: "white", fontWeight: "bold", fontFamily: "Rubik" },
+
   suggestionsContainer: {
     position: "absolute",
     top: 50,
@@ -242,11 +304,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#ddd",
     borderRadius: 5,
-    maxHeight: 200,
+    maxHeight: 240,
     zIndex: 100,
     elevation: 3,
   },
+  lockNotice: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: "#FFF6ED",
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  lockNoticeText: {
+    color: "#B8651B",
+    fontFamily: "Rubik",
+    fontSize: 12,
+  },
   suggestionItem: { padding: 10, borderBottomWidth: 1, borderBottomColor: "#eee" },
+  suggestionItemDisabled: { opacity: 0.5 },
   suggestionText: { fontFamily: "Rubik", fontSize: 14 },
 });
 

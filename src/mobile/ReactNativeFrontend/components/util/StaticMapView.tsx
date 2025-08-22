@@ -1,7 +1,6 @@
-
 import React from "react";
 import { View, StyleSheet } from "react-native";
-import WebView from "react-native-webview"; 
+import WebView from "react-native-webview";
 
 type Marker = {
   lat: number;
@@ -9,10 +8,7 @@ type Marker = {
   title?: string;
   color?: string;
   tip?: string;
-  stands?: {
-    nazivStanda: string;
-    stavke: string[];
-  }[];
+  stands?: { nazivStanda: string; stavke: string[] }[];
 };
 
 type StaticMapViewProps = {
@@ -27,7 +23,6 @@ type StaticMapViewProps = {
 const buildMarkersForHtml = (markers: Marker[]) => {
   return markers.map((m) => {
     const isCenter = m.title === "Glavna lokacija";
-    // tooltip tekst sklopljen u RN-u, pa prosledjen kao string (bez ugnjezdenih backtick-a)
     let tooltip = `<b>${m.tip || "Štand"}</b><br>`;
     if (m.stands && m.stands.length) {
       for (const s of m.stands) {
@@ -71,6 +66,8 @@ const StaticMapView: React.FC<StaticMapViewProps> = ({
       border-radius:4px;
       padding:8px;
     }
+    /* Fallback sakrivanje attribution-a ako se nekako pojavi */
+    .leaflet-control-attribution { display:none !important; }
   </style>
 </head>
 <body>
@@ -87,10 +84,12 @@ const StaticMapView: React.FC<StaticMapViewProps> = ({
     const MAP_ZOOM = ${zoom};
     const MARKERS = ${JSON.stringify(markersPayload)};
 
-    const map = L.map('map', { zoomControl: true }).setView([MAP_CENTER.lat, MAP_CENTER.lng], MAP_ZOOM);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors'
-    }).addTo(map);
+    // attributionControl: false uklanja watermark/attribution
+    const map = L.map('map', { zoomControl: true, attributionControl: false })
+      .setView([MAP_CENTER.lat, MAP_CENTER.lng], MAP_ZOOM);
+
+    // Bez 'attribution' opcije – ništa se ne prikazuje u uglu
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {}).addTo(map);
 
     // Interakcije za gašenje/paljenje parent ScrollView-a
     ['mousedown','touchstart','dragstart','zoomstart'].forEach(evt => map.on(evt, () => post('INTERACT', true)));
@@ -98,7 +97,6 @@ const StaticMapView: React.FC<StaticMapViewProps> = ({
 
     ${onPress ? `map.on('click', function(e){ post('CLICK', { latitude: e.latlng.lat, longitude: e.latlng.lng }); });` : ""}
 
-    // Render markera bez ugnjezdenih template stringova
     for (var i = 0; i < MARKERS.length; i++) {
       var m = MARKERS[i];
       var html = '<div style="background-color:' + m.color + ';width:24px;height:24px;border-radius:50%;border:2px solid white;display:flex;justify-content:center;align-items:center;font-weight:bold;color:white">' + (m.isCenter ? 'C' : m.initial) + '</div>';
