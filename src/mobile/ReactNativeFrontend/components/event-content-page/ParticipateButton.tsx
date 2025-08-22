@@ -1,18 +1,17 @@
-import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  Modal, 
-  StyleSheet, 
+// components/event-content-page/ParticipateButton.tsx
+import React, { useMemo, useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Modal,
+  StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Alert 
+  Alert,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios';
-import { API_URL } from '../../config';
-import { jwtDecode } from 'jwt-decode';
+import api from '../../api/axios';
 
 interface TicketType {
   id: string;
@@ -24,14 +23,6 @@ interface TicketType {
   eventId: string;
 }
 
-interface CartItem {
-  ticketTypeId: string;
-  ticketName: string;
-  price: number;
-  eventId: string;
-  eventName: string;
-}
-
 interface ParticipateButtonProps {
   eventId: string;
   eventName: string;
@@ -40,279 +31,301 @@ interface ParticipateButtonProps {
   error: string | null;
 }
 
-interface JwtPayload {
-  // Koristimo standardne claim-ove
-  [ClaimTypes.NameIdentifier]: string;
-  email: string;
-  // dodajte ostale claim-ove ako postoje
-}
+type QtyMap = Record<string, number>;
+const currency = (n: number) => `${n.toLocaleString('sr-RS')} RSD`;
 
-const ParticipateButton: React.FC<ParticipateButtonProps> = ({ 
-  eventId, 
+const ParticipateButton: React.FC<ParticipateButtonProps> = ({
+  eventId,
   eventName,
   tickets,
   loading,
-  error
+  error,
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [qty, setQty] = useState<QtyMap>({});
   const [purchasing, setPurchasing] = useState(false);
-  const [hasTicket, setHasTicket] = useState(false);
+  const [wallet, setWallet] = useState<number | null>(null);
 
-  const handlePress = async () => {
-    // Proveri da li korisnik već ima kartu za ovaj događaj
+  // preostalo po tipu (iz props-a)
+  const available: Record<string, number> = useMemo(() => {
+    const map: Record<string, number> = {};
+    tickets.forEach((t) => {
+      map[t.id] = Math.max(0, (t.maxKolicina ?? 0) - (t.trenutnoRezervisano ?? 0));
+    });
+    return map;
+  }, [tickets]);
+
+  // ukupna cena korpe
+  const total = useMemo(
+    () => tickets.reduce((sum, t) => sum + (qty[t.id] || 0) * (t.cena || 0), 0),
+    [qty, tickets]
+  );
+
+  // možemo li da priuštimo? (ako ne znamo saldo, ne blokiramo UI, ali server će presuditi na /subtract)
+  const canAfford = wallet == null ? true : total <= wallet;
+
+  // helperi
+  const plus = (t: TicketType) => {
+    const curr = qty[t.id] || 0;
+    const max = available[t.id] || 0;
+    if (curr >= max) return;
+    setQty((prev) => ({ ...prev, [t.id]: curr + 1 }));
+  };
+
+  const minus = (t: TicketType) => {
+    const curr = qty[t.id] || 0;
+    if (curr <= 0) return;
+    const next = curr - 1;
+    setQty((prev) => {
+      const copy = { ...prev, [t.id]: next };
+      if (next === 0) delete copy[t.id];
+      return copy;
+    });
+  };
+
+  const resetCart = () => setQty({});
+
+  // --- WALLET helpers (server-side authority) ---
+  const fetchWallet = async () => {
+    // Primarno pokušaj /users/me (wallet ili Wallet); ako padne, pokušaj /users/wallet
     try {
-      const token = await AsyncStorage.getItem('jwt');
-      if (token) {
-        const userId = await getUserIdFromToken(token);
-        const userTicketsResponse = await axios.get(`${API_URL}/api/ticket/user/${userId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        const hasTicketForEvent = userTicketsResponse.data.some((ticket: any) => 
-          ticket.eventId === eventId
-        );
-        
-        if (hasTicketForEvent) {
-          Alert.alert('Već ste prijavljeni', 'Već imate kartu za ovaj događaj');
-          setHasTicket(true);
-          return;
-        }
+      console.log('[Participate] GET /users/me');
+      const res = await api.get('/users/me');
+      const w = res?.data?.wallet ?? res?.data?.Wallet;
+      console.log('[Participate] wallet from /users/me =', w);
+      if (typeof w === 'number') setWallet(w);
+      else if (typeof w === 'string') setWallet(parseFloat(w));
+      else setWallet(null);
+    } catch (e) {
+      console.log('[Participate] /users/me failed, try /users/wallet', e);
+      try {
+        const r = await api.get('/users/wallet');
+        const w = r?.data?.wallet ?? r?.data;
+        console.log('[Participate] wallet from /users/wallet =', w);
+        if (typeof w === 'number') setWallet(w);
+        else if (typeof w === 'string') setWallet(parseFloat(w));
+        else setWallet(null);
+      } catch (e2) {
+        console.log('[Participate] wallet fetch failed:', e2);
+        setWallet(null);
       }
-    } catch (error) {
-      console.log('Greška pri proveri karata:', error);
     }
-    
+  };
+
+  const subtractWallet = async (amount: number) => {
+    console.log('[Participate] POST /users/wallet/subtract amount =', amount);
+    return api.post('/users/wallet/subtract', { amount });
+  };
+
+  const addWallet = async (amount: number) => {
+    console.log('[Participate] REFUND /users/wallet/add amount =', amount);
+    try {
+      await api.post('/users/wallet/add', { amount });
+    } catch (e) {
+      console.log('[Participate] refund failed (non-fatal):', e);
+    }
+  };
+
+  // otvaranje modala — proveri login i povuci novčanik (informativno)
+  const handleOpen = async () => {
+    const token = await AsyncStorage.getItem('jwt');
+    if (!token) {
+      Alert.alert('Prijava potrebna', 'Prijavite se da biste kupovali karte.');
+      return;
+    }
+    await fetchWallet();
     setModalVisible(true);
   };
 
-  const addToCart = (ticket: TicketType) => {
-    // Korisnik može imati samo jednu kartu u korpi
-    if (cart.length > 0) {
-      Alert.alert('Greška', 'Možete dodati samo jednu kartu u korpu');
+  // kupovina — sada je server verifikacija obavezna (subtract → purchase → eventualni refund)
+  const purchase = async () => {
+    if (Object.keys(qty).length === 0 || total <= 0) {
+      Alert.alert('Korpa je prazna', 'Dodajte bar jednu kartu.');
       return;
     }
 
-    // Proveri da li je karta već u korpi
-    const alreadyInCart = cart.some(item => item.ticketTypeId === ticket.id);
-    if (alreadyInCart) {
-      Alert.alert('Već u korpi', 'Ova karta je već dodata u korpu');
-      return;
-    }
-
-    // Proveri dostupnost
-    if (ticket.trenutnoRezervisano >= ticket.maxKolicina) {
-      Alert.alert('Rasprodato', 'Nažalost, ova karta je rasprodata');
-      return;
-    }
-
-    const cartItem: CartItem = {
-      ticketTypeId: ticket.id,
-      ticketName: ticket.naziv,
-      price: ticket.cena,
-      eventId: eventId,
-      eventName: eventName
-    };
-    setCart([cartItem]); // Samo jedna karta može biti u korpi
-    Alert.alert('Dodato u korpu', `Dodali ste kartu: ${ticket.naziv}`);
-  };
-
-  const removeFromCart = () => {
-    setCart([]);
-  };
-
-  const getUserIdFromToken = async (token: string): Promise<string> => {
-    try {
-      const decoded = jwtDecode<JwtPayload>(token);
-      // Koristimo NameIdentifier claim koji sadrži user ID
-      return decoded[ClaimTypes.NameIdentifier];
-    } catch (error) {
-      console.error('Greška pri dekodiranju tokena:', error);
-      throw new Error('Nevalidan JWT token');
-    }
-  };
-
-  const purchaseTickets = async () => {
-    if (cart.length === 0) {
-      Alert.alert('Korpa je prazna', 'Dodajte kartu u korpu pre kupovine');
-      return;
+    // validacije količina vs dostupno
+    for (const t of tickets) {
+      const q = qty[t.id] || 0;
+      if (q < 0) {
+        Alert.alert('Greška', 'Količina ne može biti negativna.');
+        return;
+      }
+      if (q > (available[t.id] || 0)) {
+        Alert.alert('Nema dovoljno', `Nema dovoljno karata za: ${t.naziv}.`);
+        return;
+      }
     }
 
     setPurchasing(true);
     try {
-      const token = await AsyncStorage.getItem('jwt');
-      if (!token) {
-        Alert.alert('Greška', 'Morate biti prijavljeni da biste kupili kartu');
+      // 1) pokušaj server-side skidanje sredstava (autoritet)
+      try {
+        await subtractWallet(total);
+      } catch (e: any) {
+        console.log('[Participate] subtract error:', e?.response?.status, e?.response?.data || e?.message);
+        const msg =
+          e?.response?.data?.message ||
+          (e?.response?.status === 402 ? 'Nedovoljno sredstava u novčaniku.' : null) ||
+          'Nedovoljno sredstava u novčanika.';
+        Alert.alert('Nedovoljno sredstava', msg);
+        setPurchasing(false);
         return;
       }
 
-      // Dobavi user ID iz JWT tokena
-      const userId = await getUserIdFromToken(token);
+      // 2) priprema za /api/ticket/purchase
+      const items = Object.entries(qty)
+        .filter(([_, q]) => q > 0)
+        .map(([ticketTypeId, quantity]) => ({
+          ticketTypeId,
+          eventId,
+          quantity,
+        }));
 
-      // Proveri još jednom da li već ima kartu
-      try {
-        const userTicketsResponse = await axios.get(`${API_URL}/api/ticket/user/${userId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        const hasTicketForEvent = userTicketsResponse.data.some((ticket: any) => 
-          ticket.eventId === eventId
-        );
-        
-        if (hasTicketForEvent) {
-          Alert.alert('Greška', 'Već imate kartu za ovaj događaj');
-          setCart([]);
-          setHasTicket(true);
-          return;
-        }
-      } catch (error) {
-        console.log('Greška pri proveri karata:', error);
-      }
+      console.log('[Participate] POST /api/ticket/purchase items =', items);
+      const res = await api.post('/api/ticket/purchase', { items });
 
-      // Kupi kartu
-      const cartItem = cart[0];
-      
-      console.log('Šaljem podatke:', {
-        userId: userId,
-        eventId: cartItem.eventId,
-        ticketTypeId: cartItem.ticketTypeId
+      // 3) uspeh — optimistično osveži UI (dostupno i wallet prikaz)
+      Object.entries(qty).forEach(([id, q]) => {
+        const tt = tickets.find((x) => x.id === id);
+        if (tt) tt.trenutnoRezervisano = (tt.trenutnoRezervisano || 0) + q;
       });
+      if (wallet != null) setWallet(Math.max(0, wallet - total));
 
-      const response = await axios.post(`${API_URL}/api/ticket/register`, {
-        userId: userId,
-        eventId: cartItem.eventId,
-        ticketTypeId: cartItem.ticketTypeId
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      console.log('Odgovor od servera:', response.data);
-
-      Alert.alert('Uspešno', 'Karta je uspešno kupljena!');
-      setCart([]);
-      setHasTicket(true);
+      const count = res?.data?.ticketIds?.length ?? 0;
+      Alert.alert('Uspešno', `Kupljeno ${count} karata za „${eventName}”.`);
+      resetCart();
       setModalVisible(false);
-      
-    } catch (error: any) {
-      console.error('Greška pri kupovini:', error);
-      console.error('Detalji greške:', error.response?.data);
-      
-      if (error.response?.status === 400) {
-        Alert.alert('Greška', error.response?.data?.message || 'Već ste prijavljeni za ovaj događaj ili nema dovoljno karata');
-      } else {
-        Alert.alert('Greška', error.response?.data?.message || error.message || 'Došlo je do greške pri kupovini');
-      }
+    } catch (e: any) {
+      console.log('[Participate] purchase error:', e?.response?.status, e?.response?.data || e?.message);
+      // 4) ako je kupovina pala, vrati sredstva (best-effort)
+      await addWallet(total);
+      const msg =
+        e?.response?.data?.message ||
+        e?.message ||
+        'Došlo je do greške pri kupovini.';
+      Alert.alert('Greška', msg);
     } finally {
       setPurchasing(false);
     }
   };
 
-  const getTotalPrice = () => {
-    return cart.reduce((total, item) => total + item.price, 0);
-  };
+  const selectedCount = useMemo(
+    () => Object.values(qty).reduce((a, b) => a + b, 0),
+    [qty]
+  );
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity 
-        style={[styles.button, hasTicket && styles.buttonDisabled]}
-        onPress={handlePress}
-        disabled={hasTicket}
-      >
-        <Text style={styles.buttonText}>
-          {hasTicket ? 'Već ste prijavljeni' : 'Prijavi se'}
-        </Text>
+      <TouchableOpacity style={styles.button} onPress={handleOpen}>
+        <Text style={styles.buttonText}>Prijavi se / Kupi karte</Text>
       </TouchableOpacity>
 
       <Modal
         animationType="slide"
-        transparent={true}
+        transparent
         visible={modalVisible}
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Dostupne karte</Text>
-            
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.headerRow}>
+              <Text style={styles.modalTitle}>Karte za „{eventName}”</Text>
+              {wallet != null && (
+                <View style={styles.walletBadge}>
+                  <Text style={styles.walletText}>Novčanik: {currency(wallet)}</Text>
+                </View>
+              )}
+            </View>
+
             {loading ? (
-              <ActivityIndicator size="large" color="#B8651B" />
+              <ActivityIndicator size="large" color="#B8651B" style={{ marginVertical: 24 }} />
             ) : error ? (
-              <Text style={styles.errorText}>{error}</Text>
+              <Text>{error}</Text>
             ) : tickets.length === 0 ? (
-              <Text style={styles.noTicketsText}>Nema dostupnih karta za ovaj događaj</Text>
+              <Text>Nema dostupnih karata za ovaj događaj.</Text>
             ) : (
               <>
-                <ScrollView style={styles.ticketsContainer}>
-                  {tickets.map(ticket => (
-                    <View key={ticket.id} style={styles.ticketCard}>
-                      <Text style={styles.ticketName}>{ticket.naziv}</Text>
-                      <Text style={styles.ticketPrice}>{ticket.cena} RSD</Text>
-                      <Text style={styles.ticketDescription}>{ticket.opis}</Text>
-                      <Text style={styles.ticketAvailability}>
-                        Dostupno: {ticket.maxKolicina - ticket.trenutnoRezervisano} / {ticket.maxKolicina}
-                      </Text>
-                      <TouchableOpacity 
-                        style={[
-                          styles.selectButton,
-                          (ticket.trenutnoRezervisano >= ticket.maxKolicina) && styles.selectButtonDisabled
-                        ]}
-                        onPress={() => addToCart(ticket)}
-                        disabled={ticket.trenutnoRezervisano >= ticket.maxKolicina || cart.length > 0}
-                      >
-                        <Text style={styles.selectButtonText}>
-                          {ticket.trenutnoRezervisano >= ticket.maxKolicina 
-                            ? 'Rasprodato' 
-                            : cart.length > 0 
-                            ? 'Već u korpi' 
-                            : 'Dodaj u korpu'
-                          }
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  ))}
+                <ScrollView style={styles.list} contentContainerStyle={{ paddingBottom: 100 }}>
+                  {tickets.map((t) => {
+                    const a = available[t.id] || 0;
+                    const q = qty[t.id] || 0;
+                    const disabledPlus = q >= a;
+                    const disabledMinus = q <= 0;
+                    const line = (q * (t.cena || 0)) || 0;
+
+                    return (
+                      <View key={t.id} style={styles.ticketCard}>
+                        <View style={styles.ticketHead}>
+                          <Text style={styles.ticketName}>{t.naziv}</Text>
+                          <Text style={styles.ticketPrice}>{currency(t.cena)}</Text>
+                        </View>
+                        {t.opis ? <Text style={styles.ticketDesc}>{t.opis}</Text> : null}
+                        <View style={styles.metaRow}>
+                          <View style={styles.badge}>
+                            <Text style={styles.badgeText}>Dostupno: {a}</Text>
+                          </View>
+                          {q > 0 && <Text style={styles.lineTotal}>Stavka: {currency(line)}</Text>}
+                        </View>
+
+                        <View style={styles.stepperRow}>
+                          <TouchableOpacity
+                            style={[styles.stepperBtn, disabledMinus && styles.stepperBtnDisabled]}
+                            onPress={() => minus(t)}
+                            disabled={disabledMinus}
+                          >
+                            <Text style={styles.stepperTxt}>–</Text>
+                          </TouchableOpacity>
+                          <Text style={styles.qtyText}>{q}</Text>
+                          <TouchableOpacity
+                            style={[styles.stepperBtn, disabledPlus && styles.stepperBtnDisabled]}
+                            onPress={() => plus(t)}
+                            disabled={disabledPlus}
+                          >
+                            <Text style={styles.stepperTxt}>+</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    );
+                  })}
                 </ScrollView>
 
-                {/* Prikaz korpe */}
-                {cart.length > 0 && (
-                  <View style={styles.cartContainer}>
-                    <Text style={styles.cartTitle}>Vaša korpa:</Text>
-                    {cart.map((item, index) => (
-                      <View key={index} style={styles.cartItem}>
-                        <Text style={styles.cartItemText}>
-                          {item.ticketName} - {item.price} RSD
-                        </Text>
-                        <TouchableOpacity 
-                          onPress={removeFromCart}
-                          style={styles.removeButton}
-                        >
-                          <Text style={styles.removeButtonText}>✕</Text>
-                        </TouchableOpacity>
-                      </View>
-                    ))}
-                    <Text style={styles.totalText}>
-                      Ukupno: {getTotalPrice()} RSD
+                {/* sticky footer */}
+                <View style={styles.footer}>
+                  <View style={styles.summaryRow}>
+                    <Text style={styles.summaryText}>
+                      Izabrano: {selectedCount} • Ukupno: {currency(total)}
                     </Text>
-                    <TouchableOpacity 
-                      style={[styles.purchaseButton, purchasing && styles.purchaseButtonDisabled]}
-                      onPress={purchaseTickets}
-                      disabled={purchasing}
+                    {!canAfford && <Text style={styles.notEnoughText}>Nedovoljno sredstava</Text>}
+                  </View>
+                  <View style={styles.footerBtns}>
+                    <TouchableOpacity
+                      style={styles.secondaryBtn}
+                      onPress={() => {
+                        resetCart();
+                        setModalVisible(false);
+                      }}
+                    >
+                      <Text style={styles.secondaryTxt}>Zatvori</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.primaryBtn,
+                        (purchasing || total <= 0) && styles.primaryBtnDisabled,
+                      ]}
+                      onPress={purchase}
+                      disabled={purchasing || total <= 0}
                     >
                       {purchasing ? (
                         <ActivityIndicator color="white" />
                       ) : (
-                        <Text style={styles.purchaseButtonText}>Kupi kartu</Text>
+                        <Text style={styles.primaryTxt}>Kupi</Text>
                       )}
                     </TouchableOpacity>
                   </View>
-                )}
+                </View>
               </>
             )}
-
-            <TouchableOpacity 
-              style={styles.closeButton}
-              onPress={() => setModalVisible(false)}
-            >
-              <Text style={styles.closeButtonText}>Zatvori</Text>
-            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -320,180 +333,98 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
   );
 };
 
-// Dodajte ove konstante za claim types
-const ClaimTypes = {
-  NameIdentifier: 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'
-};
-
-
-
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 30
-  },
+  container: { marginTop: 30 },
   button: {
     backgroundColor: '#B8651B',
     paddingVertical: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  buttonDisabled: {
-    backgroundColor: '#6c757d',
-  },
-  buttonText: {
-    color: 'white',
-    fontFamily: 'Rubik-Medium',
-    fontSize: 16,
-  },
-  modalContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  modalContent: {
-    width: '90%',
-    maxHeight: '80%',
-    backgroundColor: 'white',
     borderRadius: 10,
-    padding: 20,
+    alignItems: 'center',
   },
-  modalTitle: {
-    fontSize: 20,
-    fontFamily: 'Rubik-SemiBold',
-    color: '#333',
-    marginBottom: 20,
-    textAlign: 'center',
+  buttonText: { color: 'white', fontFamily: 'Rubik-Medium', fontSize: 16 },
+
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
+  modalCard: {
+    maxHeight: '85%',
+    backgroundColor: 'white',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 0,
   },
-  ticketsContainer: {
-    marginBottom: 15,
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  modalTitle: { fontSize: 18, fontFamily: 'Rubik-SemiBold', color: '#333' },
+  walletBadge: {
+    backgroundColor: '#FAF4EF',
+    borderColor: '#E8D9C5',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
+  walletText: { fontFamily: 'Rubik-Medium', color: '#333' },
+
+  list: { marginTop: 6 },
+
   ticketCard: {
     backgroundColor: '#FAF4EF',
-    borderRadius: 8,
-    padding: 15,
-    marginBottom: 10,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: '#E8D9C5',
   },
-  ticketName: {
-    fontFamily: 'Rubik-SemiBold',
-    fontSize: 16,
-    color: '#333',
-    marginBottom: 5,
-  },
-  ticketPrice: {
-    fontFamily: 'Rubik-Medium',
-    fontSize: 18,
-    color: '#B8651B',
-    marginBottom: 5,
-  },
-  ticketDescription: {
-    fontFamily: 'Rubik-Regular',
-    fontSize: 14,
-    color: '#555',
-    marginBottom: 5,
-  },
-  ticketAvailability: {
-    fontFamily: 'Rubik-Regular',
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 10,
-  },
-  selectButton: {
-    backgroundColor: '#B8651B',
-    paddingVertical: 8,
-    borderRadius: 5,
-    alignItems: 'center',
-  },
-  selectButtonDisabled: {
-    backgroundColor: '#6c757d',
-  },
-  selectButtonText: {
-    color: 'white',
-    fontFamily: 'Rubik-Medium',
-    fontSize: 14,
-  },
-  closeButton: {
-    backgroundColor: '#E8D9C5',
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  closeButtonText: {
-    color: '#333',
-    fontFamily: 'Rubik-Medium',
-    fontSize: 16,
-  },
-  errorText: {
-    color: 'red',
-    fontFamily: 'Rubik',
-    textAlign: 'center',
-    marginVertical: 20,
-  },
-  noTicketsText: {
-    color: '#666',
-    fontFamily: 'Rubik',
-    textAlign: 'center',
-    marginVertical: 20,
-  },
-  cartContainer: {
-    marginTop: 20,
-    padding: 15,
-    backgroundColor: '#f8f9fa',
-    borderRadius: 8,
+  ticketHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  ticketName: { fontFamily: 'Rubik-SemiBold', fontSize: 16, color: '#333' },
+  ticketPrice: { fontFamily: 'Rubik-Medium', fontSize: 16, color: '#B8651B' },
+  ticketDesc: { fontFamily: 'Rubik-Regular', fontSize: 14, color: '#555', marginTop: 4 },
+  metaRow: { marginTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  badge: {
+    backgroundColor: '#fff',
+    borderColor: '#E8D9C5',
     borderWidth: 1,
-    borderColor: '#e9ecef',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
-  cartTitle: {
-    fontFamily: 'Rubik-SemiBold',
-    fontSize: 16,
-    marginBottom: 10,
-    color: '#333',
-  },
-  cartItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#dee2e6',
-  },
-  cartItemText: {
-    fontFamily: 'Rubik-Regular',
-    fontSize: 14,
-    color: '#555',
-  },
-  removeButton: {
-    padding: 5,
-  },
-  removeButtonText: {
-    color: '#dc3545',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  totalText: {
-    fontFamily: 'Rubik-SemiBold',
-    fontSize: 16,
-    marginTop: 10,
-    color: '#333',
-    textAlign: 'right',
-  },
-  purchaseButton: {
-    backgroundColor: '#28a745',
-    paddingVertical: 12,
+  badgeText: { fontFamily: 'Rubik-Regular', color: '#555' },
+  lineTotal: { fontFamily: 'Rubik-Medium', color: '#333' },
+
+  stepperRow: { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 12 },
+  stepperBtn: {
+    width: 36,
+    height: 36,
     borderRadius: 8,
     alignItems: 'center',
-    marginTop: 15,
+    justifyContent: 'center',
+    backgroundColor: '#B8651B',
   },
-  purchaseButtonDisabled: {
-    backgroundColor: '#6c757d',
+  stepperBtnDisabled: { backgroundColor: '#C9A98C' },
+  stepperTxt: { color: 'white', fontSize: 20, fontFamily: 'Rubik-Bold' },
+  qtyText: { minWidth: 24, textAlign: 'center', fontFamily: 'Rubik-Medium', fontSize: 16, color: '#333' },
+
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
   },
-  purchaseButtonText: {
-    color: 'white',
-    fontFamily: 'Rubik-Medium',
-    fontSize: 16,
-  }
+  summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  summaryText: { fontFamily: 'Rubik-SemiBold', fontSize: 16, color: '#333' },
+  notEnoughText: { fontFamily: 'Rubik-Medium', color: '#C0392B' },
+  footerBtns: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  secondaryBtn: { flex: 1, backgroundColor: '#E8D9C5', paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  secondaryTxt: { color: '#333', fontFamily: 'Rubik-Medium', fontSize: 16 },
+  primaryBtn: { flex: 1, backgroundColor: '#28a745', paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  primaryBtnDisabled: { backgroundColor: '#6c757d' },
+  primaryTxt: { color: 'white', fontFamily: 'Rubik-Medium', fontSize: 16 },
 });
 
 export default ParticipateButton;

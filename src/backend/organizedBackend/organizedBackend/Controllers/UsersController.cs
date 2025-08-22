@@ -45,6 +45,11 @@ public class UsersController : ControllerBase
                     SameSite = SameSiteMode.Strict,
                     Expires = DateTimeOffset.UtcNow.AddDays(1)
                 });
+                
+                
+                bool wantsToken = Request.Headers.TryGetValue("X-Return-Token", out var h) && h == "1";
+                if (wantsToken)
+                    return Ok(new { token = result.token, isPosetilac = result.isPosetilac });
 
                 return Ok(new { message = "Login successful" });
             }

@@ -33,7 +33,7 @@ const CreateEventPage = () => {
   const [imageUri, setImageUri] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
-  const [mapInteracting, setMapInteracting] = useState(false); // NOVO
+  const [mapInteracting, setMapInteracting] = useState(false); 
 
   const [form, setForm] = useState({
     naziv: "",
@@ -210,10 +210,10 @@ const CreateEventPage = () => {
 
     try {
       const rasporedZaSlanje = schedule.map((item) => ({
-        datum: item.datum.toISOString(),
-        vreme: item.vreme.toISOString(),
-        aktivnost: item.aktivnost,
-      }));
+      datum: item.datum.toLocaleDateString("sv-SE"), 
+      vreme: item.vreme.toLocaleString("sv-SE"),     
+      aktivnost: item.aktivnost,
+    }));
 
       const karteZaSlanje = karte.map((karta) => ({
         naziv: karta.naziv,

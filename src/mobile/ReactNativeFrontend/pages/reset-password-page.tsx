@@ -11,47 +11,56 @@ import LabeledInput from "../components/register-page/LabeledInput";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
+import api from "../api/axios"; // ⬅️ dodato
 
 function ResetPasswordPage() {
   const [token, setToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
 
   const navigation =
-  useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const handleSubmit = async () => {
+    // minimalna validacija – bez promene UI-a
+    if (!token.trim()) {
+      Alert.alert("Greška", "Unesite token koji ste dobili na email.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      Alert.alert("Greška", "Nova lozinka mora imati najmanje 6 karaktera.");
+      return;
+    }
+
     try {
-      const response = await fetch("http://192.168.1.9:5081/users/reset-password", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ token, newPassword }),
-      });
+      // koristi zajednički axios (ima fallback i logging) + X-No-Auth
+      const res = await api.post(
+        "/users/reset-password",
+        { token, newPassword },
+        { headers: { "Content-Type": "application/json", "X-No-Auth": "1" } }
+      );
 
-      const data = await response.json();
-
-      if (response.ok) {
-        Alert.alert("Uspeh", "Lozinka je uspešno promenjena.");
-        navigation.navigate("Login");
-      } else {
-        Alert.alert("Greška", data.greska || data.poruka);
-      }
-    } catch (error) {
-      console.error(error);
-      Alert.alert("Greška", "Došlo je do problema.");
+      Alert.alert(
+        "Uspeh",
+        (res?.data?.poruka as string) || "Lozinka je uspešno promenjena.",
+        [{ text: "OK", onPress: () => navigation.navigate("Login") }]
+      );
+    } catch (error: any) {
+      const data = error?.response?.data;
+      const msg =
+        (typeof data === "string" && data) ||
+        data?.greska ||
+        data?.poruka ||
+        "Došlo je do problema.";
+      console.error("[ResetPassword] error:", error?.message || error);
+      Alert.alert("Greška", msg);
     }
   };
 
   return (
     <View style={styles.container}>
-        <Header></Header>
+      <Header />
       <Text style={styles.heading}>Promena lozinke</Text>
-      <LabeledInput
-        label="Token"
-        value={token}
-        onChangeText={setToken}
-      />
+      <LabeledInput label="Token" value={token} onChangeText={setToken} />
       <LabeledInput
         label="Nova lozinka"
         value={newPassword}
@@ -70,7 +79,6 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: "#fff",
     flex: 1,
-    
   },
   heading: {
     fontSize: 24,

@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert, 
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Header from "../components/landing-page/Header";
@@ -12,7 +13,8 @@ import LabeledInput from "../components/register-page/LabeledInput";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
-import { API_URL } from "../config";
+
+import api from "../api/axios"; 
 
 function ForgotPasswordPage() {
   const navigation =
@@ -21,28 +23,36 @@ function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
 
   const handleResetPassword = async () => {
-  try {
-    const response = await fetch(`${API_URL}/users/forgot-password`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email }),
-    });
-
-    const data = await response.json();
-
-    if (response.ok) {
-      alert("Poslat je email za reset lozinke.");
-      navigation.navigate("ResetPassword", { email });
-    } else {
-      alert(data.greska || data.poruka || "Greška pri slanju zahteva.");
+    const e = email.trim();
+    if (!e) {
+      Alert.alert("Greška", "Unesite email.");
+      return;
     }
-  } catch (error) {
-    alert("Greška pri konekciji sa serverom.");
-    console.error(error);
-  }
-};
+
+    try {
+      
+      const res = await api.post(
+        "/users/forgot-password",
+        { email: e },
+        { headers: { "Content-Type": "application/json", "X-No-Auth": "1" } }
+      );
+
+      Alert.alert(
+        "Proveri email",
+        (res?.data?.poruka as string) || "Poslat je email za reset lozinke.",
+        [{ text: "OK", onPress: () => navigation.navigate("ResetPassword", { email: e }) }]
+      );
+    } catch (err: any) {
+      const data = err?.response?.data;
+      const msg =
+        (typeof data === "string" && data) ||
+        data?.greska ||
+        data?.poruka ||
+        "Greška pri slanju zahteva.";
+      Alert.alert("Greška", msg);
+      console.error("[ForgotPassword] error:", err?.message || err);
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>

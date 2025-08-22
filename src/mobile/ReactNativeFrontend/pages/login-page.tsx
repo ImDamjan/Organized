@@ -41,20 +41,20 @@ const LoginPage = () => {
     setLoading(true);
 
     try {
-      // 1) očisti prethodni identitet (kritično za promenu naloga)
+      
       try {
         await AsyncStorage.multiRemove(['jwt', 'email', 'isPosetilac']);
       } catch {}
 
-      // 2) login bez lepljenja starog Bearer-a
+      
       const response = await api.post('/users/login', {
         Email: form.email,
         Lozinka: form.lozinka,
       }, {
-        headers: { 'Content-Type': 'application/json', 'X-No-Auth': '1' },
+        headers: { 'Content-Type': 'application/json', 'X-No-Auth': '1', 'X-Return-Token': '1' },
       });
 
-      // 3) upiši novi token ako ga backend vrati (u dev-u radimo preko Bearer-a)
+      
       const token = response?.data?.token as string | undefined;
       const isPosetilac = !!(response?.data?.isPosetilac);
 

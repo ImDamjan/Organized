@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View, ActivityIndicator, Text } from "react-native";
 import SmallHeader from "../components/events-page/SmallHeader";
 import EventHeader from "../components/event-content-page/EventHeader";
@@ -76,8 +76,6 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
   const [error, setError] = useState<string | null>(null);
   const [ticketsLoading, setTicketsLoading] = useState(false);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
-
-  // 👇 NOVO: pratimo da li korisnik trenutno interaguje sa mapom
   const [mapInteracting, setMapInteracting] = useState(false);
 
   useEffect(() => {
@@ -94,7 +92,6 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
           tickets = (ticketsResponse.data || []).filter((t) => t.eventId === eventId);
           setTicketsError(null);
         } catch (te: any) {
-          console.log("[EventContent] TicketTypes error:", te?.message || te);
           setTicketsError("Greška pri učitavanju karata");
         } finally {
           setTicketsLoading(false);
@@ -103,7 +100,6 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
         setEvent({ ...eventResponse.data, karte: tickets });
         setError(null);
       } catch (err: any) {
-        console.log("[EventContent] error:", err?.message || err);
         setError("Greška pri učitavanju događaja");
       } finally {
         setLoading(false);
@@ -113,45 +109,13 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
     fetchData();
   }, [eventId]);
 
-  const getStandMarkers = () => {
-    if (!event?.sadrzaj) return [];
-    const markers: Marker[] = [];
-    event.sadrzaj.forEach((sadrzaj) => {
-      if (sadrzaj.stand && sadrzaj.stand.length > 0) {
-        sadrzaj.stand.forEach((stand) => {
-          if (stand.lokacija) {
-            markers.push({
-              lat: stand.lokacija.lat,
-              lng: stand.lokacija.lng,
-              title: stand.nazivStanda || sadrzaj.tip,
-              color: sadrzaj.color,
-              tip: sadrzaj.tip,
-              stands: [{ nazivStanda: stand.nazivStanda, stavke: (stand.stavke || []).map((s) => s.imeStavke) }],
-            });
-          }
-        });
-      }
-    });
-    return markers;
-  };
-
-  const renderContentLegend = () => {
-    if (!event?.sadrzaj || event.sadrzaj.length === 0) return null;
-    const uniqueContentTypes = event.sadrzaj.reduce((acc, current) => {
-      if (!acc.find((item) => item.tip === current.tip)) acc.push(current);
-      return acc;
-    }, [] as { tip: string; color: string }[]);
-    return (
-      <View style={styles.legendContainer}>
-        {uniqueContentTypes.map((content, index) => (
-          <View key={index} style={styles.legendItem}>
-            <View style={[styles.legendColor, { backgroundColor: content.color }]} />
-            <Text style={styles.legendText}>{content.tip}</Text>
-          </View>
-        ))}
-      </View>
-    );
-  };
+  // Izračun uvek (pre ranih return-ova)
+  const { prijavljenih, preostalo } = useMemo(() => {
+    const k = event?.karte || [];
+    const prij = k.reduce((sum, t) => sum + (t.trenutnoRezervisano || 0), 0);
+    const max = k.reduce((sum, t) => sum + (t.maxKolicina || 0), 0);
+    return { prijavljenih: prij, preostalo: Math.max(0, max - prij) };
+  }, [event?.karte]);
 
   if (loading) {
     return (
@@ -179,11 +143,65 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
 
   const eventLocation = event.adresa?.[0]?.koordinateAdrese;
   const addressLabel = event.adresa?.[0]?.label || "";
+
+  // Markeri iz sadržaja (isto kao ranije)
+  const getStandMarkers = () => {
+    if (!event?.sadrzaj) return [];
+    const markers: Marker[] = [];
+    event.sadrzaj.forEach((sadrzaj) => {
+      if (sadrzaj.stand && sadrzaj.stand.length > 0) {
+        sadrzaj.stand.forEach((stand) => {
+          if (stand.lokacija) {
+            markers.push({
+              lat: stand.lokacija.lat,
+              lng: stand.lokacija.lng,
+              title: stand.nazivStanda || sadrzaj.tip,
+              color: sadrzaj.color,
+              tip: sadrzaj.tip,
+              stands: [{ nazivStanda: stand.nazivStanda, stavke: (stand.stavke || []).map((s) => s.imeStavke) }],
+            });
+          }
+        });
+      }
+    });
+    return markers;
+  };
+
   const standMarkers = getStandMarkers();
+
+  // LEGENDA ispod mape (uključuje fiksni crni "Centar događaja")
+  const renderContentLegend = () => {
+    // Skupi unikatne tipove sadržaja
+    const unique: { tip: string; color: string }[] = [];
+    const seen = new Set<string>();
+
+    // 1) fiksno dodaj centar
+    unique.push({ tip: "Centar događaja", color: "#000000" });
+
+    // 2) dodaj sve tipove iz sadržaja
+    (event?.sadrzaj || []).forEach((s) => {
+      if (!seen.has(s.tip)) {
+        seen.add(s.tip);
+        unique.push({ tip: s.tip, color: s.color });
+      }
+    });
+
+    if (unique.length === 0) return null;
+
+    return (
+      <View style={styles.legendContainer}>
+        {unique.map((content, idx) => (
+          <View key={`${content.tip}-${idx}`} style={styles.legendItem}>
+            <View style={[styles.legendColor, { backgroundColor: content.color }]} />
+            <Text style={styles.legendText}>{content.tip}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* 👇 KLJUČNO: ScrollView gasi scroll dok je mapa u interakciji */}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentContainer}
@@ -192,20 +210,24 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
       >
         <View style={styles.paddedContainer}>
           <SmallHeader />
+
+          {/* Header koristi prijavljenih i soldOut, bez "preostalo mesta" */}
           <EventHeader
             event={{
               id: event.id,
               name: event.name,
               image: toAbsolute(event.eventImage),
               maxAttendees: event.maxPosetilaca,
-              registeredAttendees: event.brojPrijavljenih,
+              registeredAttendees: prijavljenih,
               startDate: event.datumPocetka,
               endDate: event.datumZavrsetka,
               city: event.grad,
               country: event.drzava,
               gallery: (event.galerija || []).map(toAbsolute),
             }}
+            soldOut={preostalo === 0}
           />
+
           <EventDescription description={event.opis} />
           <EventCategories categories={event.kategorije} />
           <EventOrganizer
@@ -223,10 +245,11 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
                 ]}
                 zoom={15}
                 style={styles.map}
-                // 👇 KLJUČNO: primamo signal iz WebView/Leaflet-a
                 onInteractChange={setMapInteracting}
               />
               <Text style={styles.mapAddressText}>{addressLabel}</Text>
+
+              {/* <-- VRAĆENA LEGENDA + "Centar događaja" */}
               {renderContentLegend()}
             </View>
           )}
@@ -267,12 +290,25 @@ const styles = StyleSheet.create({
   mapContainer: { marginVertical: 16, borderRadius: 10, overflow: "hidden" },
   map: { height: 200, width: "100%" },
   mapAddressText: { marginTop: 8, fontFamily: "Rubik", color: "#333", fontSize: 14, textAlign: "center" },
+
+  // --- legenda ---
   legendContainer: {
-    flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: 10, marginBottom: 16,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    marginTop: 10,
+    marginBottom: 16,
   },
   legendItem: {
-    flexDirection: "row", alignItems: "center", margin: 5, borderWidth: 1, borderColor: "#ccc",
-    paddingHorizontal: 10, paddingVertical: 5, backgroundColor: "#f5f5f5", borderRadius: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    margin: 5,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: "#f5f5f5",
+    borderRadius: 10,
   },
   legendColor: { width: 16, height: 16, borderRadius: 8, marginRight: 5 },
   legendText: { fontSize: 12, fontFamily: "Rubik" },
