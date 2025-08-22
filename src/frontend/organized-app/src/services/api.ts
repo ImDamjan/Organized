@@ -207,3 +207,24 @@ export async function purchaseTickets(items: PurchaseItem[]): Promise<string[]> 
   const data = await res.json();
   return data.ticketIds as string[];
 }
+
+export async function forgotPassword(email: string) {
+  const res = await fetchAPI("users/forgot-password", "POST", { email });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.greska || data.poruka || "Greška pri slanju emaila");
+  }
+  return res.json();
+}
+
+export async function resetPassword(token: string, newPassword: string) {
+  const res = await fetchAPI("users/reset-password", "POST", {
+    token,
+    newPassword,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.greska || data.poruka || "Greška pri resetovanju lozinke");
+  }
+  return res.json();
+}

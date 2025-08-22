@@ -3,6 +3,7 @@ import { useUserContext } from "../UserContext";
 import "./Login.css";
 import { login } from "../services/api";
 import logo from '../assets/images/OrganizedLogo.png';
+import { useNavigate } from "react-router-dom";
 
 type Props = {
   setShowLogin: React.Dispatch<React.SetStateAction<boolean>>;
@@ -13,6 +14,7 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { setRole } = useUserContext();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,6 +24,7 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
       // result.isPosetilac is expected from server
       setRole(result.isPosetilac ? "posetilac" : "organizator");
       onLoginSuccess?.();
+      navigate("/"); // ← automatski vodi na home page
     } catch (err) {
       console.error("Greška pri prijavi:", err);
       alert("Pogrešan email ili lozinka");
