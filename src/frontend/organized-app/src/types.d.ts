@@ -103,7 +103,7 @@ type Dogadjaj = {
 
 type IncomingDogadjaj = Dogadjaj & {
   brojPrijavljenih: number;
-  owner: { name: string; profilna: string };
+  owner: { name: string; profilePicture: string };
   eventImage: string;
   galerija: String[];
 };
@@ -159,4 +159,3 @@ type ProfileForm = {
   };
   profileImage: File;
 };
-

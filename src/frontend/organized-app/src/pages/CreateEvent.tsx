@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FormProvider, useForm } from "react-hook-form";
+import { getEventById } from "../services/api";
 import "./CreateEvent.css";
 import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
@@ -12,11 +13,13 @@ import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
-import { handleEventPublish } from "../services/api";
+import { handleEventPublish, updateEvent, deleteEvent } from "../services/api";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import LoadingWrapper from "./components/LoadingWrapper";
 
+const url = import.meta.env.VITE_API_URL;
 const standSchema = z
   .object({
     isNew: z.boolean().optional(),
@@ -133,7 +136,7 @@ export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
       .refine((val) => val instanceof Blob, {
         message: "Slika je obavezna",
       }),
-    gallery: z.array(z.instanceof(File)).optional(),
+    gallery: z.array(z.instanceof(Blob)).optional(),
   }),
 });
 
@@ -143,17 +146,17 @@ const defaultSadrzaj = [
   { tip: "Smeštaj", color: "#81C784", stand: [] },
 ];
 
-const CreateEvent = () => {
+const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [isGalleryShown, setIsGalleryShown] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const [selectedKartaId, setSelectedKartaId] = useState<string>("");
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
 
-  // State za delete dugme
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [shakeDelete, setShakeDelete] = useState(false);
 
@@ -174,19 +177,75 @@ const CreateEvent = () => {
     resolver: zodResolver(dogadjajSchema),
   });
 
+  useEffect(() => {
+    if (!isEditMode) return;
+
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        const id = window.location.pathname.split("/").pop();
+        if (id == undefined) return;
+        const data = await getEventById(id);
+
+        // Extract gallery and remove from data
+        const galleryBlobsPromises = (data.galerija || []).map(async (item) => {
+          const galleryBlob = await fetch(`${url}/${item}`, {
+            credentials: "include",
+          }).then((res) => res.blob());
+          return galleryBlob;
+        });
+        const galleryBlobs = await Promise.all(galleryBlobsPromises);
+        delete data.galerija;
+
+        // Fetch main event image as blob
+        const eventImageBlob = await fetch(`${url}/${data.eventImage}`, {
+          credentials: "include",
+        }).then((res) => res.blob());
+
+        // ✅ Set blob in form and preview state
+        methods.setValue("images.eventImage", eventImageBlob);
+
+        const imageUrl = URL.createObjectURL(eventImageBlob);
+        setImage(imageUrl);
+
+        methods.setValue("images.gallery", galleryBlobs);
+
+        // Fill form values
+        methods.setValue("form.name", data.name ?? "");
+        methods.setValue("form.organizator", data.owner.name ?? "");
+        methods.setValue("form.maxPosetilaca", data.maxPosetilaca ?? 0);
+        methods.setValue("form.datumPocetka", new Date(data.datumPocetka));
+        methods.setValue("form.datumZavrsetka", new Date(data.datumZavrsetka));
+        methods.setValue("form.adresa", data.adresa ?? []);
+        methods.setValue("form.grad", data.grad ?? "");
+        methods.setValue("form.opis", data.opis ?? "");
+        methods.setValue("form.sadrzaj", data.sadrzaj ?? []);
+        methods.setValue("form.kategorije", data.kategorije ?? []);
+        methods.setValue("form.raspored", data.raspored ?? []);
+        const karte = (data.karte || []).map(
+          ({ id, vaziOd, vaziDo, ...rest }) => ({
+            Id: id,
+            vaziOd: vaziOd ? new Date(vaziOd) : null,
+            vaziDo: vaziDo ? new Date(vaziDo) : null,
+            ...rest,
+          }),
+        );
+        methods.setValue("form.karte", karte ?? []);
+        setIsLoading(false);
+      } catch (error) {
+        console.error("Error fetching event data:", error);
+      }
+    }
+
+    fetchData();
+  }, [isEditMode, methods]);
+
   console.log(methods);
   const [selectedSadrzajTab, setSelectedSadrzajTab] = useState<string | null>(
     null,
   );
 
   console.log(methods.formState.errors);
-
-  const handleDeleteEvent = () => {
-    // Logika za brisanje događaja
-    console.log("Brisanje događaja...");
-    methods.reset();
-    navigate("/myEvents");
-  };
 
   const handlePublish = async () => {
     const formData = methods.getValues();
@@ -201,16 +260,19 @@ const CreateEvent = () => {
     });
 
     try {
-      const response = await handleEventPublish(formDataToSend);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Slanje neuspešno: ${errorText}`);
+      if (isEditMode) {
+        const id = window.location.pathname.split("/").pop();
+        if (id) {
+          await updateEvent(id, formDataToSend);
+        }
+      } else {
+        const response = await handleEventPublish(formDataToSend);
+        console.log("edited");
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Slanje neuspešno: ${errorText}`);
+        }
       }
-
-      const result = await response.json();
-      console.log("Uspešno kreiran događaj:", result);
-
       navigate("/myEvents");
     } catch (error) {
       console.error("Greška prilikom slanja događaja:", error);
@@ -236,6 +298,7 @@ const CreateEvent = () => {
     formState: { errors },
   } = methods;
 
+  console.log(isKartaPopupOpen, selectedKartaId);
   return (
     <FormProvider {...methods}>
       {isGalleryShown && <UploadGallery setIsShown={setIsGalleryShown} />}
@@ -261,99 +324,126 @@ const CreateEvent = () => {
       <div className="createPageWrapper">
         <form>
           <div className="headingWrapper">
-            <h1 id="eventPageHeading">Kreiraj događaj</h1>
+            <h1 id="eventPageHeading">
+              {isEditMode ? "Ažuriraj događaj" : "Kreiraj događaj"}
+            </h1>
             <div className="buttons-container">
+              {isEditMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!confirmDelete) {
+                        setConfirmDelete(true);
+                        setShakeDelete(true);
+                        setTimeout(() => setShakeDelete(false), 300);
+                        setTimeout(() => setConfirmDelete(false), 900);
+                      } else {
+                        try {
+                          const id = window.location.pathname.split("/").pop();
+                          if (id) {
+                            await deleteEvent(id);
+                            navigate("/myEvents");
+                          }
+                        } catch (error) {
+                          console.error("Error deleting event:", error);
+                        }
+                        setConfirmDelete(false);
+                      }
+                    }}
+                    className={`delete-event-button ${
+                      confirmDelete ? "confirm-delete" : ""
+                    } ${shakeDelete ? "shake" : ""}`}
+                  >
+                    Obriši događaj
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/myEvents")}
+                    className="cancel-event-button"
+                  >
+                    Otkaži
+                  </button>
+                </>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  if (!confirmDelete) {
-                    setConfirmDelete(true);
-                    setShakeDelete(true);
-                    setTimeout(() => setShakeDelete(false), 300);
-                    setTimeout(() => setConfirmDelete(false), 900);
-                  } else {
-                    handleDeleteEvent();
-                    setConfirmDelete(false);
-                  }
-                }}
-                className={`delete-event-button ${
-                  confirmDelete ? "confirm-delete" : ""
-                } ${shakeDelete ? "shake" : ""}`}
+                onClick={methods.handleSubmit(handlePublish)}
               >
-                Obriši događaj
-              </button>
-              <button type="button" onClick={methods.handleSubmit(handlePublish)}>
-                Objavi
+                {isEditMode ? "Ažuriraj" : "Objavi"}
               </button>
             </div>
           </div>
-          <div className="create-event-container">
-            <div className="event-form">
-              <EventForm />
-            </div>
-
-            <div className="uploadBoxWrapper">
-              <div style={{ maxWidth: "300px", width: "100%" }}>
-                <div
-                  className={`upload-box ${
-                    errors.images?.eventImage ? "upload-box-error" : ""
-                  }`}
-                  onClick={() => setIsUploadShown(true)}
-                >
-                  {image ? (
-                    <img
-                      src={image}
-                      alt="uploaded"
-                      className="uploaded-preview"
-                    />
-                  ) : (
-                    <>
-                      <div className="upload-icon">
-                        <img src={AddImageIcon} alt="addImageIcon" />
-                      </div>
-                      <div>Dodaj fotografiju</div>
-                    </>
-                  )}
-                </div>
-                <div className="error-message">
-                  {errors.images?.eventImage ? (
-                    errors.images?.eventImage.message?.toString()
-                  ) : (
-                    <>&nbsp;</>
-                  )}
-                </div>{" "}
+          <LoadingWrapper loading={isLoading}>
+            <div className="create-event-container">
+              <div className="event-form">
+                <EventForm isEditMode={isEditMode} />
               </div>
-              <button
-                type="button"
-                className="gallery-button"
-                onClick={() => setIsGalleryShown(true)}
-              >
-                Dodaj galeriju
-              </button>
-            </div>
 
-            <div className="spisak-sadrzaja">
-              <SpisakSadrzaja
-                setIsSadrzajOpened={setIsSadrzajOpened}
-                setSelectedSadrzajTab={setSelectedSadrzajTab}
-                isAdresaSet={methods.watch("form.adresa")?.length > 0}
-              />
-            </div>
+              <div className="uploadBoxWrapper">
+                <div style={{ maxWidth: "300px", width: "100%" }}>
+                  <div
+                    className={`upload-box ${
+                      errors.images?.eventImage ? "upload-box-error" : ""
+                    }`}
+                    onClick={() => setIsUploadShown(true)}
+                  >
+                    {image ? (
+                      <img
+                        src={image}
+                        alt="uploaded"
+                        className="uploaded-preview"
+                      />
+                    ) : (
+                      <>
+                        <div className="upload-icon">
+                          <img src={AddImageIcon} alt="addImageIcon" />
+                        </div>
+                        <div>Dodaj fotografiju</div>
+                      </>
+                    )}
+                  </div>
+                  <div className="error-message">
+                    {errors.images?.eventImage ? (
+                      errors.images?.eventImage.message?.toString()
+                    ) : (
+                      <>&nbsp;</>
+                    )}
+                  </div>{" "}
+                </div>
+                <button
+                  type="button"
+                  className="gallery-button"
+                  onClick={() => setIsGalleryShown(true)}
+                >
+                  Dodaj galeriju
+                </button>
+              </div>
 
-            <div className="spisak-karata">
-              <SpisakKarata
-                onKartaClick={handleKartaClick}
-                isDateSet={
-                  !!methods.watch("form.datumPocetka") &&
-                  !!methods.watch("form.datumZavrsetka")
-                }
-              />
-            </div>
+              <div className="spisak-sadrzaja">
+                <SpisakSadrzaja
+                  setIsSadrzajOpened={setIsSadrzajOpened}
+                  setSelectedSadrzajTab={setSelectedSadrzajTab}
+                  isAdresaSet={methods.watch("form.adresa")?.length > 0}
+                />
+              </div>
 
-            <div className="schedule">
-              <Schedule />
+              <div className="spisak-karata">
+                <SpisakKarata
+                  onKartaClick={handleKartaClick}
+                  isDateSet={
+                    !!methods.watch("form.datumPocetka") &&
+                    !!methods.watch("form.datumZavrsetka")
+                  }
+                  isEditMode={isEditMode}
+                />
+              </div>
+
+              <div className="schedule">
+                <Schedule />
+              </div>
             </div>
-          </div>
+          </LoadingWrapper>
         </form>
       </div>
 

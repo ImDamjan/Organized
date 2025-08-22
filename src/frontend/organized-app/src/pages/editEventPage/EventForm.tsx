@@ -24,13 +24,16 @@ const categoriesOptions = [
   { label: "Ostalo", value: "ostalo" },
 ];
 
-const EventForm = () => {
+type props = {
+  isEditMode: boolean;
+};
+
+const EventForm = ({ isEditMode }: props) => {
   const {
     register,
     control,
     setValue,
     watch,
-    getValues,
     formState: { errors },
   } = useFormContext<FinalPayload>();
 
@@ -132,8 +135,10 @@ const EventForm = () => {
               border: errors.form?.organizator
                 ? "1px solid red"
                 : "1px solid #ccc",
+              backgroundColor: isEditMode ? "#e0e0e0" : "white",
             }}
             className={errors.form?.organizator ? "input-error" : ""}
+            disabled={isEditMode}
           />
           <div className="error-message">
             {errors.form?.organizator ? (
@@ -178,15 +183,14 @@ const EventForm = () => {
                 timeIntervals={15}
                 dateFormat="dd.MM.yyyy HH:mm"
                 placeholderText="Izaberite datum i vreme"
-                className={
-                  errors.form?.datumPocetka
-                    ? "custom-datepicker-input error"
-                    : "custom-datepicker-input"
-                }
+                className={`custom-datepicker-input ${
+                  errors.form?.datumPocetka ? "error" : ""
+                } ${isEditMode ? "gray-input" : ""}`}
                 minDate={new Date()}
                 maxDate={selectedEndDate ?? new Date(2099, 11, 31)}
                 maxTime={getStartMaxTime(field.value, selectedEndDate)}
                 minTime={new Date(0, 0, 0, 0)}
+                disabled={isEditMode}
               />
             )}
           />
@@ -217,14 +221,13 @@ const EventForm = () => {
                 timeIntervals={15}
                 dateFormat="dd.MM.yyyy HH:mm"
                 placeholderText="Izaberite datum i vreme"
-                className={
-                  errors.form?.datumZavrsetka
-                    ? "custom-datepicker-input error"
-                    : "custom-datepicker-input"
-                }
+                className={`custom-datepicker-input ${
+                  errors.form?.datumZavrsetka ? "error" : ""
+                } ${isEditMode ? "gray-input" : ""}`}
                 minDate={selectedStartDate || new Date()}
                 minTime={getEndMinTime(field.value, selectedStartDate)}
                 maxTime={new Date(new Date().setHours(23, 45, 0, 0))}
+                disabled={isEditMode}
               />
             )}
           />
@@ -253,18 +256,16 @@ const EventForm = () => {
                   cacheOptions
                   defaultOptions
                   loadOptions={debouncedLoadOptions}
-                  value={selectedAddress} // single object or null
+                  value={selectedAddress}
                   onChange={(val) => {
                     if (!val) {
-                      // Clear the array and city when no selection
                       setValue("form.adresa", []);
                       setValue("form.grad", "");
-                      field.onChange([]); // update RHF state to empty array
+                      field.onChange([]);
                     } else {
-                      // Set array with single selected object
                       setValue("form.adresa", [val]);
                       setValue("form.grad", val.city || "");
-                      field.onChange([val]); // update RHF state with array of one item
+                      field.onChange([val]);
                     }
                   }}
                   isClearable
@@ -347,7 +348,7 @@ const EventForm = () => {
                 <MarkdownEditor
                   style={{
                     height: "140px",
-                    border: "none", // da ne pravi dvostruki border
+                    border: "none",
                   }}
                   value={field.value}
                   onChange={field.onChange}

@@ -5,7 +5,6 @@ using organizedBackend.Models;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 
-
 namespace organizedBackend.Services
 {
     public class TicketTypeService : ITicketTypeService
@@ -16,7 +15,7 @@ namespace organizedBackend.Services
         public TicketTypeService(IMongoDatabase database)
         {
             _ticketTypes = database.GetCollection<TicketType>(Environment.GetEnvironmentVariable("MONGO_TICKETTYPE_COLLECTION"));
-            _events=database.GetCollection<Event>(Environment.GetEnvironmentVariable("MONGO_EVENTS_COLLECTION"));
+            _events = database.GetCollection<Event>(Environment.GetEnvironmentVariable("MONGO_EVENTS_COLLECTION"));
         }
 
         public async Task CreateAsync(TicketType ticket)
@@ -41,7 +40,6 @@ namespace organizedBackend.Services
             if (!eventExists)
                 throw new Exception("Ne postoji događaj sa zadatim EventId.");
 
-
             await _ticketTypes.InsertOneAsync(ticketType);
             return ticketType;
         }
@@ -55,5 +53,7 @@ namespace organizedBackend.Services
         {
             return await _ticketTypes.Find(_ => true).ToListAsync();
         }
+
+     
     }
 }

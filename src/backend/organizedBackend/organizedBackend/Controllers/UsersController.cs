@@ -142,12 +142,42 @@ public class UsersController : ControllerBase
 
     [Authorize]
     [HttpGet("verify-login")]
-    public IActionResult VerifyLogin()
+    public async Task<IActionResult> VerifyLogin()
     {
         var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
         var isPosetilacClaim = User.FindFirst("IsPosetilac")?.Value;
 
-        return Ok(new { isLoggedIn = true, email });
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized(new { message = "User not authenticated." });
+
+        try
+        {
+            var users = await _userService.GetAllUsersAsync();
+            var user = users.FirstOrDefault(u => u.Email == email);
+
+            if (user == null)
+                return NotFound(new { message = "User not found." });
+
+            // Check if the profile image exists
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var profileImagePath = Path.Combine(uploadsFolder, user.Profilna ?? string.Empty);
+            var defaultImagePath = Path.Combine("profileImages", "defaultUserIcon.svg").Replace("\\", "/");
+
+            var profileImage = System.IO.File.Exists(profileImagePath)
+                ? user.Profilna
+                : defaultImagePath;
+
+            return Ok(new
+            {
+                isLoggedIn = true,
+                email,
+                profileImage
+            });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 
     [Authorize]

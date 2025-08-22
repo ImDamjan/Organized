@@ -70,9 +70,12 @@ const EventDetails = () => {
 
       while (current <= end) {
         days.push({
-          label: `DAN ${Math.round(
-            (current.getTime() - data.datumPocetka.getTime()) / (1000 * 60 * 60 * 24)
-          ) + 1}`,
+          label: `DAN ${
+            Math.round(
+              (current.getTime() - data.datumPocetka.getTime()) /
+                (1000 * 60 * 60 * 24),
+            ) + 1
+          }`,
           date: new Date(current),
         });
         current.setDate(current.getDate() + 1);
@@ -83,9 +86,7 @@ const EventDetails = () => {
         .map((d) => ({
           label: d.label,
           date: d.date,
-          aktivnosti: groupedSchedule[
-            d.date.toISOString().slice(0, 10)
-          ] || [],
+          aktivnosti: groupedSchedule[d.date.toISOString().slice(0, 10)] || [],
         }))
         .filter((d) => d.aktivnosti.length > 0); // Samo dani sa aktivnostima
 
@@ -108,7 +109,6 @@ const EventDetails = () => {
   const [popupContent, setPopupContent] = useState<React.ReactNode>(null);
   const [popupVisible, setPopupVisible] = useState(false);
   let hidePopupTimeout = useRef<NodeJS.Timeout | null>(null);
-  
 
   const customIcon = L.icon({
     iconUrl: markerIconPng,
@@ -152,8 +152,8 @@ const EventDetails = () => {
   const sliderImages = [
     event.eventImage,
     ...(event.galerija && Array.isArray(event.galerija)
-      ? event.galerija.filter(slika => slika && slika !== event.eventImage)
-      : [])
+      ? event.galerija.filter((slika) => slika && slika !== event.eventImage)
+      : []),
   ];
 
   return (
@@ -215,7 +215,7 @@ const EventDetails = () => {
               <div className="tags">
                 <div className="organizer">
                   <img
-                    src={`${url}/${event.owner.profilna}`}
+                    src={`${url}/${event.owner.profilePicture}`}
                     alt="Organizator"
                     className="organizer-image"
                   />
@@ -531,7 +531,6 @@ const EventDetails = () => {
                 </div>
               </div>
             )}
-
           </div>
         </div>
 
@@ -549,7 +548,7 @@ const EventDetails = () => {
         </div>
       </div>
       <div>
-        <Footer/>
+        <Footer />
       </div>
     </>
   );

@@ -1,6 +1,6 @@
 const mainUrl = import.meta.env.VITE_API_URL;
 
-type methodType = "GET" | "POST" | "PUT";
+type methodType = "GET" | "POST" | "PUT" | "DELETE";
 
 const fetchAPI = async (
   endpoint: string,
@@ -151,6 +151,25 @@ export async function handleEventPublish(payload: FormData | object) {
   );
 }
 
+export async function updateEvent(id: string, formDataToSend: FormData) {
+  const response = await fetchAPI(
+    `events/${id}`,
+    "PUT",
+    formDataToSend,
+    "formdata",
+  );
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Failed to update event: ${errorText}`);
+  }
+  return await response.json();
+}
+
+export async function deleteEvent(id: string) {
+  const res = await fetchAPI(`events/${id}`, "DELETE");
+  if (!res.ok) throw new Error("Failed to delete an event!");
+}
+
 export async function getMyEvents() {
   const response = await fetchAPI("events/my-events", "GET");
 
@@ -201,7 +220,9 @@ type PurchaseItem = {
   quantity: number;
 };
 
-export async function purchaseTickets(items: PurchaseItem[]): Promise<string[]> {
+export async function purchaseTickets(
+  items: PurchaseItem[],
+): Promise<string[]> {
   const res = await fetchAPI("api/Ticket/purchase", "POST", { items });
   if (!res.ok) throw new Error("Failed to purchase tickets");
   const data = await res.json();

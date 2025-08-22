@@ -229,21 +229,179 @@ public class EventsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = ev.Id }, ev);
     }
 
+    [Authorize]
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(string id, Event updated)
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> Update(string id, [FromForm] EventFormDataDto form)
     {
-        updated.Id = id;
-        var updatedSuccessfully = await _eventService.UpdateAsync(id, updated);
-        if (!updatedSuccessfully) return NotFound();
-        return NoContent();
-    }
+        if (form.Image == null && string.IsNullOrEmpty(form.EventData))
+            return BadRequest("Image or event data is required.");
 
+        var options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        using var doc = JsonDocument.Parse(form.EventData);
+        var root = doc.RootElement;
+
+        // Validate required fields
+        if (!root.TryGetProperty("name", out var nameProp) || string.IsNullOrWhiteSpace(nameProp.GetString()))
+            return BadRequest("Name is required.");
+
+        if (!root.TryGetProperty("datumPocetka", out var datumPocetkaProp) || string.IsNullOrWhiteSpace(datumPocetkaProp.GetString()))
+            return BadRequest("datumPocetka is required.");
+        if (!DateTime.TryParse(datumPocetkaProp.GetString(), out _))
+            return BadRequest("datumPocetka must be a valid date.");
+
+        if (!root.TryGetProperty("datumZavrsetka", out var datumZavrsetkaProp) || string.IsNullOrWhiteSpace(datumZavrsetkaProp.GetString()))
+            return BadRequest("datumZavrsetka is required.");
+        if (!DateTime.TryParse(datumZavrsetkaProp.GetString(), out _))
+            return BadRequest("datumZavrsetka must be a valid date.");
+
+        if (!root.TryGetProperty("organizator", out var organizatorProp) || string.IsNullOrWhiteSpace(organizatorProp.GetString()))
+            return BadRequest("organizator is required.");
+
+        if (!root.TryGetProperty("adresa", out var adresaProp) || adresaProp.ValueKind != JsonValueKind.Array || adresaProp.GetArrayLength() == 0)
+            return BadRequest("adresa is required.");
+
+        if (!root.TryGetProperty("opis", out var opisProp) || string.IsNullOrWhiteSpace(opisProp.GetString()))
+            return BadRequest("opis is required.");
+
+        // Deserialize event data
+        var eventJsonWithoutKarte = new Dictionary<string, JsonElement>();
+        foreach (var prop in root.EnumerateObject())
+        {
+            if (prop.Name != "karte")
+                eventJsonWithoutKarte[prop.Name] = prop.Value;
+        }
+        var cleanEventJson = JsonSerializer.Serialize(eventJsonWithoutKarte);
+
+        var updatedEvent = JsonSerializer.Deserialize<Event>(cleanEventJson, options);
+        if (updatedEvent == null)
+            return BadRequest("Invalid event data.");
+
+        // Fetch the existing event
+        var existingEvent = await _eventService.GetByIdAsync(id);
+        if (existingEvent == null)
+            return NotFound("Event not found.");
+
+        // Update fields
+        existingEvent.Name = updatedEvent.Name;
+        existingEvent.Organizator = updatedEvent.Organizator;
+        existingEvent.DatumPocetka = updatedEvent.DatumPocetka;
+        existingEvent.DatumZavrsetka = updatedEvent.DatumZavrsetka;
+        existingEvent.Adresa = updatedEvent.Adresa;
+        existingEvent.Opis = updatedEvent.Opis;
+        existingEvent.Grad = updatedEvent.Grad;
+        existingEvent.Drzava = updatedEvent.Drzava;
+        existingEvent.Kategorije = updatedEvent.Kategorije;
+        existingEvent.Raspored = updatedEvent.Raspored;
+        existingEvent.Sadrzaj = updatedEvent.Sadrzaj;
+        existingEvent.MaxPosetilaca = updatedEvent.MaxPosetilaca;
+
+        // Handle image update
+        if (form.Image != null)
+        {
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "eventImages");
+            if (!Directory.Exists(uploadsFolder))
+                Directory.CreateDirectory(uploadsFolder);
+
+            var fileExtension = Path.GetExtension(form.Image.FileName);
+            var uniqueFileName = $"{id}{fileExtension}";
+            var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await form.Image.CopyToAsync(stream);
+            }
+
+            existingEvent.Image = Path.Combine("eventImages", uniqueFileName).Replace("\\", "/");
+        }
+
+        // Handle gallery images
+        var galleryUploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "eventImages");
+
+        // Delete existing gallery images
+        if (existingEvent.Galerija != null)
+        {
+            foreach (var galleryImage in existingEvent.Galerija)
+            {
+                var galleryImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", galleryImage);
+                if (System.IO.File.Exists(galleryImagePath))
+                {
+                    System.IO.File.Delete(galleryImagePath);
+                }
+            }
+        }
+
+        // Save new gallery images
+        existingEvent.Galerija = new List<string>();
+        var galleryImages = new List<IFormFile?> { form.Image1, form.Image2, form.Image3, form.Image4 };
+
+        for (int i = 0; i < galleryImages.Count; i++)
+        {
+            var img = galleryImages[i];
+            if (img != null)
+            {
+                var ext = Path.GetExtension(img.FileName);
+                var galleryFileName = $"{id}_gallery_{i + 1}{ext}";
+                var galleryFilePath = Path.Combine(galleryUploadsFolder, galleryFileName);
+
+                using (var stream = new FileStream(galleryFilePath, FileMode.Create))
+                {
+                    await img.CopyToAsync(stream);
+                }
+
+                existingEvent.Galerija.Add(Path.Combine("eventImages", galleryFileName).Replace("\\", "/"));
+            }
+        }
+
+        // Update the event in the database
+        var updatedSuccessfully = await _eventService.UpdateAsync(id, existingEvent);
+        if (!updatedSuccessfully)
+            return StatusCode(500, "Failed to update the event.");
+
+        return Ok(new { message = "Event updated successfully." });
+    }
+    
+    [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id)
     {
-        var deletedSuccessfully = await _eventService.DeleteAsync(id);
-        if (!deletedSuccessfully) return NotFound();
-        return NoContent();
+        // Extract the email of the authenticated user from the JWT
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized(new { message = "User not authenticated." });
+
+        try
+        {
+            // Fetch the event to check ownership
+            var ev = await _eventService.GetByIdAsync(id);
+            if (ev == null)
+                return NotFound(new { message = "Event not found." });
+
+            // Fetch the user to verify ownership
+            var users = await _userService.GetAllUsersAsync();
+            var user = users.FirstOrDefault(u => u.Email == email);
+            if (user == null)
+                return Unauthorized(new { message = "User not found." });
+
+            // Check if the authenticated user is the owner of the event
+            if (ev.OwnerId != user.Id)
+                return Forbid("You are not authorized to delete this event.");
+
+            // Proceed with deletion
+            var deletedSuccessfully = await _eventService.DeleteAsync(id);
+            if (!deletedSuccessfully)
+                return StatusCode(500, new { message = "Failed to delete the event." });
+
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 
     [HttpGet("filter")]
