@@ -1,6 +1,6 @@
 const mainUrl = import.meta.env.VITE_API_URL;
 
-type methodType = "GET" | "POST" | "PUT";
+type methodType = "GET" | "POST" | "PUT" | "DELETE";
 
 const fetchAPI = async (
   endpoint: string,
@@ -163,6 +163,11 @@ export async function updateEvent(id: string, formDataToSend: FormData) {
     throw new Error(`Failed to update event: ${errorText}`);
   }
   return await response.json();
+}
+
+export async function deleteEvent(id: string) {
+  const res = await fetchAPI(`events/${id}`, "DELETE");
+  if (!res.ok) throw new Error("Failed to delete an event!");
 }
 
 export async function getMyEvents() {

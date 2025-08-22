@@ -13,13 +13,13 @@ import SadrzajPopup from "./editEventPage/popups/SadrzajPopup";
 import UploadImage from "./editEventPage/popups/UploadImage";
 import KartaPopup from "./editEventPage/popups/KartaPopup";
 import UploadGallery from "./editEventPage/popups/UploadGallery";
-import { handleEventPublish, updateEvent } from "../services/api";
+import { handleEventPublish, updateEvent, deleteEvent } from "../services/api";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import LoadingWrapper from "./components/LoadingWrapper";
 
 const url = import.meta.env.VITE_API_URL;
-
 const standSchema = z
   .object({
     isNew: z.boolean().optional(),
@@ -136,7 +136,7 @@ export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
       .refine((val) => val instanceof Blob, {
         message: "Slika je obavezna",
       }),
-    gallery: z.array(z.instanceof(File)).optional(),
+    gallery: z.array(z.instanceof(Blob)).optional(),
   }),
 });
 
@@ -152,6 +152,7 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [isGalleryShown, setIsGalleryShown] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const [selectedKartaId, setSelectedKartaId] = useState<string>("");
   const [isKartaPopupOpen, setIsKartaPopupOpen] = useState(false);
@@ -181,6 +182,7 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
 
     async function fetchData() {
       try {
+        setIsLoading(true);
         const id = window.location.pathname.split("/").pop();
         if (id == undefined) return;
         const data = await getEventById(id);
@@ -229,6 +231,7 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
           }),
         );
         methods.setValue("form.karte", karte ?? []);
+        setIsLoading(false);
       } catch (error) {
         console.error("Error fetching event data:", error);
       }
@@ -243,13 +246,6 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
   );
 
   console.log(methods.formState.errors);
-
-  const handleDeleteEvent = () => {
-    // Logika za brisanje događaja
-    console.log("Brisanje događaja...");
-    methods.reset();
-    navigate("/myEvents");
-  };
 
   const handlePublish = async () => {
     const formData = methods.getValues();
@@ -271,6 +267,7 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
         }
       } else {
         const response = await handleEventPublish(formDataToSend);
+        console.log("edited");
         if (!response.ok) {
           const errorText = await response.text();
           throw new Error(`Slanje neuspešno: ${errorText}`);
@@ -335,14 +332,22 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
                 <>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       if (!confirmDelete) {
                         setConfirmDelete(true);
                         setShakeDelete(true);
                         setTimeout(() => setShakeDelete(false), 300);
                         setTimeout(() => setConfirmDelete(false), 900);
                       } else {
-                        handleDeleteEvent();
+                        try {
+                          const id = window.location.pathname.split("/").pop();
+                          if (id) {
+                            await deleteEvent(id);
+                            navigate("/myEvents");
+                          }
+                        } catch (error) {
+                          console.error("Error deleting event:", error);
+                        }
                         setConfirmDelete(false);
                       }
                     }}
@@ -369,74 +374,76 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
               </button>
             </div>
           </div>
-          <div className="create-event-container">
-            <div className="event-form">
-              <EventForm isEditMode={isEditMode} />
-            </div>
-
-            <div className="uploadBoxWrapper">
-              <div style={{ maxWidth: "300px", width: "100%" }}>
-                <div
-                  className={`upload-box ${
-                    errors.images?.eventImage ? "upload-box-error" : ""
-                  }`}
-                  onClick={() => setIsUploadShown(true)}
-                >
-                  {image ? (
-                    <img
-                      src={image}
-                      alt="uploaded"
-                      className="uploaded-preview"
-                    />
-                  ) : (
-                    <>
-                      <div className="upload-icon">
-                        <img src={AddImageIcon} alt="addImageIcon" />
-                      </div>
-                      <div>Dodaj fotografiju</div>
-                    </>
-                  )}
-                </div>
-                <div className="error-message">
-                  {errors.images?.eventImage ? (
-                    errors.images?.eventImage.message?.toString()
-                  ) : (
-                    <>&nbsp;</>
-                  )}
-                </div>{" "}
+          <LoadingWrapper loading={isLoading}>
+            <div className="create-event-container">
+              <div className="event-form">
+                <EventForm isEditMode={isEditMode} />
               </div>
-              <button
-                type="button"
-                className="gallery-button"
-                onClick={() => setIsGalleryShown(true)}
-              >
-                Dodaj galeriju
-              </button>
-            </div>
 
-            <div className="spisak-sadrzaja">
-              <SpisakSadrzaja
-                setIsSadrzajOpened={setIsSadrzajOpened}
-                setSelectedSadrzajTab={setSelectedSadrzajTab}
-                isAdresaSet={methods.watch("form.adresa")?.length > 0}
-              />
-            </div>
+              <div className="uploadBoxWrapper">
+                <div style={{ maxWidth: "300px", width: "100%" }}>
+                  <div
+                    className={`upload-box ${
+                      errors.images?.eventImage ? "upload-box-error" : ""
+                    }`}
+                    onClick={() => setIsUploadShown(true)}
+                  >
+                    {image ? (
+                      <img
+                        src={image}
+                        alt="uploaded"
+                        className="uploaded-preview"
+                      />
+                    ) : (
+                      <>
+                        <div className="upload-icon">
+                          <img src={AddImageIcon} alt="addImageIcon" />
+                        </div>
+                        <div>Dodaj fotografiju</div>
+                      </>
+                    )}
+                  </div>
+                  <div className="error-message">
+                    {errors.images?.eventImage ? (
+                      errors.images?.eventImage.message?.toString()
+                    ) : (
+                      <>&nbsp;</>
+                    )}
+                  </div>{" "}
+                </div>
+                <button
+                  type="button"
+                  className="gallery-button"
+                  onClick={() => setIsGalleryShown(true)}
+                >
+                  Dodaj galeriju
+                </button>
+              </div>
 
-            <div className="spisak-karata">
-              <SpisakKarata
-                onKartaClick={handleKartaClick}
-                isDateSet={
-                  !!methods.watch("form.datumPocetka") &&
-                  !!methods.watch("form.datumZavrsetka")
-                }
-                isEditMode={isEditMode}
-              />
-            </div>
+              <div className="spisak-sadrzaja">
+                <SpisakSadrzaja
+                  setIsSadrzajOpened={setIsSadrzajOpened}
+                  setSelectedSadrzajTab={setSelectedSadrzajTab}
+                  isAdresaSet={methods.watch("form.adresa")?.length > 0}
+                />
+              </div>
 
-            <div className="schedule">
-              <Schedule />
+              <div className="spisak-karata">
+                <SpisakKarata
+                  onKartaClick={handleKartaClick}
+                  isDateSet={
+                    !!methods.watch("form.datumPocetka") &&
+                    !!methods.watch("form.datumZavrsetka")
+                  }
+                  isEditMode={isEditMode}
+                />
+              </div>
+
+              <div className="schedule">
+                <Schedule />
+              </div>
             </div>
-          </div>
+          </LoadingWrapper>
         </form>
       </div>
 

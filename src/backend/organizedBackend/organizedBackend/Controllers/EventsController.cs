@@ -364,13 +364,44 @@ public class EventsController : ControllerBase
 
         return Ok(new { message = "Event updated successfully." });
     }
-
+    
+    [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id)
     {
-        var deletedSuccessfully = await _eventService.DeleteAsync(id);
-        if (!deletedSuccessfully) return NotFound();
-        return NoContent();
+        // Extract the email of the authenticated user from the JWT
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized(new { message = "User not authenticated." });
+
+        try
+        {
+            // Fetch the event to check ownership
+            var ev = await _eventService.GetByIdAsync(id);
+            if (ev == null)
+                return NotFound(new { message = "Event not found." });
+
+            // Fetch the user to verify ownership
+            var users = await _userService.GetAllUsersAsync();
+            var user = users.FirstOrDefault(u => u.Email == email);
+            if (user == null)
+                return Unauthorized(new { message = "User not found." });
+
+            // Check if the authenticated user is the owner of the event
+            if (ev.OwnerId != user.Id)
+                return Forbid("You are not authorized to delete this event.");
+
+            // Proceed with deletion
+            var deletedSuccessfully = await _eventService.DeleteAsync(id);
+            if (!deletedSuccessfully)
+                return StatusCode(500, new { message = "Failed to delete the event." });
+
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 
     [HttpGet("filter")]

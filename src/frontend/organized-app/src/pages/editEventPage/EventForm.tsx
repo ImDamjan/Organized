@@ -183,11 +183,9 @@ const EventForm = ({ isEditMode }: props) => {
                 timeIntervals={15}
                 dateFormat="dd.MM.yyyy HH:mm"
                 placeholderText="Izaberite datum i vreme"
-                className={
-                  errors.form?.datumPocetka
-                    ? "custom-datepicker-input error"
-                    : "custom-datepicker-input"
-                }
+                className={`custom-datepicker-input ${
+                  errors.form?.datumPocetka ? "error" : ""
+                } ${isEditMode ? "gray-input" : ""}`}
                 minDate={new Date()}
                 maxDate={selectedEndDate ?? new Date(2099, 11, 31)}
                 maxTime={getStartMaxTime(field.value, selectedEndDate)}
@@ -223,11 +221,9 @@ const EventForm = ({ isEditMode }: props) => {
                 timeIntervals={15}
                 dateFormat="dd.MM.yyyy HH:mm"
                 placeholderText="Izaberite datum i vreme"
-                className={
-                  errors.form?.datumZavrsetka
-                    ? "custom-datepicker-input error"
-                    : "custom-datepicker-input"
-                }
+                className={`custom-datepicker-input ${
+                  errors.form?.datumZavrsetka ? "error" : ""
+                } ${isEditMode ? "gray-input" : ""}`}
                 minDate={selectedStartDate || new Date()}
                 minTime={getEndMinTime(field.value, selectedStartDate)}
                 maxTime={new Date(new Date().setHours(23, 45, 0, 0))}

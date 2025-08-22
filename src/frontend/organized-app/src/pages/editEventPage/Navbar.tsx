@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "../Login";
 import { verifyLogin, logout } from "../../services/api";
 import { useUserContext } from "../../UserContext";
+const url = import.meta.env.VITE_API_URL;
 
 const Navbar = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -12,8 +13,10 @@ const Navbar = () => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [prevScrollPos, setPrevScrollPos] = useState(0);
   const [navbarVisible, setNavbarVisible] = useState(true);
+  const [profilePic, setProfilePic] = useState(DefaultUserIcon);
 
   const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const data = useState();
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { setRole } = useUserContext();
@@ -27,6 +30,9 @@ const Navbar = () => {
       if (typeof data?.isPosetilac === "boolean") {
         setRole(data.isPosetilac ? "posetilac" : "organizator");
       }
+      console.log(`${url}/${data.profileImage}`);
+      if (data.profileImage) setProfilePic(`${url}/${data.profileImage}`);
+      else setProfilePic(DefaultUserIcon);
     };
     checkLoginStatus();
   }, []);
@@ -109,7 +115,7 @@ const Navbar = () => {
               <div className="profile-wrapper" ref={dropdownRef}>
                 <img
                   className="profile-btn"
-                  src={DefaultUserIcon}
+                  src={profilePic}
                   alt="userIcon"
                   onClick={handleUserClick}
                 />
