@@ -62,7 +62,7 @@ textarea {
 .form-tags {
   display: flex;
   gap: 0.5rem;
-
+}
 
 .tag-btn {
   background-color: white;

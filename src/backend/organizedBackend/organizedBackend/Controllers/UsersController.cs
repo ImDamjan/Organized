@@ -41,8 +41,8 @@ public class UsersController : ControllerBase
                 Response.Cookies.Append("jwt", result.token, new CookieOptions
                 {
                     HttpOnly = true,
-                    Secure = true, // Set to true if using HTTPS
-                    SameSite = SameSiteMode.Strict,
+                    Secure = false,
+                    SameSite = SameSiteMode.Lax,
                     Expires = DateTimeOffset.UtcNow.AddDays(1)
                 });
 
@@ -60,7 +60,7 @@ public class UsersController : ControllerBase
         Response.Cookies.Append("jwt", "", new CookieOptions
         {
             HttpOnly = true,
-            Secure = true, // Set to true if using HTTPS
+            Secure = false,
             SameSite = SameSiteMode.Strict,
             Expires = DateTimeOffset.UtcNow.AddDays(-1)
         });
