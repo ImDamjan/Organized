@@ -146,7 +146,7 @@ const defaultSadrzaj = [
   { tip: "Smeštaj", color: "#81C784", stand: [] },
 ];
 
-const CreateEvent = ({ isEditMode = true }: { isEditMode?: boolean }) => {
+const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
@@ -186,7 +186,13 @@ const CreateEvent = ({ isEditMode = true }: { isEditMode?: boolean }) => {
         const data = await getEventById(id);
 
         // Extract gallery and remove from data
-        const gallery = [...(data.galerija || [])];
+        const galleryBlobsPromises = (data.galerija || []).map(async (item) => {
+          const galleryBlob = await fetch(`${url}/${item}`, {
+            credentials: "include",
+          }).then((res) => res.blob());
+          return galleryBlob;
+        });
+        const galleryBlobs = await Promise.all(galleryBlobsPromises);
         delete data.galerija;
 
         // Fetch main event image as blob
@@ -200,7 +206,7 @@ const CreateEvent = ({ isEditMode = true }: { isEditMode?: boolean }) => {
         const imageUrl = URL.createObjectURL(eventImageBlob);
         setImage(imageUrl);
 
-        methods.setValue("images.gallery", gallery);
+        methods.setValue("images.gallery", galleryBlobs);
 
         // Fill form values
         methods.setValue("form.name", data.name ?? "");
@@ -212,6 +218,8 @@ const CreateEvent = ({ isEditMode = true }: { isEditMode?: boolean }) => {
         methods.setValue("form.grad", data.grad ?? "");
         methods.setValue("form.opis", data.opis ?? "");
         methods.setValue("form.sadrzaj", data.sadrzaj ?? []);
+        methods.setValue("form.kategorije", data.kategorije ?? []);
+        methods.setValue("form.raspored", data.raspored ?? []);
         const karte = (data.karte || []).map(
           ({ id, vaziOd, vaziDo, ...rest }) => ({
             Id: id,
@@ -319,27 +327,40 @@ const CreateEvent = ({ isEditMode = true }: { isEditMode?: boolean }) => {
       <div className="createPageWrapper">
         <form>
           <div className="headingWrapper">
-            <h1 id="eventPageHeading">Kreiraj događaj</h1>
+            <h1 id="eventPageHeading">
+              {isEditMode ? "Ažuriraj događaj" : "Kreiraj događaj"}
+            </h1>
             <div className="buttons-container">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!confirmDelete) {
-                    setConfirmDelete(true);
-                    setShakeDelete(true);
-                    setTimeout(() => setShakeDelete(false), 300);
-                    setTimeout(() => setConfirmDelete(false), 900);
-                  } else {
-                    handleDeleteEvent();
-                    setConfirmDelete(false);
-                  }
-                }}
-                className={`delete-event-button ${
-                  confirmDelete ? "confirm-delete" : ""
-                } ${shakeDelete ? "shake" : ""}`}
-              >
-                Obriši događaj
-              </button>
+              {isEditMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!confirmDelete) {
+                        setConfirmDelete(true);
+                        setShakeDelete(true);
+                        setTimeout(() => setShakeDelete(false), 300);
+                        setTimeout(() => setConfirmDelete(false), 900);
+                      } else {
+                        handleDeleteEvent();
+                        setConfirmDelete(false);
+                      }
+                    }}
+                    className={`delete-event-button ${
+                      confirmDelete ? "confirm-delete" : ""
+                    } ${shakeDelete ? "shake" : ""}`}
+                  >
+                    Obriši događaj
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/myEvents")}
+                    className="cancel-event-button"
+                  >
+                    Otkaži
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={methods.handleSubmit(handlePublish)}
@@ -350,7 +371,7 @@ const CreateEvent = ({ isEditMode = true }: { isEditMode?: boolean }) => {
           </div>
           <div className="create-event-container">
             <div className="event-form">
-              <EventForm />
+              <EventForm isEditMode={isEditMode} />
             </div>
 
             <div className="uploadBoxWrapper">
@@ -408,6 +429,7 @@ const CreateEvent = ({ isEditMode = true }: { isEditMode?: boolean }) => {
                   !!methods.watch("form.datumPocetka") &&
                   !!methods.watch("form.datumZavrsetka")
                 }
+                isEditMode={isEditMode}
               />
             </div>
 

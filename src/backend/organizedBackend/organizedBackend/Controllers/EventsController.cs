@@ -268,18 +268,6 @@ public class EventsController : ControllerBase
         if (!root.TryGetProperty("opis", out var opisProp) || string.IsNullOrWhiteSpace(opisProp.GetString()))
             return BadRequest("opis is required.");
 
-        // Validate sadrzaj -> stand
-        if (root.TryGetProperty("sadrzaj", out var sadrzajProp) && sadrzajProp.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var sadrzajItem in sadrzajProp.EnumerateArray())
-            {
-                if (!sadrzajItem.TryGetProperty("stand", out var standProp) || standProp.ValueKind != JsonValueKind.Array || standProp.GetArrayLength() == 0)
-                {
-                    return BadRequest("Each object in sadrzaj must have a non-empty stand array if sadrzaj is provided.");
-                }
-            }
-        }
-
         // Deserialize event data
         var eventJsonWithoutKarte = new Dictionary<string, JsonElement>();
         foreach (var prop in root.EnumerateObject())
@@ -329,6 +317,44 @@ public class EventsController : ControllerBase
             }
 
             existingEvent.Image = Path.Combine("eventImages", uniqueFileName).Replace("\\", "/");
+        }
+
+        // Handle gallery images
+        var galleryUploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "eventImages");
+
+        // Delete existing gallery images
+        if (existingEvent.Galerija != null)
+        {
+            foreach (var galleryImage in existingEvent.Galerija)
+            {
+                var galleryImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", galleryImage);
+                if (System.IO.File.Exists(galleryImagePath))
+                {
+                    System.IO.File.Delete(galleryImagePath);
+                }
+            }
+        }
+
+        // Save new gallery images
+        existingEvent.Galerija = new List<string>();
+        var galleryImages = new List<IFormFile?> { form.Image1, form.Image2, form.Image3, form.Image4 };
+
+        for (int i = 0; i < galleryImages.Count; i++)
+        {
+            var img = galleryImages[i];
+            if (img != null)
+            {
+                var ext = Path.GetExtension(img.FileName);
+                var galleryFileName = $"{id}_gallery_{i + 1}{ext}";
+                var galleryFilePath = Path.Combine(galleryUploadsFolder, galleryFileName);
+
+                using (var stream = new FileStream(galleryFilePath, FileMode.Create))
+                {
+                    await img.CopyToAsync(stream);
+                }
+
+                existingEvent.Galerija.Add(Path.Combine("eventImages", galleryFileName).Replace("\\", "/"));
+            }
         }
 
         // Update the event in the database

@@ -35,8 +35,14 @@ function App() {
           <Route path="/event/:id" element={<EventDetails events={events} />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/createEvent" element={<CreateEvent />} />
-          <Route path="/editEvent/:id" element={<CreateEvent />} />
+          <Route
+            path="/createEvent"
+            element={<CreateEvent isEditMode={false} />}
+          />
+          <Route
+            path="/editEvent/:id"
+            element={<CreateEvent isEditMode={true} />}
+          />
           <Route path="/myEvents" element={<MyEvents />} />
           <Route path="/profil" element={<ProfilePage />} />
           <Route path="/test" element={<TestState />} />

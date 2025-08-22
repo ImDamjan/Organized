@@ -10,9 +10,10 @@ import { ObjectId } from "bson";
 type Props = {
   isDateSet: boolean;
   onKartaClick: (k: Karta) => void;
+  isEditMode: boolean;
 };
 
-const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
+const SpisakKarata = ({ isDateSet, onKartaClick, isEditMode }: Props) => {
   const {
     control,
     watch,
@@ -74,6 +75,7 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
     <div className="spisakMainWrapper">
       <div className="topWrapperSadrzaj">
         <h1>Spisak karata</h1>
+
         <div className="error-message">
           {isDuplicate ? "Naziv karte mora da se razlikuje!" : <>&nbsp;</>}
         </div>
@@ -83,7 +85,11 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
           (!listaKarata || listaKarata.length === 0) && !isAdding ? "empty" : ""
         }`}
       >
-        {!isDateSet ? (
+        {isEditMode ? (
+          <EmptyMessage svg="datum">
+            Ne možete da menjate karte nakon inicijalne kreacije događaja!
+          </EmptyMessage>
+        ) : !isDateSet ? (
           <EmptyMessage svg="datum">
             Morate uneti početni i završni datum da biste napravili spisak
             karata!
@@ -162,7 +168,7 @@ const SpisakKarata = ({ isDateSet, onKartaClick }: Props) => {
         )}
       </div>
 
-      {isDateSet && (
+      {isDateSet && !isEditMode && (
         <AddButton
           onClick={() => {
             if (!isAdding) {
