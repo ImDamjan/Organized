@@ -14,17 +14,8 @@ public class User
     [BsonElement("prezime")]
     public string Prezime { get; set; } = string.Empty;
 
-    [BsonElement("adresa")]
-    public string Adresa { get; set; } = string.Empty;
-
     [BsonElement("telefon")]
     public string Telefon { get; set; } = string.Empty;
-
-    [BsonElement("drzava")]
-    public string Drzava { get; set; } = string.Empty;
-
-    [BsonElement("grad")]
-    public string Grad { get; set; } = string.Empty;
 
     [BsonElement("email")]
     public string Email { get; set; } = string.Empty;
@@ -34,9 +25,6 @@ public class User
 
     [BsonElement("lozinkaSalt")]
     public byte[] LozinkaSalt { get; set; }
-
-    [BsonElement("isPosetilac")]
-    public bool IsPosetilac { get; set; } = false;
 
     [BsonElement("profilna")]
     public string Profilna { get; set; } = string.Empty;

@@ -38,8 +38,6 @@ public class UsersController : ControllerBase
             {
                 var result = await _userService.LoginAsync(dto);
                 if (result.token == null) return Unauthorized("Invalid credentials");
-
-                // Set the JWT token as a cookie
                 Response.Cookies.Append("jwt", result.token, new CookieOptions
                 {
                     HttpOnly = true,
@@ -48,7 +46,7 @@ public class UsersController : ControllerBase
                     Expires = DateTimeOffset.UtcNow.AddDays(1)
                 });
 
-                return Ok(new { message = "Login successful", isPosetilac = result.isPosetilac });
+                return Ok(new { message = "Login successful" });
             }
             catch (Exception ex)
             {
@@ -143,12 +141,122 @@ public class UsersController : ControllerBase
     {
         var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
         var isPosetilacClaim = User.FindFirst("IsPosetilac")?.Value;
-        bool isPosetilac = false;
-        if (!string.IsNullOrEmpty(isPosetilacClaim))
+
+        return Ok(new { isLoggedIn = true, email });
+    }
+
+    [Authorize]
+    [HttpPut("update")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UpdateUser([FromForm] string ime, [FromForm] string prezime, [FromForm] string telefon, IFormFile? profileImage)
+    {
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized("User not authenticated.");
+
+        try
         {
-            bool.TryParse(isPosetilacClaim, out isPosetilac);
+            string? profileImagePath = null;
+
+            // Handle profile image upload
+            if (profileImage != null)
+            {
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "profileImages");
+                if (!Directory.Exists(uploadsFolder))
+                    Directory.CreateDirectory(uploadsFolder);
+
+                var fileExtension = Path.GetExtension(profileImage.FileName);
+                var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
+                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await profileImage.CopyToAsync(stream);
+                }
+
+                profileImagePath = Path.Combine("profileImages", uniqueFileName).Replace("\\", "/");
+            }
+
+            // Update user information
+            var dto = new UpdateUserDto
+            {
+                Ime = ime,
+                Prezime = prezime,
+                Telefon = telefon
+            };
+
+            // Pass the new profile image path to the service
+            await _userService.UpdateUserAsync(email, dto, profileImagePath);
+            return Ok(new { message = "User information updated successfully." });
         }
-        return Ok(new { isLoggedIn = true, email, isPosetilac });
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [Authorize]
+    [HttpPut("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized("User not authenticated.");
+
+        try
+        {
+            await _userService.ChangePasswordAsync(email, dto);
+            return Ok(new { message = "Password changed successfully." });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetUserInfo()
+    {
+        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (string.IsNullOrEmpty(email))
+            return Unauthorized("User not authenticated.");
+
+        try
+        {
+            var users = await _userService.GetAllUsersAsync();
+            var user = users.FirstOrDefault(u => u.Email == email);
+
+            if (user == null)
+                return NotFound("User not found.");
+
+            // Check if the profile image exists
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var profileImagePath = Path.Combine(uploadsFolder, user.Profilna ?? string.Empty);
+            var defaultImagePath = Path.Combine("profileImages", "defaultUserIcon.svg").Replace("\\", "/");
+
+            var profileImage = System.IO.File.Exists(profileImagePath)
+                ? user.Profilna
+                : defaultImagePath;
+
+            var userInfo = new
+            {
+                ime = user.Ime,
+                prezime = user.Prezime,
+                brojTelefona = user.Telefon,
+                email = user.Email,
+                profilna = profileImage
+            };
+
+            return Ok(userInfo);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 
     // Changed: no userId in route, use JWT claim instead

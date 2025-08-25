@@ -184,137 +184,137 @@ const Home = () => {
 
   return (
     <div className="full-page">
-    <div className="home-wrapper">
-      <div className="main-content">
-        <Navbar />
-        <div className="main-wrapper">
-          <h1 className="title">Sva dešavanja</h1>
-          <div className="home-container">
-            <div className="search-bar-wrapper">
-              <div className="search-bar-container">
-                <input
-                  type="text"
-                  placeholder="Pretraži željeni događaj..."
-                  className="search-input"
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                />
-                <FaSearch style={{ marginLeft: "8px" }} />
+      <div className="home-wrapper">
+        <div className="main-content">
+          <Navbar />
+          <div className="main-wrapper">
+            <h1 className="title">Sva dešavanja</h1>
+            <div className="home-container">
+              <div className="search-bar-wrapper">
+                <div className="search-bar-container">
+                  <input
+                    type="text"
+                    placeholder="Pretraži željeni događaj..."
+                    className="search-input"
+                    value={searchValue}
+                    onChange={(e) => setSearchValue(e.target.value)}
+                  />
+                  <FaSearch style={{ marginLeft: "8px" }} />
+                </div>
               </div>
-            </div>
 
-            <div className="filters-wrapper">
-              <Select
-                styles={{ control: (base) => ({ ...base, height: "100%" }) }}
-                options={categoryOptions}
-                value={category}
-                isSearchable={false}
-                onChange={(selected) => setCategory(selected || [])}
-                placeholder="Izaberite kategorije"
-                isClearable
-                isMulti
-                classNamePrefix="react-select"
-              />
+              <div className="filters-wrapper">
+                <Select
+                  styles={{ control: (base) => ({ ...base, height: "100%" }) }}
+                  options={categoryOptions}
+                  value={category}
+                  isSearchable={false}
+                  onChange={(selected) => setCategory(selected || [])}
+                  placeholder="Izaberite kategorije"
+                  isClearable
+                  isMulti
+                  classNamePrefix="react-select"
+                />
 
-              <Select
-                styles={{ control: (base) => ({ ...base, height: "100%" }) }}
-                options={cityOptions}
-                value={selectedCities}
-                isSearchable={false}
-                onChange={(selected) => setSelectedCities(selected || [])}
-                placeholder="Izaberite gradove"
-                isClearable
-                isMulti
-                classNamePrefix="react-select"
-              />
+                <Select
+                  styles={{ control: (base) => ({ ...base, height: "100%" }) }}
+                  options={cityOptions}
+                  value={selectedCities}
+                  isSearchable={false}
+                  onChange={(selected) => setSelectedCities(selected || [])}
+                  placeholder="Izaberite gradove"
+                  isClearable
+                  isMulti
+                  classNamePrefix="react-select"
+                />
 
-              <DatePicker
-                selected={datumOd}
-                onChange={(date) => setDatumOd(date)}
-                dateFormat="yyyy-MM-dd"
-                placeholderText="Datum od"
-                className="filter-date"
-                isClearable
-              />
+                <DatePicker
+                  selected={datumOd}
+                  onChange={(date) => setDatumOd(date)}
+                  dateFormat="yyyy-MM-dd"
+                  placeholderText="Datum od"
+                  className="filter-date"
+                  isClearable
+                />
 
-              <DatePicker
-                selected={datumDo}
-                onChange={(date) => setDatumDo(date)}
-                dateFormat="yyyy-MM-dd"
-                placeholderText="Datum do"
-                className="filter-date"
-                isClearable
-              />
-            </div>
+                <DatePicker
+                  selected={datumDo}
+                  onChange={(date) => setDatumDo(date)}
+                  dateFormat="yyyy-MM-dd"
+                  placeholderText="Datum do"
+                  className="filter-date"
+                  isClearable
+                />
+              </div>
 
-            <div className="event-grid">
-              {events.map((event, index) => {
-                const isLast = index === events.length - 1;
-                return (
-                  <div
-                    className="event-card"
-                    key={event.id || `${event.name}-${index}`}
-                    ref={isLast ? lastEventRef : null}
-                    onClick={() => navigate(`/event/${event.id}`)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <img src={`${url}/${event.image}`} alt="Event" />
-                    <div className="event-info">
-                      <p className="event-date">
-                        <FaRegCalendarAlt className="icon" />
-                        {new Date(event.datumPocetka).toLocaleDateString(
-                          "sr-Latn-RS",
-                          {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          },
-                        )}
-                      </p>
-                      <h2>{event.name.length > 38
-                          ? `${event.name.slice(0, 38)}...`
-                          : event.name}</h2>
-                      <p className="event-location">
-                        {event.brojPrijavljenih} ljudi prijavljeno –{" "}
-                        {event.grad}
-                      </p>
-                      <p className="event-description">
-                        {event.opis.length > 95
-                          ? `${event.opis.slice(0, 95)}...`
-                          : event.opis}
-                      </p>
-                      <div>
-                        {event.kategorije?.map((k, i) => (
-                          <span key={i} className="category-button">
-                            {formatirajKategoriju(k)}
-                          </span>
-                        ))}
+              <div className="event-grid">
+                {events.map((event, index) => {
+                  const isLast = index === events.length - 1;
+                  return (
+                    <div
+                      className="event-card"
+                      key={event.id || `${event.name}-${index}`}
+                      ref={isLast ? lastEventRef : null}
+                      onClick={() => navigate(`/event/${event.id}`)}
+                      style={{ cursor: "pointer" }}
+                    >
+                      <img src={`${url}/${event.image}`} alt="Event" />
+                      <div className="event-info">
+                        <p className="event-date">
+                          <FaRegCalendarAlt className="icon" />
+                          {new Date(event.datumPocetka).toLocaleDateString(
+                            "sr-Latn-RS",
+                            {
+                              year: "numeric",
+                              month: "long",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            },
+                          )}
+                        </p>
+                        <h2>
+                          {event.name.length > 38
+                            ? `${event.name.slice(0, 38)}...`
+                            : event.name}
+                        </h2>
+                        <p className="event-location">
+                          {event.brojPrijavljenih} ljudi prijavljeno –{" "}
+                          {event.grad}
+                        </p>
+                        <p className="event-description">
+                          {event.opis.length > 95
+                            ? `${event.opis.slice(0, 95)}...`
+                            : event.opis}
+                        </p>
+                        <div>
+                          {event.kategorije?.map((k, i) => (
+                            <span key={i} className="category-button">
+                              {formatirajKategoriju(k)}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-              {!isLoading && events.length === 0 && <p>Nema rezultata.</p>}
-              {isLoading && <p>Učitavanje...</p>}
+                  );
+                })}
+                {!isLoading && events.length === 0 && <p>Nema rezultata.</p>}
+                {isLoading && <p>Učitavanje...</p>}
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {showScrollTop && (
-        <button className="scroll-to-top" onClick={scrollToTop}>
-          ↑
-        </button>
-      )}
-      
-    </div>
-    <div>
-        <Footer/>
+        {showScrollTop && (
+          <button className="scroll-to-top" onClick={scrollToTop}>
+            ↑
+          </button>
+        )}
+      </div>
+      <div>
+        <Footer />
       </div>
     </div>
-    
   );
 };
 

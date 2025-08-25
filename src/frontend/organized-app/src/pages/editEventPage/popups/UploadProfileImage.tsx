@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import Croppie from "croppie";
 import "croppie/croppie.css";
 import "./UploadImage.css";
@@ -22,6 +23,12 @@ const UploadProfileImage = ({
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
   const croppieInstance = useRef<Croppie | null>(null);
   const croppieContainerRef = useRef<HTMLDivElement>(null);
+
+  const {
+    setValue,
+    formState: { errors },
+    clearErrors,
+  } = useFormContext();
 
   const handleClickWrapper = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).id === "uploadImageWrapper") {
@@ -58,7 +65,7 @@ const UploadProfileImage = ({
     reader.onload = () => {
       if (croppieInstance.current) croppieInstance.current.destroy();
 
-      const croppie = new Croppie(croppieContainerRef.current, {
+      const croppie = new Croppie(croppieContainerRef.current!, {
         showZoomer: true,
         enableOrientation: true,
         mouseWheelZoom: true,
@@ -89,7 +96,10 @@ const UploadProfileImage = ({
         size: "viewport",
       });
 
-      setUploadedBlob(blob); // Save blob to parent state
+      const file = new File([blob], "profileImage.png", { type: blob.type });
+
+      setUploadedBlob(file); // sad je ovo File, ne čist Blob
+      setValue("profileImage", file, { shouldValidate: true });
 
       croppieInstance.current.destroy();
       croppieInstance.current = null;

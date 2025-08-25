@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   ActivityIndicator,
   TouchableOpacity,
+  ScrollView
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -14,11 +15,12 @@ import { RootStackParamList } from "../navigation/types";
 import SearchBar from "../components/my-events-page/SearchBar";
 import EventCard from "../components/my-events-page/EventCard";
 import CreateEventButton from "../components/my-events-page/CreateEventButton";
-import axios from "axios";
-import { API_URL } from "../config";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Modal } from 'react-native';
+import EventsCalendar from '../components/my-events-page/EventsCalendar';
+import api from '../api/axios';
 
-type ApiEvent = {
+export type ApiEvent = {
   eventId: string;
   eventName: string;
   startDate: string;
@@ -27,7 +29,7 @@ type ApiEvent = {
   registeredCount: number;
 };
 
-type FormattedEvent = {
+export type FormattedEvent = {
   id: string;
   title: string;
   dateTime: string;
@@ -36,12 +38,8 @@ type FormattedEvent = {
   type: 'organized' | 'registered';
 };
 
-type MyEventsResponse = {
-  organized: ApiEvent[];
-  registered: ApiEvent[];
-};
-
 const MyEventsPage = () => {
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [search, setSearch] = useState("");
   const [events, setEvents] = useState<FormattedEvent[]>([]);
@@ -51,43 +49,25 @@ const MyEventsPage = () => {
 
   const fetchMyEvents = async () => {
     try {
-      const token = await AsyncStorage.getItem("token");
-      if (!token) {
-        throw new Error("Niste prijavljeni");
+      setLoading(true);
+      
+      const jwt = await AsyncStorage.getItem('jwt');
+      if (!jwt) {
+        navigation.navigate('Login');
+        return;
       }
 
-      const verifyResponse = await axios.get(`${API_URL}/Users/verify-login`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      if (verifyResponse.data?.isPosetilac) {
-        throw new Error("Samo organizatori mogu videti svoje događaje");
-      }
-
-      const response = await axios.get<MyEventsResponse>(`${API_URL}/Events/my-events`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      if (!response.data) {
-        throw new Error("Neočekivani format podataka");
-      }
-
-      const formatEvents = (events: ApiEvent[], type: 'organized' | 'registered') => {
-        return events.map((event: ApiEvent) => {
+      const response = await api.get('/Events/my-events');
+      
+      const formatEvents = (events: any[], type: 'organized' | 'registered') => {
+        return events.map((event) => {
           const endDate = new Date(event.endDate);
           const now = new Date();
           
-          const formatDate = (date: Date) => {
-            const day = date.getDate().toString().padStart(2, '0');
-            const month = (date.getMonth() + 1).toString().padStart(2, '0');
-            const year = date.getFullYear();
-            return `${day}.${month}.${year}.`;
-          };
-
           return {
             id: event.eventId,
             title: event.eventName,
-            dateTime: formatDate(endDate),
+            dateTime: endDate.toLocaleDateString('sr-RS'),
             status: now > endDate ? "Istekao" : "Aktivan",
             views: event.registeredCount || 0,
             type: type
@@ -103,13 +83,12 @@ const MyEventsPage = () => {
       setEvents(allEvents);
       setError("");
     } catch (error: any) {
-      console.error("[DEBUG] Error details:", {
-        message: error.message,
-        response: error.response?.data,
-        stack: error.stack
-      });
-      setError(error.message || "Došlo je do greške");
-      setEvents([]);
+      if (error.response?.status === 401) {
+        await AsyncStorage.removeItem('jwt');
+        navigation.navigate('Login');
+      } else {
+        setError(error.message || "Došlo je do greške");
+      }
     } finally {
       setLoading(false);
     }
@@ -152,8 +131,16 @@ const MyEventsPage = () => {
   return (
     <SafeAreaView style={styles.wrapper}>
       <View style={styles.container}>
-        <Text style={styles.heading}>Moji događaji</Text>
-        
+        <View style={styles.header}>
+          <Text style={styles.heading}>Moji događaji</Text>
+          <TouchableOpacity 
+            style={styles.calendarButton}
+            onPress={() => setIsCalendarVisible(true)}
+          >
+            <Text style={styles.calendarButtonText}>Kalendar</Text>
+          </TouchableOpacity>
+        </View>
+
         <View style={styles.toggleContainer}>
           <TouchableOpacity
             style={[
@@ -187,7 +174,6 @@ const MyEventsPage = () => {
           renderItem={({ item }) => (
             <EventCard 
               event={item}
-              
             />
           )}
           contentContainerStyle={{ gap: 12 }}
@@ -200,6 +186,15 @@ const MyEventsPage = () => {
             </Text>
           }
         />
+        
+        <Modal visible={isCalendarVisible} animationType="slide">
+          <ScrollView contentContainerStyle={styles.modalContainer}>
+            <TouchableOpacity style={styles.closeButton} onPress={() => setIsCalendarVisible(false)}>
+              <Text style={styles.closeButtonText}>×</Text>
+            </TouchableOpacity>
+            <EventsCalendar events={events} />
+          </ScrollView>
+        </Modal>
         
         <CreateEventButton />
       </View>
@@ -217,10 +212,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fff",
   },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   heading: {
     fontSize: 22,
     fontFamily: "Rubik-Semibold",
-    marginBottom: 16,
     color: "#333333",
   },
   toggleContainer: {
@@ -267,6 +267,38 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: "#FFFFFF",
     fontFamily: "Rubik-Medium",
+  },
+  calendarButton: {
+    backgroundColor: '#E8D9C8',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+  calendarButtonText: {
+    color: '#5D4037',
+    fontFamily: 'Rubik-Medium',
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: '#FAF4EF',
+    paddingTop: 50,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    zIndex: 1,
+    backgroundColor: '#B8651B',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  closeButtonText: {
+    color: 'white',
+    fontSize: 24,
+    lineHeight: 24,
   },
 });
 

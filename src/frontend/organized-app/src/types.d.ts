@@ -151,3 +151,12 @@ type FinalPayload = {
     gallery: File[];
   };
 };
+
+//profile schema
+type ProfileForm = {
+  formData: {
+    ime: string;
+  };
+  profileImage: File;
+};
+

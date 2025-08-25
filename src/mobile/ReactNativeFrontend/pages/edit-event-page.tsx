@@ -7,6 +7,7 @@ import {
   Text,
   TextInput,
   Alert,
+  Modal,
   ActivityIndicator,
 } from "react-native";
 import axios from "axios";
@@ -22,8 +23,10 @@ import { RootStackParamList } from "../navigation/types";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import categories from "../data/searchCategories.json";
-import cities from "../data/serbianCities.json";
 import { Picker } from "@react-native-picker/picker";
+import LocationSearch from "../components/util/LocationSearch";
+import StaticMapView from "../components/util/StaticMapView";
+import { toLatin } from "../utils/transliteration";
 
 type RouteParams = {
   eventId: string;
@@ -38,15 +41,18 @@ type TicketType = {
   maxKolicina: number;
 };
 
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
 const EditEventPage = () => {
   const route = useRoute();
   const { eventId } = route.params as RouteParams;
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation = useNavigation<NavigationProp>();
   
   const [imageUri, setImageUri] = useState("");
   const [originalImageUri, setOriginalImageUri] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isGeocoding, setIsGeocoding] = useState(false);
 
   const [form, setForm] = useState({
     naziv: "",
@@ -58,6 +64,18 @@ const EditEventPage = () => {
     grad: "",
     drzava: "Srbija",
     organizator: "",
+    koordinate: { lat: 0, lng: 0 }
+  });
+
+  const [editTicketModalVisible, setEditTicketModalVisible] = useState(false);
+  const [currentTicketIndex, setCurrentTicketIndex] = useState<number | null>(null);
+  const [editedTicket, setEditedTicket] = useState<TicketType>({
+    naziv: "",
+    cena: 0,
+    opis: "",
+    vaziOd: new Date(),
+    vaziDo: new Date(),
+    maxKolicina: 0,
   });
 
   const [kategorijaInput, setKategorijaInput] = useState("");
@@ -79,6 +97,7 @@ const EditEventPage = () => {
       tip: string;
       color: string;
       stand: {
+        nazivStanda: string;
         dobavljac: string;
         lokacija: { lat: number; lng: number };
         stavke: { imeStavke: string; kolicinaStavke: string }[];
@@ -95,13 +114,7 @@ const EditEventPage = () => {
         });
 
         const eventData = response.data;
-        console.log("COMPLETE API RESPONSE:", JSON.stringify(eventData, null, 2));
 
-        if (eventData.karte && eventData.karte.length > 0) {
-          console.log("TICKET DATA STRUCTURE:", JSON.stringify(eventData.karte[0], null, 2));
-        }
-        
-        console.log("Organizator:", eventData.organizator);
         setForm({
           naziv: eventData.name,
           brojPosetilaca: eventData.maxPosetilaca.toString(),
@@ -111,11 +124,12 @@ const EditEventPage = () => {
           adresa: eventData.adresa[0]?.label || "",
           grad: eventData.grad,
           drzava: eventData.drzava,
-          organizator: eventData.owner.name,
+          organizator: eventData.organizator,
+          koordinate: eventData.adresa[0]?.koordinateAdrese || { lat: 0, lng: 0 }
         });
 
-        if (eventData.image) {
-          const imageUrl = `${API_URL}/${eventData.image}`;
+        if (eventData.eventImage) {
+          const imageUrl = `${API_URL}/${eventData.eventImage}`;
           setImageUri(imageUrl);
           setOriginalImageUri(imageUrl);
         }
@@ -155,11 +169,7 @@ const EditEventPage = () => {
 
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
-    const date = new Date(dateString);
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}. ${month}. ${year}.`;
+    return new Date(dateString).toLocaleDateString("sr-RS");
   };
 
   const handlePickImage = (uri: string) => {
@@ -174,6 +184,58 @@ const EditEventPage = () => {
     }
   };
 
+  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+    try {
+      setIsGeocoding(true);
+      
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      const response = await axios.get(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=sr`,
+        {
+          headers: {
+            'User-Agent': 'EventApp/1.0 (your@email.com)' 
+          }
+        }
+      );
+      
+      const address = response.data.address;
+      const city = address.city || address.town || address.municipality || "";
+      return toLatin(city); 
+    } catch (error: any) {
+      console.error("Reverse geocoding error:", error);
+      if (error.response?.status === 403) {
+        Alert.alert(
+          "Greška", 
+          "Previše zahteva u kratkom vremenu. Sačekajte malo pre ponovnog pokušaja."
+        );
+      }
+      return "";
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
+
+  const handleLocationFound = async (location: { address: string; lat: number; lng: number; city: string }) => {
+    if (!validateAddress(location.address)) {
+      Alert.alert(
+        "Neispravan format adrese",
+        "Molimo unesite adresu u formatu: 'Ulica Broj, Grad'"
+      );
+      return;
+    }
+
+    setForm({
+      ...form,
+      adresa: location.address, 
+      grad: location.city,
+      koordinate: {
+        lat: location.lat,
+        lng: location.lng
+      }
+    });
+  };
+
   const addKategorija = (kategorija: string) => {
     if (kategorija && !kategorijeList.includes(kategorija)) {
       setKategorijeList([...kategorijeList, kategorija]);
@@ -181,7 +243,7 @@ const EditEventPage = () => {
   };
 
   const addSadrzaj = () => {
-    setSadrzaj([...sadrzaj, { tip: "", color: "#B8651B", stand: [] }]);
+    setSadrzaj([...sadrzaj, { tip: "", color: "", stand: [] }]);
   };
 
   const removeSadrzaj = (index: number) => {
@@ -192,11 +254,42 @@ const EditEventPage = () => {
     navigation.goBack();
   };
 
+  const openEditTicketModal = (index: number) => {
+    setCurrentTicketIndex(index);
+    setEditedTicket(karte[index]);
+    setEditTicketModalVisible(true);
+  };
+
+  const handleTicketChange = (field: keyof TicketType, value: any) => {
+    setEditedTicket(prev => ({ ...prev, [field]: value }));
+  };
+
+  const saveTicketChanges = () => {
+    if (!editedTicket.naziv || !editedTicket.opis || isNaN(editedTicket.cena) || 
+        isNaN(editedTicket.maxKolicina) || !editedTicket.vaziOd || !editedTicket.vaziDo) {
+      Alert.alert("Greška", "Molimo popunite sva obavezna polja");
+      return;
+    }
+
+    if (currentTicketIndex !== null) {
+      const updatedTickets = [...karte];
+      updatedTickets[currentTicketIndex] = editedTicket;
+      setKarte(updatedTickets);
+    }
+    setEditTicketModalVisible(false);
+  };
+
+  const cancelTicketEdit = () => {
+    setEditTicketModalVisible(false);
+  };
+
   const handleSubmit = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || isGeocoding) return;
     setIsSubmitting(true);
 
     const requiredFields = [
+      // Zakomentarišite proveru za sliku dok je funkcionalnost onemogućena
+      // { field: imageUri, message: "Molimo odaberite glavnu sliku događaja." },
       { field: form.naziv, message: "Molimo unesite naziv događaja." },
       { field: form.organizator, message: "Molimo unesite organizatora događaja." },
       {
@@ -224,14 +317,8 @@ const EditEventPage = () => {
       return;
     }
 
-    if (!form.datumPocetka || isNaN(new Date(form.datumPocetka).getTime())) {
-      Alert.alert("Greška", "Molimo unesite validan datum početka");
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (!form.datumZavrsetka || isNaN(new Date(form.datumZavrsetka).getTime())) {
-      Alert.alert("Greška", "Molimo unesite validan datum završetka");
+    if (form.koordinate.lat === 0 && form.koordinate.lng === 0) {
+      Alert.alert("Greška", "Molimo potvrdite lokaciju pomoću pretrage adrese");
       setIsSubmitting(false);
       return;
     }
@@ -255,52 +342,106 @@ const EditEventPage = () => {
     }
 
     try {
-      const updatedEvent = {
+      const rasporedZaSlanje = schedule.map((item) => ({
+        datum: item.datum.toISOString(),
+        vreme: item.vreme.toISOString(),
+        aktivnost: item.aktivnost,
+      }));
+
+      const karteZaSlanje = karte.map((karta) => ({
+        naziv: karta.naziv,
+        cena: karta.cena,
+        opis: karta.opis,
+        vaziOd: karta.vaziOd.toISOString(),
+        vaziDo: karta.vaziDo.toISOString(),
+        maxKolicina: karta.maxKolicina,
+      }));
+
+      const sadrzajArray = sadrzaj.map((item) => ({
+        tip: item.tip,
+        color: item.color,
+        stand: item.stand.map((stand) => ({
+          nazivStanda: stand.nazivStanda,
+          dobavljac: stand.dobavljac,
+          lokacija: stand.lokacija,
+          stavke: stand.stavke.map((stavka) => ({
+            imeStavke: stavka.imeStavke,
+            kolicinaStavke: stavka.kolicinaStavke,
+          })),
+        })),
+      }));
+
+      const finalPayload = {
         name: form.naziv,
         organizator: form.organizator,
-        maxPosetilaca: Number(form.brojPosetilaca),
-        adresa: [{ label: form.adresa, koordinateAdrese: { lat: 0, lng: 0 } }],
+        maxPosetilaca: Number(form.brojPosetilaca) || 0,
+        adresa: [
+          {
+            label: form.adresa,
+            koordinateAdrese: form.koordinate
+          },
+        ],
         opis: form.opis,
         datumPocetka: new Date(form.datumPocetka).toISOString(),
         datumZavrsetka: new Date(form.datumZavrsetka).toISOString(),
         grad: form.grad,
         drzava: form.drzava,
         kategorije: kategorijeList,
-        raspored: schedule.map(item => ({
-          datum: item.datum.toISOString(),
-          vreme: item.vreme.toISOString(),
-          aktivnost: item.aktivnost
-        })),
-        karte: karte.map(karta => ({
-          naziv: karta.naziv,
-          cena: karta.cena,
-          opis: karta.opis,
-          vaziOd: karta.vaziOd.toISOString(),
-          vaziDo: karta.vaziDo.toISOString(),
-          maxKolicina: karta.maxKolicina
-        })),
-        sadrzaj: sadrzaj
+        raspored: rasporedZaSlanje,
+        karte: karteZaSlanje,
+        sadrzaj: sadrzajArray,
       };
 
+      console.log('Šaljem ažuriranje:', finalPayload); // Debug log
+
       const token = await AsyncStorage.getItem("token");
-      await axios.put(`${API_URL}/Events/${eventId}`, updatedEvent, {
+      
+      // Koristimo PUT sa JSON podacima umesto FormData
+      const response = await axios.put(`${API_URL}/Events/${eventId}`, finalPayload, {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`
         }
       });
 
-      Alert.alert("Uspeh", "Događaj je uspešno ažuriran!");
+      console.log('Odgovor servera:', response.data); // Debug log
+
+      Alert.alert(
+        "Uspeh", 
+        "Podaci događaja su uspešno ažurirani!" +
+        (imageUri !== originalImageUri ? "\n\nNapomena: Slika nije ažurirana (funkcionalnost privremeno onemogućena)" : "")
+      );
+      
       navigation.navigate("Events");
     } catch (error: any) {
-      console.error("Error updating event:", error);
+      console.error("Greška pri ažuriranju:", {
+        message: error.message,
+        response: error.response?.data,
+        stack: error.stack
+      });
+      
       Alert.alert(
         "Greška",
-        error.response?.data?.message || error.message || "Došlo je do greške prilikom ažuriranja"
+        error.response?.data?.message || error.message || "Došlo je do greške pri ažuriranju"
       );
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const validateAddress = (address: string): boolean => {
+    const parts = address.split(',');
+    if (parts.length < 2) return false;
+    
+    const streetPart = parts[0].trim();
+    const cityPart = parts[1].trim();
+    
+    if (!streetPart || !cityPart) return false;
+    
+    const streetWords = streetPart.split(' ');
+    if (streetWords.length < 1) return false;
+    
+    return true;
   };
 
   if (isLoading) {
@@ -326,11 +467,10 @@ const EditEventPage = () => {
 
         <Text style={styles.label}>Organizator događaja*</Text>
         <TextInput
-          style={[styles.input, { backgroundColor: "#f0f0f0", color: "#666" }]}
+          style={styles.input}
           value={form.organizator}
           onChangeText={(v) => handleChange("organizator", v)}
-          editable={false}
-
+          placeholder="Unesite organizatora događaja"
         />
 
         <Text style={styles.label}>Maksimalan broj posetilaca*</Text>
@@ -410,30 +550,33 @@ const EditEventPage = () => {
         )}
 
         <Text style={styles.label}>Adresa*</Text>
-        <TextInput
-          style={styles.input}
+        <LocationSearch
           value={form.adresa}
-          onChangeText={(v) => handleChange("adresa", v)}
-          placeholder="Unesite adresu"
+          onChangeText={(text) => handleChange("adresa", text)}
+          onLocationFound={handleLocationFound}
         />
 
-        <Text style={styles.label}>Grad*</Text>
-        <View style={styles.pickerContainer}>
-          <Picker
-            selectedValue={form.grad}
-            onValueChange={(itemValue) => handleChange("grad", itemValue)}
-            style={styles.picker}
-          >
-            <Picker.Item
-              label="Izaberite grad"
-              value=""
-              style={styles.pickerPlaceholder}
+        {form.koordinate.lat !== 0 && form.koordinate.lng !== 0 && (
+          <View style={{ height: 200, marginVertical: 10 }}>
+            <StaticMapView 
+              center={{ lat: form.koordinate.lat, lng: form.koordinate.lng }}
+              markers={[{
+                lat: form.koordinate.lat,
+                lng: form.koordinate.lng,
+                color: "#B8651B"
+              }]}
+              zoom={15}
             />
-            {cities.map((city, index) => (
-              <Picker.Item key={index} label={city} value={city} />
-            ))}
-          </Picker>
-        </View>
+          </View>
+        )}
+
+        <Text style={styles.label}>Grad*</Text>
+        <TextInput
+          style={[styles.input, { backgroundColor: "#f0f0f0", color: "#666" }]}
+          value={form.grad}
+          editable={false}
+          placeholder={isGeocoding ? "Pronalazim grad..." : "Grad će biti automatski određen"}
+        />
 
         <Text style={styles.label}>Država*</Text>
         <TextInput
@@ -513,6 +656,7 @@ const EditEventPage = () => {
               sadrzaj={sadrzaj}
               setSadrzaj={setSadrzaj}
               onDeleteSadrzaj={removeSadrzaj}
+              eventLocation={form.koordinate.lat !== 0 ? form.koordinate : undefined}
             />
 
             <TicketList
@@ -524,7 +668,88 @@ const EditEventPage = () => {
           </>
         )}
 
-        {isSubmitting && (
+        <Modal
+          visible={editTicketModalVisible}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={cancelTicketEdit}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContainer}>
+              <Text style={styles.modalTitle}>Izmeni karticu</Text>
+              
+              <Text style={styles.label}>Naziv karte*</Text>
+              <TextInput
+                style={styles.input}
+                value={editedTicket.naziv}
+                onChangeText={(v) => handleTicketChange("naziv", v)}
+                placeholder="Unesite naziv"
+              />
+
+              <Text style={styles.label}>Cena (RSD)*</Text>
+              <TextInput
+                style={styles.input}
+                value={editedTicket.cena.toString()}
+                onChangeText={(v) => handleTicketChange("cena", Number(v))}
+                keyboardType="numeric"
+                placeholder="Unesite cenu"
+              />
+
+              <Text style={styles.label}>Opis*</Text>
+              <TextInput
+                style={[styles.input, { height: 80, textAlignVertical: "top" }]}
+                multiline
+                value={editedTicket.opis}
+                onChangeText={(v) => handleTicketChange("opis", v)}
+                placeholder="Unesite opis"
+              />
+
+              <Text style={styles.label}>Važi od*</Text>
+              <DateTimePicker
+                value={editedTicket.vaziOd}
+                mode="date"
+                display="default"
+                minimumDate={new Date(form.datumPocetka || new Date())}
+                onChange={(event, date) => date && handleTicketChange("vaziOd", date)}
+              />
+
+              <Text style={styles.label}>Važi do*</Text>
+              <DateTimePicker
+                value={editedTicket.vaziDo}
+                mode="date"
+                display="default"
+                minimumDate={new Date(editedTicket.vaziOd || form.datumPocetka || new Date())}
+                onChange={(event, date) => date && handleTicketChange("vaziDo", date)}
+              />
+
+              <Text style={styles.label}>Maksimalna količina*</Text>
+              <TextInput
+                style={styles.input}
+                value={editedTicket.maxKolicina.toString()}
+                onChangeText={(v) => handleTicketChange("maxKolicina", Number(v))}
+                keyboardType="numeric"
+                placeholder="Unesite količinu"
+              />
+
+              <View style={styles.modalButtonContainer}>
+                <TouchableOpacity
+                  style={[styles.modalButton, styles.cancelButton]}
+                  onPress={cancelTicketEdit}
+                >
+                  <Text style={styles.modalButtonText}>Otkaži</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalButton, styles.saveButton]}
+                  onPress={saveTicketChanges}
+                >
+                  <Text style={styles.modalButtonText}>Sačuvaj</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {(isSubmitting || isGeocoding) && (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#B8651B" />
           </View>
@@ -533,7 +758,7 @@ const EditEventPage = () => {
         <TouchableOpacity
           style={styles.submitBtn}
           onPress={handleSubmit}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isGeocoding}
         >
           <Text style={styles.submitBtnText}>
             {isSubmitting ? "Čuvanje..." : "Sačuvaj izmene"}
@@ -668,6 +893,48 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 16,
     fontFamily: "Rubik",
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+  },
+  modalContainer: {
+    width: "90%",
+    backgroundColor: "white",
+    borderRadius: 10,
+    padding: 20,
+    maxHeight: "80%",
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    marginBottom: 20,
+    textAlign: "center",
+    color: "#333",
+  },
+  modalButtonContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 20,
+  },
+  modalButton: {
+    padding: 12,
+    borderRadius: 5,
+    width: "48%",
+    alignItems: "center",
+  },
+  cancelButton: {
+    backgroundColor: "#ccc",
+  },
+  saveButton: {
+    backgroundColor: "#B8651B",
+  },
+  modalButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 16,
   },
 });
 

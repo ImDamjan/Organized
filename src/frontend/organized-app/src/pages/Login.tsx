@@ -62,7 +62,7 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
           </button>
         </form>
         <p className="forgot-password-link">
-          Zaboravio si lozinku? <a href="/register">Resetuj</a>
+          Zaboravio si lozinku? <a href="/forgot-password">Resetuj</a>
         </p>
         <p className="register-link">
           Nemaš nalog? <a href="/register">Registruj se</a>

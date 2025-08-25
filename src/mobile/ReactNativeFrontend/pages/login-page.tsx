@@ -1,88 +1,74 @@
-import { useState } from "react";
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
-} from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import Header from "../components/landing-page/Header";
-import LabeledInput from "../components/register-page/LabeledInput";
-import PasswordInput from "../components/register-page/PasswordInput";
-import { useNavigation } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { RootStackParamList } from "../navigation/types";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { API_URL } from "../config";
-import axios from "axios";
+  Alert,
+} from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../navigation/types';
+import api from '../api/axios';
+import Header from '../components/landing-page/Header';
+import LabeledInput from '../components/register-page/LabeledInput';
+import PasswordInput from '../components/register-page/PasswordInput';
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Login">;
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Login'>;
 
-function LoginPage() {
+const LoginPage = () => {
   const navigation = useNavigation<NavigationProp>();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
-    email: "",
-    lozinka: "",
+    email: '',
+    lozinka: '',
   });
 
   const handleChange = (key: string, value: string) => {
-    setForm({ ...form, [key]: value });
+    setForm(prev => ({ ...prev, [key]: value }));
   };
 
   const handleSubmit = async () => {
     if (!form.email || !form.lozinka) {
-      Alert.alert("Greška", "Molimo unesite email i lozinku");
+      Alert.alert('Greška', 'Molimo unesite email i lozinku');
       return;
     }
 
     setLoading(true);
-    
+
     try {
-      const loginDto = {
+      const response = await api.post('/users/login', {
         Email: form.email,
         Lozinka: form.lozinka,
-      };
-
-      const response = await axios.post(`${API_URL}/users/login`, loginDto);
-      const data = response.data;
-
-      if (!response.data.token) {
-        throw new Error(data.message || "Pogrešan email ili lozinka");
-      }
-
-      // Sačuvaj token i korisničke podatke
-      await Promise.all([
-        AsyncStorage.setItem("token", data.token),
-        AsyncStorage.setItem("isPosetilac", data.isPosetilac.toString()),
-        AsyncStorage.setItem("email", form.email),
-      ]);
-
-      // Resetuj navigacioni stek i prebaci na glavni ekran
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Events" }],
       });
 
+      await AsyncStorage.multiSet([
+        ['email', form.email],
+        ['isPosetilac', JSON.stringify(response.data.isPosetilac || false)],
+      ]);
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Events' }],
+      });
     } catch (error: any) {
-      Alert.alert(
-        "Greška pri prijavi", 
-        error.response?.data?.message || error.message || "Došlo je do greške prilikom prijave"
-      );
-      console.error("Login error:", error);
+      console.error('Greška pri prijavi:', error);
+      let errorMessage = 'Došlo je do greške prilikom prijave';
+      if (error.response?.status === 401) {
+        errorMessage = 'Pogrešni email ili lozinka';
+      }
+      Alert.alert('Greška pri prijavi', errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <ScrollView 
-      contentContainerStyle={styles.scrollContent}
-      keyboardShouldPersistTaps="handled"
-    >
+    <ScrollView contentContainerStyle={styles.scrollContent}>
       <SafeAreaProvider>
         <SafeAreaView style={styles.container}>
           <Header />
@@ -91,28 +77,27 @@ function LoginPage() {
           <LabeledInput
             label="Email"
             value={form.email}
-            onChangeText={(value) => handleChange("email", value)}
+            onChangeText={(value) => handleChange('email', value)}
             keyboardType="email-address"
           />
 
           <PasswordInput
             label="Lozinka"
             value={form.lozinka}
-            onChangeText={(value) => handleChange("lozinka", value)}
+            onChangeText={(value) => handleChange('lozinka', value)}
           />
 
           <TouchableOpacity
-            onPress={() => navigation.navigate("ForgotPassword")}
+            onPress={() => navigation.navigate('ForgotPassword')}
             style={styles.forgotButton}
           >
             <Text style={styles.forgotText}>Zaboravio si lozinku?</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity 
-            style={[styles.button, loading && styles.buttonDisabled]} 
+          <TouchableOpacity
+            style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleSubmit}
             disabled={loading}
-            activeOpacity={0.8}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
@@ -123,10 +108,10 @@ function LoginPage() {
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              Nemaš nalog?{" "}
+              Nemaš nalog?{' '}
               <Text
                 style={styles.link}
-                onPress={() => navigation.navigate("Register")}
+                onPress={() => navigation.navigate('Register')}
               >
                 Registruj se
               </Text>
@@ -136,12 +121,12 @@ function LoginPage() {
       </SafeAreaProvider>
     </ScrollView>
   );
-}
+};
 
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 24,
-    backgroundColor: "#fff",
+    backgroundColor: '#fff',
     flex: 1,
     paddingBottom: 30,
   },
@@ -149,56 +134,51 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   heading: {
-    textAlign: "center",
+    textAlign: 'center',
     fontSize: 30,
-    fontFamily: "Rubik-Bold",
+    fontFamily: 'Rubik-Bold',
     letterSpacing: -1,
     marginTop: 20,
     marginBottom: 30,
-    color: "#B8651B",
+    color: '#B8651B',
   },
   button: {
-    backgroundColor: "#B8651B",
+    backgroundColor: '#B8651B',
     paddingVertical: 16,
     borderRadius: 8,
-    alignItems: "center",
+    alignItems: 'center',
     marginTop: 20,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
-    color: "#fff",
-    fontFamily: "Rubik-Medium",
+    color: '#fff',
+    fontFamily: 'Rubik-Medium',
     fontSize: 16,
   },
   footer: {
     marginTop: 24,
-    alignItems: "center",
+    alignItems: 'center',
   },
   footerText: {
     fontSize: 14,
-    color: "#555",
-    fontFamily: "Rubik-Regular",
+    color: '#555',
+    fontFamily: 'Rubik-Regular',
   },
   link: {
-    color: "#B8651B",
-    textDecorationLine: "underline",
-    fontFamily: "Rubik-Medium",
+    color: '#B8651B',
+    textDecorationLine: 'underline',
+    fontFamily: 'Rubik-Medium',
   },
   forgotButton: {
-    alignSelf: "center",
+    alignSelf: 'center',
     marginBottom: 10,
   },
   forgotText: {
-    textAlign: "center",
-    fontFamily: "Rubik-Regular",
-    color: "#555",
+    textAlign: 'center',
+    fontFamily: 'Rubik-Regular',
+    color: '#555',
     fontSize: 14,
   },
 });
