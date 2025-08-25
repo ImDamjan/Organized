@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import FullCalendar from "@fullcalendar/react";
 import type { DateSelectArg, EventApi, EventClickArg } from "@fullcalendar/core";
@@ -8,6 +8,8 @@ import { getFilteredEvents } from "../services/api";
 import Navbar from "./editEventPage/Navbar";
 import Footer from "./components/Footer";
 import chevronSvg from "../assets/images/dropdown-icon.svg";
+import { getMyEvents } from "../services/api";
+
 
 
 import "./CalendarPage.css";
@@ -77,10 +79,19 @@ export default function CalendarPage() {
   const [dayModalOpen, setDayModalOpen] = useState(false);
   const [dayModalDate, setDayModalDate] = useState<Date | null>(null);
   const [dayEvents, setDayEvents] = useState<EventApi[]>([]);
+  const [isGuest, setIsGuest] = useState(true);
+  const [showMineOnly, setShowMineOnly] = useState(false);
+  const [organizedIds, setOrganizedIds] = useState<Set<string>>(new Set());
+  const [registeredIds, setRegisteredIds] = useState<Set<string>>(new Set());
+
+  
+
 
   // Month/Year picker state (samo za UI; realno koristimo gotoDate)
   const [pickerYear, setPickerYear] = useState<number>(new Date().getFullYear());
   const [pickerMonth, setPickerMonth] = useState<number>(new Date().getMonth()); // 0-11
+
+  
 
   const years = useMemo(() => {
     const y = new Date().getFullYear();
@@ -95,6 +106,21 @@ export default function CalendarPage() {
     ],
     []
   );
+
+      useEffect(() => {
+        getMyEvents()
+          .then((data: any) => {
+            const org = new Set<string>((data?.organized || []).map((x: any) => String(x.eventId)));
+            const reg = new Set<string>((data?.registered || []).map((x: any) => String(x.eventId)));
+            setOrganizedIds(org);
+            setRegisteredIds(reg);
+            setIsGuest(false);
+          })
+          .catch(() => {
+            setIsGuest(true); // gost ili greška
+          });
+      }, []);
+
 
 
 
@@ -186,19 +212,33 @@ export default function CalendarPage() {
         const json = await res.json();
         const list: EventDto[] = Array.isArray(json) ? json : (json.events || []);
 
-        const fcEvents = list.flatMap((e: EventDto) => {
+        let filtered = list;
+
+          // Ako je uključen “Moji događaji”, ostavi samo organizovane ili prijavljene
+          if (showMineOnly && !isGuest) {
+            filtered = list.filter((e: EventDto) =>
+              organizedIds.has(String(e.id)) || registeredIds.has(String(e.id))
+            );
+          }
+
+          const fcEvents = filtered.flatMap((e: EventDto) => {
             const startDay = e.datumPocetka.slice(0, 10);
             const endDay   = (e.datumZavrsetka ?? e.datumPocetka).slice(0, 10);
 
-            // Ako raspon pokriva VIŠE datuma (23..26), prikaži SVAKI dan kao all-day
+            const org = organizedIds.has(String(e.id));
+            const reg = registeredIds.has(String(e.id));
+
             if (endDay > startDay) {
-                return expandAllDayMulti(e);
+              return expandAllDayMulti(e, org, reg); // ⬅ prosledi status
             }
 
-            // Inače ostavi kako jeste (jednodnevni / timed)
-            return [mapToFc(e)];
-            });
-            success(fcEvents);
+            const obj = mapToFc(e);
+            (obj as any).extendedProps = { ...(obj as any).extendedProps, masterId: e.id, org, reg };
+            return [obj];
+          });
+
+          success(fcEvents);
+
 
 
             success(fcEvents);
@@ -252,7 +292,7 @@ export default function CalendarPage() {
             if (at !== bt) return at - bt;
             return (a.title || "").localeCompare(b.title || "");
             });
-        }
+      }
 
 
   // Klik na dan: otvaramo modal sa listom događaja tog dana
@@ -274,9 +314,18 @@ export default function CalendarPage() {
     }
   };
 
+  const toggleMine = () => {
+    if (isGuest) return;
+    setShowMineOnly((v) => !v);
+    calRef.current?.getApi().refetchEvents();
+  };
+
+
   const [viewDate, setViewDate] = useState<Date>(new Date());
 const fmtMonthYear = (d: Date) =>
   new Intl.DateTimeFormat("sr-Latn", { month: "long", year: "numeric" }).format(d);
+
+
 
 
   return (
@@ -286,6 +335,7 @@ const fmtMonthYear = (d: Date) =>
 
         {/* Month / Year picker */}
         <div className="calendar-toolbar">
+
             <div className="picker">
               <select
                 value={pickerMonth}
@@ -317,16 +367,35 @@ const fmtMonthYear = (d: Date) =>
                 ))}
               </select>
             </div>
+            
             <div className="nav-buttons">
-              <button onClick={() => calRef.current?.getApi().today()}>
-                Danas
-              </button>
+              
+              {!isGuest && (
+                <button onClick={toggleMine}>
+                  {showMineOnly ? "Svi događaji" : "Moji događaji"}
+                </button>
+                
+              )}
+              <button onClick={() => calRef.current?.getApi().today()}>Danas</button>
             </div>
+              
 
 
         </div>
-
+        
         <div className="month-strip">
+          {showMineOnly && !isGuest && (
+  <div className="legend-left">
+    <div className="legend-row">
+      <span className="legend-dot org" />
+      <span>- Organizovani događaji</span>
+    </div>
+    <div className="legend-row">
+      <span className="legend-dot reg" />
+      <span>- Prijavljeni događaji</span>
+    </div>
+  </div>
+)}
           <div className="month-center">
             <button
               className="chev chev-left"
@@ -338,6 +407,7 @@ const fmtMonthYear = (d: Date) =>
             </button>
 
             <h2 className="month-title">{fmtMonthYear(viewDate)}</h2>
+            
 
             <button
               className="chev chev-right"
@@ -368,6 +438,17 @@ const fmtMonthYear = (d: Date) =>
             select={(arg) => handleDateClick(arg)}
             dateClick={(arg) => handleDateClick(arg)}
             eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+            eventClassNames={(arg) => {
+              const ep = (arg.event.extendedProps || {}) as any;
+              // u “Moji događaji” oboji dot preko CSS klasa; u “Svi događaji” ne diraj
+              if (showMineOnly && !isGuest) {
+                if (ep.reg) return ["evt-reg"];
+                if (ep.org) return ["evt-org"];
+              }
+              return [];
+            }}
+
+
 
             eventClick={(info) => {
                 info.jsEvent.preventDefault();
@@ -432,7 +513,10 @@ const fmtMonthYear = (d: Date) =>
         {/* Modal sa događajima za kliknuti dan */}
         {dayModalOpen && (
             <div className="modal-backdrop" onClick={() => setDayModalOpen(false)}>
-            <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div
+              className={`modal ${showMineOnly && !isGuest ? "mine-mode" : ""}`}
+              onClick={(e) => e.stopPropagation()}
+            >
                 <div className="modal-header">
                 <div className="modal-title">
                     {dayModalDate
@@ -456,11 +540,14 @@ const fmtMonthYear = (d: Date) =>
                       const hh = String(s.getHours()).padStart(2, "0");
                       const mm = String(s.getMinutes()).padStart(2, "0");
                       const time = isAllDay ? "00:00" : `${hh}:${mm}`; // ako želiš "Ceo dan", promeni ovde
+                      const ep = (ev.extendedProps || {}) as any;
+                      const btnCls = `event-link ${ep?.reg ? "reg" : ep?.org ? "org" : ""}`;
+
 
                       return (
                         <li key={ev.id} className="event-item">
-                          <button
-                            className="event-link"
+                          <button className={btnCls}
+
                             onClick={() =>
                               nav(`/event/${(ev.extendedProps as any)?.masterId ?? ev.id}`)
                             }
@@ -486,30 +573,29 @@ const fmtMonthYear = (d: Date) =>
   );
   
 }
-function expandAllDayMulti(e: EventDto): any[] {
-  // uzmi samo datum (ignoriši vreme)
-  const startDay = e.datumPocetka.slice(0, 10);                      // "YYYY-MM-DD"
+function expandAllDayMulti(e: EventDto, org = false, reg = false): any[] {
+  const startDay = e.datumPocetka.slice(0, 10);
   const endDay   = (e.datumZavrsetka ?? e.datumPocetka).slice(0, 10);
 
-  // iteracija u LOKALNOJ zoni, tačno po danima
   const start = new Date(startDay + "T00:00:00");
   const end   = new Date(endDay   + "T00:00:00");
 
   const out: any[] = [];
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-    const dayStr = d.toISOString().slice(0, 10); // vrati "YYYY-MM-DD"
+    const dayStr = d.toISOString().slice(0, 10);
     out.push({
-      id: `${e.id}:${dayStr}`,              // jedinstven ID po danu
+      id: `${e.id}:${dayStr}`,
       title: e.name,
-      start: dayStr,                        // single-day, all-day
+      start: dayStr,
       allDay: true,
       backgroundColor: e.colorHex || "#b7671b",
       borderColor: e.colorHex || "#b7671b",
       textColor: "#ffffff",
-      extendedProps: { masterId: e.id },    // da modal vodi na originalni /event/{id}
+      extendedProps: { masterId: e.id, org, reg },
     });
   }
   return out;
 }
+
 
 
