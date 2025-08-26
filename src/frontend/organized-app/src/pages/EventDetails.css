@@ -579,3 +579,14 @@ body, html {
   align-items: center;
   /* Po želji još stilova */
 }
+
+/* Kada nema sadrzaja: povecaj ogranicenje visine i skrol */
+.description-wraper.no-limit {
+  max-height: 800px;
+  overflow: hidden;
+}
+
+/* Isključi hover skrol u tom slučaju */
+.description-wraper.no-limit:hover {
+  overflow: auto;
+}
