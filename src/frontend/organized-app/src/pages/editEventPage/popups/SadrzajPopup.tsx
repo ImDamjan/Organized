@@ -11,6 +11,7 @@ import {
   TipPiceSvg,
 } from "../../../assets/images";
 import { HexColorPicker } from "react-colorful";
+import { v4 as uuidv4 } from "uuid";
 
 type Props = {
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
@@ -217,7 +218,7 @@ const SadrzajPopup = ({
     const catIndex = updated.findIndex((c) => c.tip === selectedSadrzajTab);
     if (catIndex === -1) return;
 
-    const newId = crypto.randomUUID();
+    const newId = uuidv4();
     const newStand = {
       id: newId,
       nazivStanda: "",
