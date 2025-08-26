@@ -23,7 +23,36 @@
 
 .logo-img {
   width: 70px;
+  display: block;                 /* stabilniji box */
+  transform: translateZ(0);       /* spreči zamućenje na animaciji */
+  transition: transform .18s ease, filter .18s ease;
+  will-change: transform;
+  transform-origin: center;
+  margin-right: 8px;
 }
+
+/* uvećaj na hover, vrati na mouseout */
+.smallerWrapper:hover .logo-img {
+  transform: scale(1.30);
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.2));
+}
+
+/* mali “klik” feedback */
+.smallerWrapper:active .logo-img {
+  transform: scale(0.98);
+}
+
+/* pristupačnost: bez animacije ako je korisnik isključio pokrete */
+@media (prefers-reduced-motion: reduce) {
+  .logo-img,
+  .smallerWrapper:hover .logo-img,
+  .smallerWrapper:active .logo-img {
+    transition: none;
+    transform: none;
+    filter: none;
+  }
+}
+
 
 .brand-name {
   color: white;
@@ -120,4 +149,40 @@
 
 .navbar.visible {
   transform: translateY(0);
+}
+
+/* Ikonica kalendara – osnovno stanje */
+.calendar-icon{
+  width: 28px;                 /* prilagodi ako želiš */
+  display: block;
+  transform: translateZ(0);
+  transition: transform .18s ease, filter .18s ease;
+  will-change: transform;
+  transform-origin: center;
+}
+
+/* Hover/active efekti – isto kao za logo */
+.calendar-link:hover .calendar-icon{
+  transform: scale(1.20);      /* uvećaj kao i logo */
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.2));
+}
+.calendar-link:active .calendar-icon{
+  transform: scale(0.98);
+}
+
+/* (opciono) poravnanje linka */
+.calendar-link{
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Poštovanje preferenci korisnika */
+@media (prefers-reduced-motion: reduce){
+  .calendar-icon,
+  .calendar-link:hover .calendar-icon,
+  .calendar-link:active .calendar-icon{
+    transition: none;
+    transform: none;
+    filter: none;
+  }
 }

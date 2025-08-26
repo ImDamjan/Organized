@@ -156,6 +156,9 @@ const EventDetails = () => {
       : [])
   ];
 
+  const hasSadrzaj =
+  Array.isArray(event.sadrzaj) && event.sadrzaj.length > 0;
+
   return (
     <>
       <Navbar />
@@ -200,7 +203,7 @@ const EventDetails = () => {
                 </div>
               </div>
             </div>
-            <div className="description-wraper">
+            <div className={`description-wraper ${!hasSadrzaj ? 'no-limit' : ''}`}>
               <div className="kategorije">
                 {event.kategorije.map((kategorija, index) => (
                   <span key={index} className="kategorija-tag">
@@ -223,6 +226,7 @@ const EventDetails = () => {
                 </div>
               </div>
             </div>
+            {hasSadrzaj && (
             <div className="sections">
               <div className="sadrzaj">
                 <div className="sadrzaj-header">
@@ -388,7 +392,7 @@ const EventDetails = () => {
                 </div>
               </div>
             </div>
-          </div>
+          )}</div>
 
           <div className="desna-strana">
             <div className="media">
