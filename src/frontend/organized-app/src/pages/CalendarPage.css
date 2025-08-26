@@ -223,7 +223,9 @@
 /* ==== Strip sa naslovom i strelicama (fiksne pozicije) ==== */
 .month-strip{
   display: flex;
-  justify-content: center;
+  justify-content: center;   /* centriraj naslov/strelice */
+  align-items: center;       /* vertikalno poravnaj sve u traci */
+  position: relative;        /* da možemo apsolutno da “prilepimo” legendu levo */
   margin: 10px 0 12px;
 }
 
@@ -364,3 +366,77 @@
 .fc .fc-daygrid-day.fc-day-today:hover .fc-daygrid-day-frame {
   background: #fffbf7 !important;
 }
+
+
+
+/* vrati normalan prelom i ponašanje kao pre */
+.fc .fc-daygrid-event {
+  pointer-events: none;            /* ostaje kako si hteo: klik ide na dan, ne na event */
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Bojenje UGRADJENE FullCalendar tačke (pre vremena/naslova) */
+.fc .fc-daygrid-dot-event .fc-daygrid-event-dot {
+  background: var(--fc-accent);
+  border-color: var(--fc-accent);
+}
+
+/* U režimu “Moji događaji” – koristimo klase iz TSX (evt-reg / evt-org) */
+.fc .evt-reg .fc-daygrid-event-dot {
+  background: #16A34A !important;     /* zeleno za PRIJAVLJENE */
+  border-color: #16A34A !important;
+}
+.fc .evt-org .fc-daygrid-event-dot {
+  background: #1D4ED8 !important; /* narandžasto za ORGANIZOVANE */
+  border-color: #1D4ED8 !important;
+}
+
+
+/* malo prostora između vremena i naslova, ne menja prelom */
+.fc .fc-daygrid-event .fc-event-time { margin-right: 4px; }
+
+
+/* U modalu, kada je uključen “Moji događaji”, oboji dot po statusu */
+.modal.mine-mode .event-link.reg .dot {
+  background: #16A34A !important;     /* zeleno za PRIJAVLJENE */
+  border-color: #16A34A !important;
+}
+.modal.mine-mode .event-link.org .dot {
+  background: #1D4ED8 !important; /* narandžasto za ORGANIZOVANE */
+  border-color: #1D4ED8 !important;
+}
+
+
+/* Legenda ispod pickera, levo poravnata (dva reda) */
+.legend-left{
+  position: absolute;
+  left: 0;                   /* skroz levo u traci */
+  top: 50%;                  /* centriraj po visini trake */
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;    /* dva reda */
+  gap: 6px;
+  margin: 0;                 /* bez dodatnog pomeranja */
+  align-items: flex-start;
+}
+
+
+.legend-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  font-weight: 500;
+  color:#4a3a2f;
+}
+
+.legend-dot{
+  width:8px; height:8px;
+  border-radius:999px;
+  display:inline-block;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+}
+
+.legend-dot.org{ background: #1D4ED8; } /* narandžasta */
+.legend-dot.reg{ background: #16A34A; }           /* zelena */
