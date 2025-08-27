@@ -254,15 +254,15 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
             </View>
           )}
 
+          {(event.raspored?.length ?? 0) > 0 && (
           <EventSchedule
-            schedule={
-              event.raspored?.map((item) => ({
-                time: item.vreme,
-                activity: item.aktivnost,
-                date: item.datum,
-              })) || []
-            }
+            schedule={event.raspored.map((item) => ({
+              time: item.vreme,
+              activity: item.aktivnost,
+              date: item.datum,
+            }))}
           />
+          )}
 
           <ParticipateButton
             eventId={event.id}

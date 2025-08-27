@@ -33,6 +33,8 @@ type AddressDetails = {
   town?: string;
   village?: string;
   municipality?: string;
+  country?: string;
+  country_code?: string;
   [key: string]: string | undefined;
 };
 
@@ -71,9 +73,9 @@ const isFullAddressInput = (text: string) => {
   const streetPart = parts[0].trim();
   const cityPart = parts.slice(1).join(",").trim();
 
-  const hasNumber = /\d/.test(streetPart);                  // ima broj ulice
-  const hasStreetName = /[A-Za-zÀ-ÿČĆŠĐŽčćšđž]/.test(streetPart); // ima slova
-  const hasCity = /[A-Za-zÀ-ÿČĆŠĐŽčćšđž]/.test(cityPart);         // grad nije prazan
+  const hasNumber = /\d/.test(streetPart);
+  const hasStreetName = /[A-Za-zÀ-ÿČĆŠĐŽčćšđž]/.test(streetPart);
+  const hasCity = /[A-Za-zÀ-ÿČĆŠĐŽčćšđž]/.test(cityPart);
 
   return hasNumber && hasStreetName && hasCity;
 };
@@ -84,6 +86,13 @@ const hasRequiredParts = (s: Suggestion) => {
   const houseNo = addr.house_number || "";
   const city = pickCity(addr) || "";
   return Boolean(street && houseNo && city);
+};
+
+// ——— samo Srbija ———
+const inSerbia = (s: Suggestion) => {
+  const cc = (s.address?.country_code || "").toLowerCase();
+  const c = (s.address?.country || "").toLowerCase();
+  return cc === "rs" || c.includes("serbia") || c.includes("srbija");
 };
 
 const buildFullAddress = (s: Suggestion) => {
@@ -121,18 +130,20 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
         abortControllerRef.current = controller;
 
         try {
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-              query
-            )}&addressdetails=1&limit=10`,
-            {
-              signal: controller.signal,
-              headers: { Accept: "application/json", "User-Agent": "ReactNativeApp/1.0" },
-            }
-          );
+          // OGRANIČENO NA SRBIJU
+          const url =
+            `https://nominatim.openstreetmap.org/search?format=json` +
+            `&q=${encodeURIComponent(query)}` +
+            `&addressdetails=1&limit=10&countrycodes=rs&accept-language=sr,en`;
+          const response = await fetch(url, {
+            signal: controller.signal,
+            headers: { Accept: "application/json", "User-Agent": "ReactNativeApp/1.0" },
+          });
           const data = (await response.json()) as Suggestion[];
-          // i dalje nudimo SAMO pune adrese
-          const filtered = (Array.isArray(data) ? data : []).filter(hasRequiredParts);
+          // Puna adresa + unutar Srbije
+          const filtered = (Array.isArray(data) ? data : []).filter(
+            (s) => hasRequiredParts(s) && inSerbia(s)
+          );
           setSuggestions(filtered);
         } catch (error: any) {
           if (error.name !== "AbortError") {
@@ -145,19 +156,14 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
   );
 
   const commitSelection = (item: Suggestion) => {
-    // uvek upiši PUNU adresu u input
     const full = buildFullAddress(item);
     const city = buildCity(item);
 
-    // 1) input tekst
     onChangeText(full);
-
-    // 2) zatvori listu
     setSuggestions([]);
     setShowSuggestions(false);
     Keyboard.dismiss();
 
-    // 3) parent-u koordinate + grad + puna adresa
     onLocationFound({
       address: full,
       lat: parseFloat(item.lat),
@@ -167,7 +173,6 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
   };
 
   const handleSelectSuggestion = (item: Suggestion) => {
-    // ZABRANI klik dok input NIJE punog formata
     if (!isFullAddressInput(value)) {
       Alert.alert("Unesite punu adresu", "Upišite: Ulica broj, Grad – pa izaberite sugestiju.");
       return;
@@ -185,7 +190,6 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
       Alert.alert("Greška", "Molimo unesite adresu");
       return;
     }
-    // ZABRANI pretragu dok input nije punog formata
     if (!isFullAddressInput(value)) {
       Alert.alert("Unesite punu adresu", "Format: Ulica broj, Grad");
       return;
@@ -195,18 +199,21 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
     Keyboard.dismiss();
 
     try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-          value
-        )}&addressdetails=1&limit=1`,
-        { headers: { Accept: "application/json", "User-Agent": "ReactNativeApp/1.0" } }
-      );
+      // OGRANIČENO NA SRBIJU (limit=1 i countrycodes=rs)
+      const url =
+        `https://nominatim.openstreetmap.org/search?format=json` +
+        `&q=${encodeURIComponent(value)}` +
+        `&addressdetails=1&limit=1&countrycodes=rs&accept-language=sr,en`;
+      const response = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "ReactNativeApp/1.0" },
+      });
       const data: Suggestion[] = await response.json();
 
-      if (data.length > 0 && hasRequiredParts(data[0])) {
-        commitSelection(data[0]);
+      const first = (data || []).find((s) => hasRequiredParts(s) && inSerbia(s));
+      if (first) {
+        commitSelection(first);
       } else {
-        Alert.alert("Nema rezultata", "Proverite da adresa sadrži broj i grad.");
+        Alert.alert("Nema rezultata", "Pronađene adrese nisu u Srbiji ili nisu potpunog formata.");
       }
     } catch (error) {
       console.error("Geocoding error:", error);
