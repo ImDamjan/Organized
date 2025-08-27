@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -12,9 +12,14 @@ type EventCardProps = {
   location: string;
   description: string;
   tags: string[];
-  image: any;
+  image: any;               // očekujemo { uri: string }
   eventId: string;
   onPress: () => void;
+  /**
+   * Cache bust vrednost (npr. timestamp) stiže spolja iz liste kada se refetch uradi.
+   * Samo ga nalepimo kao query da bismo zaobišli keš slike.
+   */
+  cacheBust?: number;
 };
 
 const EventCard = ({
@@ -26,36 +31,42 @@ const EventCard = ({
   description,
   tags,
   image,
+  onPress,
+  cacheBust,
 }: EventCardProps) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'EventContent'>>();
   const [liveCount, setLiveCount] = useState<number | null>(null);
+
+  // Ako je image { uri }, generiši "busted" varijantu (samo kad se cacheBust promeni)
+  const bustedImage = useMemo(() => {
+    if (image && image.uri) {
+      const sep = image.uri.includes('?') ? '&' : '?';
+      return { uri: `${image.uri}${cacheBust ? `${sep}v=${cacheBust}` : ''}` };
+    }
+    return image;
+  }, [image, cacheBust]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        // povuci sve tipove i filtriraj po eventId (isti pristup kao na content stranici)
         const res = await api.get<any[]>('/TicketTypes');
         const types = (res.data || []).filter(t => String(t.eventId) === String(eventId));
         const count = types.reduce((sum, t) => sum + (t.trenutnoRezervisano ?? t.TrenutnoRezervisano ?? 0), 0);
         if (!cancelled) setLiveCount(count);
-      } catch {
-        // ako nešto krene po zlu, ostavi props.attendeesCount
+      } catch (e) {
         if (!cancelled) setLiveCount(null);
       }
     })();
     return () => { cancelled = true; };
   }, [eventId]);
 
-  const handlePress = () => {
-    navigation.navigate('EventContent', { eventId });
-  };
-
   const shownAttendees = liveCount ?? attendeesCount;
 
   return (
-    <TouchableOpacity style={styles.card} activeOpacity={1} onPress={handlePress}>
-      <Image source={image} style={styles.image} resizeMode="cover" />
+    <TouchableOpacity style={styles.card} activeOpacity={1} onPress={onPress}>
+      {/* ključ vezan za uri kako bismo naterali RN da re-renderuje sliku kad uri (sa ?v=) promeni */}
+      <Image key={bustedImage?.uri || 'noimg'} source={bustedImage} style={styles.image} resizeMode="cover" />
       <View style={styles.content}>
         <View style={styles.calendarCombo}>
           <Image

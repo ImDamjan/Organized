@@ -23,32 +23,36 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
     navigation.navigate("EditEvent", { eventId: event.id });
   };
 
+  const handleOpen = () => {
+  navigation.navigate("EventContent", { eventId: event.id });
+};
+
   return (
-    <View style={styles.card}>
-      {event.image ? (
-        <Image
-          source={{ uri: `${API_URL}/${event.image}` }} 
-          style={styles.image}
-          resizeMode="cover"
-        />
-      ) : null}
-      <View style={{ flex: 1 }}>
-        <Text style={styles.title}>{event.title.toUpperCase()}</Text>
-        <Text style={styles.date}>{event.dateTime}</Text>
-        <Text
-          style={[
-            styles.status,
-            { color: event.status === "Aktivan" ? "green" : "red" },
-          ]}
-        >
-          {event.status}
-        </Text>
-        
-      </View>
-      {/* <TouchableOpacity style={styles.button} onPress={handleEdit}>
-        <Text style={styles.buttonText}>Uredi</Text>
-       </TouchableOpacity>*/}
-    </View>
+        <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={handleOpen}>
+       {event.image ? (
+         <Image
+           source={{ uri: `${API_URL}/${event.image}` }} 
+           style={styles.image}
+           resizeMode="cover"
+         />
+       ) : null}
+       <View style={{ flex: 1 }}>
+         <Text style={styles.title}>{event.title.toUpperCase()}</Text>
+         <Text style={styles.date}>{event.dateTime}</Text>
+         <Text
+           style={[
+             styles.status,
+             { color: event.status === "Aktivan" ? "green" : "red" },
+           ]}
+         >
+           {event.status}
+         </Text>
+         
+       </View>
+        <TouchableOpacity style={styles.button} onPress={handleEdit}>
+         <Text style={styles.buttonText}>Uredi</Text>
+        </TouchableOpacity>
+    </TouchableOpacity>
   );
 };
 
