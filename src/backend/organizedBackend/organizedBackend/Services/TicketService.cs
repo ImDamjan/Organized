@@ -3,10 +3,15 @@ using MongoDB.Driver;
 using organizedBackend.DTOs;
 using organizedBackend.Interfaces;
 using organizedBackend.Models;
+using ZXing;
+using ZXing.Common;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Formats.Png;
 
 namespace organizedBackend.Services
 {
-    public class TicketService:ITicketService
+    public class TicketService : ITicketService
     {
         private readonly IMongoCollection<Ticket> _tickets;
         private readonly IMongoCollection<TicketType> _ticketTypes;
@@ -25,13 +30,11 @@ namespace organizedBackend.Services
             if (alreadyExists)
                 throw new Exception("Već ste prijavljeni za ovaj događaj.");
 
-            // First check if ticket type exists
             var ticketType = await _ticketTypes.Find(t => t.Id == ticketTypeId).FirstOrDefaultAsync();
 
             if (ticketType == null)
                 throw new Exception("Tip karte ne postoji.");
 
-            // Then verify it belongs to the correct event
             if (ticketType.EventId != eventId)
                 throw new Exception("Tip karte ne pripada ovom događaju.");
 
@@ -44,7 +47,9 @@ namespace organizedBackend.Services
                 UserId = userId,
                 EventId = eventId,
                 TicketTypeId = ticketTypeId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                IsUsed = false,
+                QrCode = GenerateQrCodeBase64(ticketTypeId) // ili ticket.Id ako želiš unique
             };
 
             await _tickets.InsertOneAsync(newTicket);
@@ -69,7 +74,6 @@ namespace organizedBackend.Services
             await _tickets.Indexes.CreateOneAsync(new CreateIndexModel<Ticket>(compoundIndex));
         }
 
-
         public async Task<List<Ticket>> GetTicketsForUserAsync(string userId)
         {
             return await _tickets.Find(t => t.UserId == userId).ToListAsync();
@@ -86,18 +90,16 @@ namespace organizedBackend.Services
             if (string.IsNullOrWhiteSpace(dto.UserId)) throw new ArgumentException("UserId je obavezan.");
             if (dto.Items == null || dto.Items.Count == 0) throw new Exception("Korpa je prazna.");
 
-            // Grupisanje po TicketTypeId i sabiranje kvantiteta
             var grouped = dto.Items
                 .Where(i => i.Quantity > 0)
                 .GroupBy(i => i.TicketTypeId)
                 .ToDictionary(g => g.Key, g => new { EventId = g.First().EventId, Quantity = g.Sum(x => x.Quantity) });
 
-            var reserved = new List<(string TicketTypeId, int Quantity)>(); // za rollback
+            var reserved = new List<(string TicketTypeId, int Quantity)>();
             var ticketsToInsert = new List<Ticket>();
 
             try
             {
-                // Pokušaj rezervacije po tipu karte (atomskim FindOneAndUpdate sa $expr)
                 foreach (var kv in grouped)
                 {
                     var ticketTypeId = kv.Key;
@@ -107,15 +109,12 @@ namespace organizedBackend.Services
                     if (qty <= 0)
                         throw new Exception("Količina mora biti veća od 0.");
 
-                    // Prvo fetch ticketType da proverimo da li postoji i da li odgovara eventId
                     var tt = await _ticketTypes.Find(t => t.Id == ticketTypeId).FirstOrDefaultAsync();
                     if (tt == null)
                         throw new Exception($"Tip karte {ticketTypeId} ne postoji.");
                     if (tt.EventId != eventId)
                         throw new Exception($"Tip karte {ticketTypeId} ne pripada događaju {eventId}.");
 
-                    // Atomically increment only if trenutnoRezervisano + qty <= maxKolicina
-                    // Napomena: _id u kolekciji je ObjectId (jer si koristio BsonRepresentation ObjectId), pa koristimo ObjectId.Parse
                     var filter = new BsonDocument
                     {
                         { "_id", new ObjectId(ticketTypeId) },
@@ -131,16 +130,14 @@ namespace organizedBackend.Services
 
                     var update = Builders<TicketType>.Update.Inc(t => t.TrenutnoRezervisano, qty);
 
-                    // FindOneAndUpdate vraća dokument (pre update-a ili posle) — dovoljno je da znamo da li match-ovao
                     var updated = await _ticketTypes.FindOneAndUpdateAsync(
                         filter,
                         update,
-                        new FindOneAndUpdateOptions<TicketType, TicketType> { ReturnDocument = ReturnDocument.Before } // null ako nije match
+                        new FindOneAndUpdateOptions<TicketType, TicketType> { ReturnDocument = ReturnDocument.Before }
                     );
 
                     if (updated == null)
                     {
-                        // rollback prethodnih
                         foreach (var r in reserved)
                         {
                             try
@@ -148,46 +145,42 @@ namespace organizedBackend.Services
                                 var rollbackUpdate = Builders<TicketType>.Update.Inc(t => t.TrenutnoRezervisano, -r.Quantity);
                                 await _ticketTypes.UpdateOneAsync(t => t.Id == r.TicketTypeId, rollbackUpdate);
                             }
-                            catch
-                            {
-                                // loguj rollback gresku, ali nastavi da baciš originalnu gresku
-                            }
+                            catch { }
                         }
 
                         throw new Exception($"Nema dovoljno dostupnih karata za tip {tt.Naziv}.");
                     }
 
-                    // uspesno rezervisano
                     reserved.Add((ticketTypeId, qty));
 
-                    // Generišemo ticket-e (ne ubacujemo još)
                     for (int i = 0; i < qty; i++)
                     {
+                        var ticketId = ObjectId.GenerateNewId().ToString();
+                        var qrCode = GenerateQrCodeBase64(ticketId);
+
                         var t = new Ticket
                         {
-                            Id = ObjectId.GenerateNewId().ToString(),
+                            Id = ticketId,
                             UserId = dto.UserId,
                             EventId = tt.EventId,
                             TicketTypeId = ticketTypeId,
                             CreatedAt = DateTime.UtcNow,
-                            IsUsed = false
+                            IsUsed = false,
+                            QrCode = qrCode
                         };
                         ticketsToInsert.Add(t);
                     }
-                } // kraj foreach grouped
+                }
 
-                // Sada ubaci sve tikete jednom (ako insert baci exception, uradimo rollback)
                 if (ticketsToInsert.Count > 0)
                 {
                     await _tickets.InsertManyAsync(ticketsToInsert);
                 }
 
-                // Vrati listu id-eva
                 return ticketsToInsert.Select(t => t.Id).ToList();
             }
-            catch (Exception ex)
+            catch
             {
-                // Ako je bilo uspesnih rezervacija, rollbackujemo ih (pokušaj best-effort)
                 if (reserved.Count > 0)
                 {
                     foreach (var r in reserved)
@@ -197,14 +190,10 @@ namespace organizedBackend.Services
                             var decUpdate = Builders<TicketType>.Update.Inc(t => t.TrenutnoRezervisano, -r.Quantity);
                             await _ticketTypes.UpdateOneAsync(t => t.Id == r.TicketTypeId, decUpdate);
                         }
-                        catch
-                        {
-                            // log rollback failure
-                        }
+                        catch { }
                     }
                 }
 
-                // Obrisi eventualno ubacene tikete (ako je do insertMany doslo parcijalno)
                 try
                 {
                     var insertedIds = ticketsToInsert.Select(t => t.Id).ToList();
@@ -214,16 +203,56 @@ namespace organizedBackend.Services
                         await _tickets.DeleteManyAsync(delFilter);
                     }
                 }
-                catch
-                {
-                    // log brisanje neuspeha
-                }
+                catch { }
 
-                // Propagiraj originalnu gresku
                 throw;
             }
         }
 
-    }
+        public string GenerateQrCodeBase64(string content)
+        {
+            var writer = new BarcodeWriterPixelData
+            {
+                Format = BarcodeFormat.QR_CODE,
+                Options = new EncodingOptions
+                {
+                    Height = 300,
+                    Width = 300,
+                    Margin = 1
+                }
+            };
 
+            var pixelData = writer.Write(content);
+
+            using var image = Image.LoadPixelData<Rgba32>(pixelData.Pixels, pixelData.Width, pixelData.Height);
+            using var ms = new MemoryStream();
+            image.Save(ms, new PngEncoder());
+            return Convert.ToBase64String(ms.ToArray());
+        }
+
+        public async Task<bool> ValidateAndUseTicketAsync(string ticketId)
+        {
+            var ticket = await _tickets.Find(t => t.Id == ticketId).FirstOrDefaultAsync();
+            if (ticket == null || ticket.IsUsed)
+                return false;
+
+            var update = Builders<Ticket>.Update.Set(t => t.IsUsed, true);
+            var result = await _tickets.UpdateOneAsync(t => t.Id == ticketId, update);
+
+            return result.ModifiedCount > 0;
+        }
+
+        // ✅ Nova metoda za dohvat karte po Id-u
+        public async Task<Ticket?> GetTicketByIdAsync(string ticketId)
+        {
+            return await _tickets.Find(t => t.Id == ticketId).FirstOrDefaultAsync();
+        }
+        public async Task<bool> MarkTicketAsUsedAsync(string ticketId)
+        {
+            var update = Builders<Ticket>.Update.Set(t => t.IsUsed, true);
+            var result = await _tickets.UpdateOneAsync(t => t.Id == ticketId, update);
+            return result.ModifiedCount > 0;
+        }
+
+    }
 }

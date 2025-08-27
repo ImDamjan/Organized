@@ -11,5 +11,10 @@ namespace organizedBackend.Interfaces
         Task<List<Ticket>> GetTicketsForEventAsync(string eventId);
         Task<List<string>> PurchaseCartAsync(PurchaseCartDto dto);
         Task CreateIndexAsync();
+        string GenerateQrCodeBase64(string content);
+        Task<bool> ValidateAndUseTicketAsync(string ticketId);
+        Task<bool> MarkTicketAsUsedAsync(string ticketId);
+        Task<Ticket?> GetTicketByIdAsync(string ticketId);
+
     }
 }
