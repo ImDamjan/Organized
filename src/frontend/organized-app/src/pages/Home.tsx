@@ -10,6 +10,8 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { debounce } from "../services/utilities";
 import Footer from "./components/Footer";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -282,11 +284,31 @@ const Home = () => {
                           {event.brojPrijavljenih} ljudi prijavljeno –{" "}
                           {event.grad}
                         </p>
-                        <p className="event-description">
-                          {event.opis.length > 95
-                            ? `${event.opis.slice(0, 95)}...`
-                            : event.opis}
-                        </p>
+                        <div className="event-description md">
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            components={{
+                              a: ({node, ...props}) => (
+                                <a
+                                  {...props}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                />
+                              ),
+                              p: ({node, ...props}) => <p {...props} />,
+                              ul: ({node, ...props}) => <ul {...props} />,
+                              ol: ({node, ...props}) => <ol {...props} />,
+                              li: ({node, ...props}) => <li {...props} />,
+                              strong: ({node, ...props}) => <strong {...props} />,
+                              em: ({node, ...props}) => <em {...props} />,
+                              code: ({node, ...props}) => <code {...props} />
+                            }}
+                          >
+                            {event.opis || ""}
+                          </ReactMarkdown>
+                        </div>
+
                         <div>
                           {event.kategorije?.map((k, i) => (
                             <span key={i} className="category-button">

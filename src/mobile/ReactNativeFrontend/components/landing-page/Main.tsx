@@ -12,7 +12,7 @@ function Main() {
   return (
     <View style={styles.hero}>
       <Text style={styles.title}>
-        Lorem ipsum dolor sit amet, consectetur adipiscing elit
+        Povezuj ljude i stvaraj nova iskustva, ovde i sada
       </Text>
 
       <View style={styles.buttonContainer}>

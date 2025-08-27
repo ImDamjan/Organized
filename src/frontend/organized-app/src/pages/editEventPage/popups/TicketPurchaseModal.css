@@ -50,6 +50,7 @@
     object-fit: cover;
   }
 
+
   .modal-title-big,
   .modal-date,
   .modal-stats-row {
@@ -69,7 +70,7 @@
 }
 
 .modal-title {
-  font-size: 24px;
+  font-size: 20px !important;
   margin: 0;
   text-transform: uppercase;
   font-weight: bold;
@@ -178,7 +179,7 @@
 }
 
 .modal-title-big {
-  font-size: 32px;
+  font-size: 25px;
   font-weight: bold;
   text-transform: uppercase;
   color: #1d1d1d;

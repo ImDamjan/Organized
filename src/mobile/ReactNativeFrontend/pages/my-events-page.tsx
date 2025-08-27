@@ -91,6 +91,8 @@ const MyEventsPage = () => {
   const [registeredTickets, setRegisteredTickets] = useState<TicketRow[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
 
+  
+
   const formatEvents = (items: any[], type: "organized" | "registered"): FormattedEvent[] => {
     return (items || []).map((ev) => {
       const endDate = new Date(ev.endDate || ev.datumZavrsetka || ev.end_date || ev.kraj);

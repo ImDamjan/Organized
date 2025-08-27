@@ -8,6 +8,11 @@
     "ios": "expo start --ios",
     "web": "expo start --web"
   },
+  "overrides": {
+   "react-native-markdown-display": {
+    "markdown-it": "13.0.2"
+  }
+  },
   "dependencies": {
     "@expo/metro-runtime": "~5.0.4",
     "@react-native-async-storage/async-storage": "^2.1.2",
@@ -37,6 +42,7 @@
     "react-native-dropdown-picker": "^5.4.6",
     "react-native-gesture-handler": "~2.24.0",
     "react-native-maps": "^1.20.1",
+    "react-native-markdown-display": "^7.0.2",
     "react-native-modal-datetime-picker": "^18.0.0",
     "react-native-pager-view": "^6.7.1",
     "react-native-reanimated": "~3.17.4",

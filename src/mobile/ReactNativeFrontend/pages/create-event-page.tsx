@@ -28,6 +28,7 @@ import { Picker } from "@react-native-picker/picker";
 import LocationSearch from "../components/util/LocationSearch";
 import StaticMapView from "../components/util/StaticMapView";
 import { toLatin } from "../utils/transliteration";
+import Markdown from "react-native-markdown-display";
 
 const CreateEventPage = () => {
   const [imageUri, setImageUri] = useState("");
@@ -166,6 +167,19 @@ const CreateEventPage = () => {
   };
   const cancelTicketEdit = () => setEditTicketModalVisible(false);
 
+  const formatYMD = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+const formatHM = (d: Date) => {
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+};
+
   const handleSubmit = async () => {
     if (isSubmitting || isGeocoding) return;
     setIsSubmitting(true);
@@ -187,6 +201,13 @@ const CreateEventPage = () => {
       setIsSubmitting(false);
       return;
     }
+    const titleLen = form.naziv.trim().length;
+   
+    if (titleLen < 3 || titleLen > 50) {
+     Alert.alert("Greška", "Naziv događaja mora imati između 3 i 50 karaktera.");
+     setIsSubmitting(false);
+     return;
+   }
     if (form.koordinate.lat === 0 && form.koordinate.lng === 0) {
       Alert.alert("Greška", "Molimo potvrdite lokaciju pomoću pretrage adrese");
       setIsSubmitting(false);
@@ -194,11 +215,6 @@ const CreateEventPage = () => {
     }
     if (karte.length === 0) {
       Alert.alert("Greška", "Molimo dodajte barem jednu vrstu karte.");
-      setIsSubmitting(false);
-      return;
-    }
-    if (schedule.length === 0) {
-      Alert.alert("Greška", "Molimo dodajte barem jednu aktivnost u raspored.");
       setIsSubmitting(false);
       return;
     }
@@ -210,10 +226,10 @@ const CreateEventPage = () => {
 
     try {
       const rasporedZaSlanje = schedule.map((item) => ({
-      datum: item.datum.toLocaleDateString("sv-SE"), 
-      vreme: item.vreme.toLocaleString("sv-SE"),     
-      aktivnost: item.aktivnost,
-    }));
+  datum: formatYMD(item.datum), 
+  vreme: formatHM(item.vreme),  
+  aktivnost: item.aktivnost,
+}));
 
       const karteZaSlanje = karte.map((karta) => ({
         naziv: karta.naziv,
@@ -307,6 +323,7 @@ const CreateEventPage = () => {
           value={form.naziv}
           onChangeText={(v) => handleChange("naziv", v)}
           placeholder="Unesite naziv"
+          maxLength={50}
         />
 
         <Text style={styles.label}>Organizator događaja*</Text>
@@ -319,12 +336,20 @@ const CreateEventPage = () => {
 
         <Text style={styles.label}>Opis*</Text>
         <TextInput
-          style={[styles.input, { textAlignVertical: "top", height: 80 }]}
+          style={[styles.input, { textAlignVertical: "top", height: 120 }]}
           multiline
           value={form.opis}
           onChangeText={(v) => handleChange("opis", v)}
-          placeholder="Unesite opis događaja"
+          maxLength={2000}
+          placeholder="Podržava **bold**, _italic_, liste, linkove i emotikone 🙂"
         />
+
+        <View style={styles.mdPreviewBox}>
+  <Text style={styles.mdPreviewLabel}>Pregled</Text>
+  <Markdown style={mdPreviewStyles}>
+    {form.opis?.trim() || "_Ovde će se pojaviti prikaz opisa..._"}
+  </Markdown>
+</View>
 
         <Text style={styles.label}>Datum početka*</Text>
         <TouchableOpacity style={styles.dateInput} onPress={() => setShowStartDatePicker(true)}>
@@ -608,6 +633,33 @@ const styles = StyleSheet.create({
   cancelButton: { backgroundColor: "#ccc" },
   saveButton: { backgroundColor: "#B8651B" },
   modalButtonText: { color: "white", fontWeight: "bold", fontSize: 16 },
+  mdPreviewBox: {
+  borderWidth: 1,
+  borderColor: "#E8D9C5",
+  borderRadius: 8,
+  padding: 10,
+  marginTop: -4,
+  marginBottom: 12,
+  backgroundColor: "#FAF4EF",
+},
+mdPreviewLabel: {
+  fontFamily: "Rubik-Medium",
+  color: "#666",
+  fontSize: 12,
+  marginBottom: 6,
+},
 });
+
+const mdPreviewStyles = {
+  body: { fontFamily: "Rubik", fontSize: 13, color: "#333" },
+  text: { fontFamily: "Rubik" },
+  strong: { fontFamily: "Rubik-Semibold" },
+  em: { fontStyle: "italic" },
+  paragraph: { marginTop: 0, marginBottom: 6 },
+  bullet_list: { marginBottom: 6, paddingLeft: 14 },
+  ordered_list: { marginBottom: 6, paddingLeft: 14 },
+  code_inline: { backgroundColor: "#f2f2f2", borderRadius: 4, paddingHorizontal: 4 },
+} as const;
+
 
 export default CreateEventPage;
