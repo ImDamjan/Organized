@@ -249,3 +249,17 @@ export async function resetPassword(token: string, newPassword: string) {
   }
   return res.json();
 }
+
+export async function sendTicketToEmail(ticketIds: string[]) {
+  // Prvo dohvati podatke o korisniku
+  const user = await getUserData(); // koristi već postojeću funkciju
+  const toEmail = user.email;
+  if (!toEmail) throw new Error("Email korisnika nije pronađen.");
+
+  const res = await fetchAPI("api/Email/send-ticket", "POST", {
+    toEmail,
+    ticketIds,
+    // subject/body možeš izostaviti ili ostaviti default vrednosti
+  });
+  if (!res.ok) throw new Error("Slanje karte na email nije uspelo");
+}
