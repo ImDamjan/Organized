@@ -125,7 +125,7 @@ const Navbar = () => {
                 </>
               )}
               <Link to="/">Početna</Link>
-              <a href="/o-nama">O nama</a>
+              <Link to="/o-nama">O nama</Link>
             </nav>
 
             {isLoggedIn ? (
