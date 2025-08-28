@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from 'react';
+// components/my-events-page/EventsCalendar.tsx
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar } from 'react-native-calendars';
-import { View, StyleSheet, Text, ScrollView } from 'react-native';
+import { View, StyleSheet, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { FormattedEvent } from '../../pages/my-events-page';
-import api from '../../api/axios'; // Koristimo api umesto axios
+import api from '../../api/axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
 
 type MarkedDates = {
   [date: string]: {
@@ -26,6 +30,8 @@ type EventWithDates = FormattedEvent & {
 };
 
 const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedEvents, setSelectedEvents] = useState<EventWithDates[]>([]);
   const [eventsWithDates, setEventsWithDates] = useState<EventWithDates[]>([]);
@@ -37,9 +43,8 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
         const eventsPromises = events.map(async (event) => {
           try {
             const response = await api.get(`/Events/${event.id}`);
-            
             const eventData = response.data;
-            
+
             if (!eventData.datumPocetka || !eventData.datumZavrsetka) {
               console.warn(`Event ${event.id} nema datumPocetka ili datumZavrsetka`, eventData);
               return null;
@@ -51,7 +56,7 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
                 return dateString.split('T')[0];
               }
               const [day, month, year] = dateString.split('.').filter(Boolean);
-              return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+              return `${year}-${month?.padStart(2, '0')}-${day?.padStart(2, '0')}`;
             };
 
             return {
@@ -66,7 +71,9 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
         });
 
         const resolvedEvents = await Promise.all(eventsPromises);
-        setEventsWithDates(resolvedEvents.filter((e): e is EventWithDates => e !== null && !!e.startDate && !!e.endDate));
+        setEventsWithDates(
+          resolvedEvents.filter((e): e is EventWithDates => e !== null && !!e.startDate && !!e.endDate)
+        );
       } catch (error) {
         console.error("Error fetching event details:", error);
       } finally {
@@ -79,13 +86,19 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
 
   const markedDates: MarkedDates = {};
 
-  // Prvo proveravamo preklapanja
+  // ——— deduplikacija po id-u SAMO za obeležavanje u kalendaru ———
+  const uniqueForMarking = useMemo(
+    () => Array.from(new Map(eventsWithDates.map(e => [e.id, e])).values()),
+    [eventsWithDates]
+  );
+
+  // Preklapanja
   const overlapCount: { [date: string]: number } = {};
-  eventsWithDates.forEach(event => {
+  uniqueForMarking.forEach(event => {
     const startDate = new Date(event.startDate);
     const endDate = new Date(event.endDate);
     const currentDate = new Date(startDate);
-    
+
     while (currentDate <= endDate) {
       const dateStr = currentDate.toISOString().split('T')[0];
       overlapCount[dateStr] = (overlapCount[dateStr] || 0) + 1;
@@ -93,29 +106,28 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
     }
   });
 
-  // Boje koje ćemo koristiti
   const COLORS = {
-    organized: '#B8651B', // Smeđa za organizovane
-    registered: '#2E8B57', // Zelena za prijavljene
-    overlap: '#6A5ACD', // Ljubičasta za preklapanja
+    organized: '#B8651B',
+    registered: '#2E8B57',
+    overlap: '#6A5ACD',
     text: '#333333',
     background: '#FAF4EF'
   };
 
-  eventsWithDates.forEach(event => {
+  uniqueForMarking.forEach(event => {
     const startDate = new Date(event.startDate);
     const endDate = new Date(event.endDate);
     const currentDate = new Date(startDate);
-    
+
     while (currentDate <= endDate) {
       const dateStr = currentDate.toISOString().split('T')[0];
       const isOverlap = overlapCount[dateStr] > 1;
       const isStartingDay = currentDate.getTime() === startDate.getTime();
       const isEndingDay = currentDate.getTime() === endDate.getTime();
-      
+
       const baseColor = event.type === 'organized' ? COLORS.organized : COLORS.registered;
       const displayColor = isOverlap ? COLORS.overlap : baseColor;
-      
+
       markedDates[dateStr] = {
         ...markedDates[dateStr],
         selected: true,
@@ -126,10 +138,10 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
         customStyles: {
           container: {
             backgroundColor: isOverlap ? 'rgba(106, 90, 205, 0.1)' :
-                          event.type === 'organized' ? 'rgba(184, 101, 27, 0.1)' : 
-                          'rgba(46, 139, 87, 0.1)',
-            borderRadius: isStartingDay && isEndingDay ? 16 : 
-                        isStartingDay ? 16 : 0,
+                           event.type === 'organized' ? 'rgba(184, 101, 27, 0.1)' :
+                           'rgba(46, 139, 87, 0.1)',
+            borderRadius: isStartingDay && isEndingDay ? 16 :
+                          isStartingDay ? 16 : 0,
             borderTopLeftRadius: isStartingDay ? 16 : 0,
             borderBottomLeftRadius: isStartingDay ? 16 : 0,
             borderTopRightRadius: isEndingDay ? 16 : 0,
@@ -143,7 +155,7 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
           }
         }
       };
-      
+
       currentDate.setDate(currentDate.getDate() + 1);
     }
   });
@@ -152,11 +164,10 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
     const eventsForDate = eventsWithDates.filter(event => {
       const eventStart = new Date(event.startDate);
       const eventEnd = new Date(event.endDate);
-      const selectedDate = new Date(day.dateString);
-      
-      return selectedDate >= eventStart && selectedDate <= eventEnd;
+      const selected = new Date(day.dateString);
+      return selected >= eventStart && selected <= eventEnd;
     });
-    
+
     setSelectedDate(day.dateString);
     setSelectedEvents(eventsForDate);
   };
@@ -164,10 +175,10 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
   const getEventStatus = (event: EventWithDates) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     const startDate = new Date(event.startDate);
     const endDate = new Date(event.endDate);
-    
+
     if (today < startDate) return 'Aktivan';
     if (today > endDate) return 'Završen';
     return 'U toku';
@@ -227,23 +238,46 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
             <Text style={styles.eventsTitle}>
               Događaji za {new Date(selectedDate).toLocaleDateString('sr-RS')}
             </Text>
+
             {selectedEvents.map(event => {
               const status = getEventStatus(event);
               const eventColor = event.type === 'organized' ? COLORS.organized : COLORS.registered;
-              
+
+              // zelena za prijavljeni „Aktivan”
+              const statusColor =
+                status === 'Završen'
+                  ? '#B22222'
+                  : status === 'U toku'
+                  ? COLORS.registered
+                  : event.type === 'registered'
+                  ? COLORS.registered
+                  : COLORS.organized;
+
+              const statusBg =
+                status === 'Završen'
+                  ? 'rgba(178, 34, 34, 0.1)'
+                  : status === 'U toku'
+                  ? 'rgba(46, 139, 87, 0.1)'
+                  : event.type === 'registered'
+                  ? 'rgba(46, 139, 87, 0.1)'
+                  : 'rgba(184, 101, 27, 0.1)';
+
               return (
-                <View 
-                  key={event.id} 
+                <TouchableOpacity
+                  key={`${event.id}-${event.type}`}
                   style={[
                     styles.eventItem,
-                    { 
-                      backgroundColor: event.type === 'organized' 
-                        ? 'rgba(184, 101, 27, 0.1)' 
-                        : 'rgba(46, 139, 87, 0.1)',
+                    {
+                      backgroundColor:
+                        event.type === 'organized'
+                          ? 'rgba(184, 101, 27, 0.1)'
+                          : 'rgba(46, 139, 87, 0.1)',
                       borderLeftWidth: 4,
                       borderLeftColor: eventColor
                     }
                   ]}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('EventContent', { eventId: String(event.id) })}
                 >
                   <View style={styles.eventContent}>
                     <View>
@@ -252,26 +286,15 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
                         {new Date(event.startDate).toLocaleDateString('sr-RS')} -{' '}
                         {new Date(event.endDate).toLocaleDateString('sr-RS')}
                       </Text>
-                      <Text style={[
-                        styles.eventType,
-                        { color: eventColor }
-                      ]}>
+                      <Text style={[styles.eventType, { color: eventColor }]}>
                         {event.type === 'organized' ? 'Organizovani' : 'Prijavljeni'}
                       </Text>
                     </View>
-                    <Text style={[
-                      styles.eventStatus,
-                      { 
-                        color: status === 'Završen' ? '#B22222' : 
-                              status === 'U toku' ? COLORS.registered : COLORS.organized,
-                        backgroundColor: status === 'Završen' ? 'rgba(178, 34, 34, 0.1)' : 
-                                        status === 'U toku' ? 'rgba(46, 139, 87, 0.1)' : 'rgba(184, 101, 27, 0.1)'
-                      }
-                    ]}>
+                    <Text style={[styles.eventStatus, { color: statusColor, backgroundColor: statusBg }]}>
                       {status}
                     </Text>
                   </View>
-                </View>
+                </TouchableOpacity>
               );
             })}
           </View>

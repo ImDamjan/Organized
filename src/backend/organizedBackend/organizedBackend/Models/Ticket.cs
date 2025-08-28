@@ -30,6 +30,9 @@ namespace organizedBackend.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [BsonElement("isUsed")]
         public bool IsUsed { get; set; } = false;
+        [BsonElement("qrCode")]
+        public string QrCode { get; set; } = string.Empty; // base64 PNG
+
     }
 
 }

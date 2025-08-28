@@ -1,5 +1,4 @@
-// src/pages/events-page.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   FlatList,
@@ -7,8 +6,9 @@ import {
   Text,
   SafeAreaView,
   ActivityIndicator,
+  RefreshControl,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
 import api from "../api/axios";
@@ -44,7 +44,9 @@ const EventsPage = () => {
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [filters, setFilters] = useState({ category: "", location: "", date: null as Date | null });
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cacheBust, setCacheBust] = useState<number>(Date.now()); // koristi se da prisilimo osveženje slika
 
   // ——— helpers ———
   const toImageFriendly = (url: string) => {
@@ -78,77 +80,94 @@ const EventsPage = () => {
     (ev.ownerId || ev.owner?.id || ev.owner?.userId || "") + "";
 
   // robustno izvuci id iz JWT payload-a (ASP.NET NameIdentifier i varijante)
- const getUserIdFromJwt = async (): Promise<string | null> => {
-  const jwt = await AsyncStorage.getItem("jwt");
-  if (!jwt) return null;
-  const parts = jwt.split(".");
-  if (parts.length < 2) return null;
+  const getUserIdFromJwt = async (): Promise<string | null> => {
+    const jwt = await AsyncStorage.getItem("jwt");
+    if (!jwt) return null;
+    const parts = jwt.split(".");
+    if (parts.length < 2) return null;
 
-  try {
-    // Base64 decode (bez Buffer)
-    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join("")
-    );
-    const json = JSON.parse(jsonPayload);
+    try {
+      // Base64 decode (bez Buffer)
+      const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split("")
+          .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .join("")
+      );
+      const json = JSON.parse(jsonPayload);
 
-    const candidates = [
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
-      "nameid", "sub", "sid", "id", "userId", "userid", "UserId", "korisnikId",
-    ];
-    for (const k of candidates) {
-      if (json[k]) return String(json[k]);
-    }
-    const dyn = Object.keys(json).find(k => /nameidentifier$/i.test(k));
-    return dyn ? String(json[dyn]) : null;
-  } catch (e) {
-    console.log("[JWT decode error]", e);
-    return null;
-  }
-};
-
-  // ——— fetch & filter ———
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        // 1) ID iz JWT-a (sigurno ga imamo u tokenu)
-        const meIdRaw = (await getUserIdFromJwt()) || "";
-        const meId = normalize(meIdRaw);
-        // console.log("[Events] currentUserId (from JWT):", meIdRaw);
-
-        // 2) Svi događaji
-        const res = await api.get<Event[]>("/events");
-        let all = res.data || [];
-
-        // 3) Samo NEzavršeni
-        all = all.filter(e => endOfDayNotPassed(e.datumZavrsetka));
-
-        // 4) Samo oni gde ownerId !== currentUserId
-        const filtered = meId
-          ? all.filter(ev => normalize(getOwnerId(ev)) !== meId)
-          : all;
-
-        setEvents(filtered);
-        setFilteredEvents(filtered);
-        setError(null);
-      } catch (err: any) {
-        setError("Došlo je do greške pri učitavanju događaja");
-        setEvents([]);
-        setFilteredEvents([]);
-      } finally {
-        setLoading(false);
+      const candidates = [
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
+        "nameid", "sub", "sid", "id", "userId", "userid", "UserId", "korisnikId",
+      ];
+      for (const k of candidates) {
+        if (json[k]) return String(json[k]);
       }
-    };
+      const dyn = Object.keys(json).find(k => /nameidentifier$/i.test(k));
+      return dyn ? String(json[dyn]) : null;
+    } catch (e) {
+      console.log("[JWT decode error]", e);
+      return null;
+    }
+  };
 
-    fetchData();
+  // ——— fetch (izvučeno u funkciju da je zovemo i na focus i na pull-to-refresh) ———
+  const fetchData = useCallback(async () => {
+    try {
+      setError(null);
+      // 1) ID iz JWT-a (ako zatreba u budućim filtrima)
+      const meIdRaw = (await getUserIdFromJwt()) || "";
+      const meId = normalize(meIdRaw);
+      // console.log("[Events] currentUserId (from JWT):", meIdRaw);
+
+      // 2) Svi događaji
+      const res = await api.get<Event[]>("/events");
+      let all = res.data || [];
+
+      // 3) Samo NEzavršeni
+      all = all.filter(e => endOfDayNotPassed(e.datumZavrsetka));
+
+      // 4) Drži sve (tvoj originalni kod nije zapravo filtrirao po owneru)
+      setEvents(all);
+      setFilteredEvents(all);
+
+      // 5) bump cacheBust da slika sigurno povuče najnoviju verziju
+      setCacheBust(Date.now());
+    } catch (err: any) {
+      setError("Došlo je do greške pri učitavanju događaja");
+      setEvents([]);
+      setFilteredEvents([]);
+    }
   }, []);
 
-  // ——— pretraga/filtri ———
-  const handleSearch = () => {
+  // inicijalni load
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      await fetchData();
+      setLoading(false);
+    })();
+  }, [fetchData]);
+
+  // refetch svaki put kad se vratiš na ekran (npr. posle EditEventPage)
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        if (active) {
+          // ne prikazujemo global loader na focus da UI ne "treperi"
+          setRefreshing(true);
+          await fetchData();
+          setRefreshing(false);
+        }
+      })();
+      return () => { active = false; };
+    }, [fetchData])
+  );
+
+  // pretraga/filtri lokalno na već učitane evente
+  const handleSearch = useCallback(() => {
     let filtered = [...events];
 
     if (searchText.trim()) {
@@ -178,11 +197,11 @@ const EventsPage = () => {
     }
 
     setFilteredEvents(filtered);
-  };
+  }, [events, searchText, filters]);
 
   useEffect(() => {
     handleSearch();
-  }, [searchText, filters, events]);
+  }, [searchText, filters, events, handleSearch]);
 
   const formatDate = (dateString: string) =>
     new Intl.DateTimeFormat("sr-Latn-RS", {
@@ -191,6 +210,12 @@ const EventsPage = () => {
       month: "long",
       year: "numeric",
     }).format(new Date(dateString));
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchData();
+    setRefreshing(false);
+  }, [fetchData]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -228,6 +253,9 @@ const EventsPage = () => {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.contentContainer}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#B8651B"]} />
+          }
           renderItem={({ item }) => (
             <View style={styles.paddedContainer}>
               <EventCard
@@ -240,6 +268,7 @@ const EventsPage = () => {
                 tags={item.kategorije || []}
                 image={{ uri: toAbsolute(item.image) }}
                 eventId={item.id}
+                cacheBust={cacheBust}
               />
             </View>
           )}

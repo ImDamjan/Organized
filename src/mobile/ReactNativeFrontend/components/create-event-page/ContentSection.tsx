@@ -13,6 +13,7 @@ import {
 import LocationPicker from "../util/LocationPicker";
 import { useState } from "react";
 import Slider from '@react-native-community/slider';
+
 type Stavka = {
   imeStavke: string;
   kolicinaStavke: string;
@@ -223,17 +224,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
             </TouchableOpacity>
           </View>
 
-          {s.stand.length === 0 && (
-            <TouchableOpacity
-              onPress={() => addStand(i)}
-              style={{ marginVertical: 6 }}
-            >
-              <Text style={{ color: "#B8651B", marginLeft: 12, fontFamily: "Rubik" }}>
-                + Dodaj štand*
-              </Text>
-            </TouchableOpacity>
-          )}
-
+          {/* Lista štandova */}
           {s.stand.map((stand, si) => (
             <View key={si} style={styles.standBox}>
               <TextInput
@@ -307,6 +298,16 @@ const ContentSection: React.FC<ContentSectionProps> = ({
               </View>
             </View>
           ))}
+
+          {/* UVEK prikaži opciju da dodaš još jedan štand za ovaj sadržaj */}
+          <TouchableOpacity
+            onPress={() => addStand(i)}
+            style={{ marginVertical: 6 }}
+          >
+            <Text style={{ color: "#B8651B", marginLeft: 12, fontFamily: "Rubik" }}>
+              + Dodaj štand
+            </Text>
+          </TouchableOpacity>
         </View>
       ))}
 
@@ -489,23 +490,21 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   removeStavkaButton: {
- 
-  backgroundColor: 'transparent',
-  
-  width: 24,
-  height: 24,
-  justifyContent: 'center',
-  alignItems: 'center',
-  alignSelf: 'flex-start', 
-  marginTop: 10,
-  marginLeft: -4         
-},
-removeStavkaText: {
-  color: '#B10606',   
-  fontSize: 20,
-  lineHeight: 20,
-  fontWeight: 'bold'
-}
+    backgroundColor: 'transparent',
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    marginLeft: -4
+  },
+  removeStavkaText: {
+    color: '#B10606',
+    fontSize: 20,
+    lineHeight: 20,
+    fontWeight: 'bold'
+  }
 });
 
 export default ContentSection;

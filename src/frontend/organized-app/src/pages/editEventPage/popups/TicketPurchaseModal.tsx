@@ -3,7 +3,7 @@ import "./TicketPurchaseModal.css";
 import Wallet from "../../components/Wallet";
 import "../../components/Wallet.css";
 import { KalendarSvg, TicketIconSvg, KorpaSvg } from "../../../assets/images";
-import { purchaseTickets, getWalletBalance, withdrawFunds } from "../../../services/api";
+import { purchaseTickets, getWalletBalance, withdrawFunds, sendTicketToEmail } from "../../../services/api";
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -80,7 +80,6 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
 
   // Klik na “Plati”
   const handlePay = async () => {
-    // pripremi stavke iz selekcije
     const items = karte
       .filter((k: any) => (selectedTickets[k.id] || 0) > 0)
       .map((k: any) => ({
@@ -98,18 +97,28 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
       setWalletBalance(current);
       if (current < ukupanRacun) return;
 
-      await purchaseTickets(items);
-      await withdrawFunds(ukupanRacun);
+      // 1. Kupi karte (dobijaš ticketIds)
+      const ticketIds = await purchaseTickets(items);
 
-      // Refetch i sinhronizuj Wallet u modalu
+      // 2. Skini sredstva samo ako je ukupanRacun > 0
+      if (ukupanRacun > 0) {
+        await withdrawFunds(ukupanRacun);
+      }
+
+      // 3. Ako je čekirano, pošalji karte na mejl (ali ne blokiraj update walleta/korpe)
+      if (posaljiNaMail && ticketIds.length > 0) {
+        try {
+          await sendTicketToEmail(ticketIds);
+        } catch {
+          // možeš prikazati poruku korisniku ako želiš, ali nemoj blokirati update walleta/korpe
+        }
+      }
+    } finally {
+      // 4. Osveži wallet i resetuj korpu UVEK, bez obzira na grešku u slanju mejla
       const newBal = await getWalletBalance();
       setWalletBalance(newBal);
-      setWalletRefreshKey((k) => k + 1); // FORSIRAJ Wallet da refetch-uje prikaz
-
+      setWalletRefreshKey((k) => k + 1);
       handleResetCart();
-    } catch {
-      // no UI msg
-    } finally {
       setPaying(false);
     }
   };
@@ -329,7 +338,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                 <button
                   className="pay-button"
                   onClick={handlePay}
-                  disabled={paying || ukupanRacun <= 0 || walletBalance < ukupanRacun}
+                  disabled={paying || Object.values(selectedTickets).every(v => !v) || walletBalance < ukupanRacun}
                   title={walletBalance < ukupanRacun ? "Nedovoljno sredstava" : undefined}
                 >
                   {paying ? "Plaćam..." : `Plati ${ukupanRacun} RSD`}
