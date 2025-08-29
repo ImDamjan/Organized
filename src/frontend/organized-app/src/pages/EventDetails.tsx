@@ -149,6 +149,23 @@ const EventDetails = () => {
     return unique;
   }
 
+  const formatDateRange = (start: Date, end: Date) => {
+    const locale = "sr-Latn-RS";
+    const d  = (x: Date) => x.getDate(); // samo broj dana, bez tačke
+    const mY = (x: Date) => x.toLocaleDateString(locale, { month: "long", year: "numeric" });
+    const m  = (x: Date) => x.toLocaleDateString(locale, { month: "long" });
+
+    const sameDay   = start.toDateString() === end.toDateString();
+    const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+    const sameYear  = start.getFullYear() === end.getFullYear();
+
+    if (sameDay)  return `${d(start)}. ${mY(start)}`;                         // 29. avgust 2025
+    if (sameMonth) return `${d(start)}–${d(end)}. ${mY(start)}`;              // 29–30. avgust 2025
+    if (sameYear)  return `${d(start)}. ${m(start)} – ${d(end)}. ${mY(end)}`; // 29. avgust – 3. septembar 2025
+    return `${d(start)}. ${mY(start)} – ${d(end)}. ${mY(end)}`;               // 29. decembar 2025 – 3. januar 2026
+  };
+
+
   const sliderImages = [
     event.eventImage,
     ...(event.galerija && Array.isArray(event.galerija)
@@ -167,18 +184,10 @@ const EventDetails = () => {
           <div className="leva-strana">
             <div className="info">
               <p className="date-time">
-                <img
-                  src={KalendarSvg}
-                  alt="Kalendar"
-                  className="calendar-icon"
-                />
-                {new Date(event.datumPocetka).getDate()}–
-                {new Date(event.datumZavrsetka).getDate()}.{" "}
-                {new Date(event.datumPocetka).toLocaleDateString("sr-Latn-RS", {
-                  month: "long",
-                  year: "numeric",
-                })}{" "}
+                <img src={KalendarSvg} alt="Kalendar" className="calendar-icon" />
+                {formatDateRange(new Date(event.datumPocetka), new Date(event.datumZavrsetka))}
               </p>
+
               <h1 className="event-title">{event.name}</h1>
               <div className="stats">
                 <div>

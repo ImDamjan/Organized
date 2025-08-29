@@ -105,3 +105,18 @@ button:focus-visible {
   scrollbar-width: thin;
   scrollbar-color: #c58a21 #f0f0f0;
 }
+
+html { 
+  scrollbar-gutter: stable;            /* moderni način */
+}
+
+#root {
+  overflow-y: auto;
+  scrollbar-gutter: stable; /* samo desna strana; nema levog “gapa” */
+}
+
+
+/* fallback za starije browsere (po želji, ako treba): */
+/* body { overflow-y: scroll; }  */
+
+.filters-wrapper { justify-content: flex-start; }
