@@ -49,9 +49,7 @@ export function getFilteredEvents({
   const params = new URLSearchParams();
 
   if (cities?.length) {
-    for (const city of cities) {
-      params.append("cities", city);
-    }
+    params.append("cities", cities.join(","));
   }
 
   if (searchValue) params.append("searchValue", searchValue);
@@ -245,7 +243,9 @@ export async function resetPassword(token: string, newPassword: string) {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.greska || data.poruka || "Greška pri resetovanju lozinke");
+    throw new Error(
+      data.greska || data.poruka || "Greška pri resetovanju lozinke",
+    );
   }
   return res.json();
 }

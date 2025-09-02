@@ -130,25 +130,7 @@ public class EventsController : ControllerBase
         if (!root.TryGetProperty("opis", out var opisProp) || string.IsNullOrWhiteSpace(opisProp.GetString()))
             return BadRequest("opis is required.");
 
-        // Validate sadrzaj -> stand
-        if (root.TryGetProperty("sadrzaj", out var sadrzajProp) && sadrzajProp.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var sadrzajItem in sadrzajProp.EnumerateArray())
-            {
-                if (!sadrzajItem.TryGetProperty("stand", out var standProp) || standProp.ValueKind != JsonValueKind.Array || standProp.GetArrayLength() == 0)
-                {
-                    return BadRequest("Each object in sadrzaj must have a non-empty stand array if sadrzaj is provided.");
-                }
-            }
-        }
-
-        // Existing logic for extracting ticket types and deserializing event
-        List<TicketType>? ticketTypes = null;
-        if (root.TryGetProperty("karte", out var karteElement) && karteElement.ValueKind == JsonValueKind.Array)
-        {
-            ticketTypes = JsonSerializer.Deserialize<List<TicketType>>(karteElement.GetRawText(), options);
-        }
-
+        // Deserialize event data
         var eventJsonWithoutKarte = new Dictionary<string, JsonElement>();
         foreach (var prop in root.EnumerateObject())
         {
@@ -215,17 +197,30 @@ public class EventsController : ControllerBase
             }
         }
 
-        if (ticketTypes != null)
+        // Save tickets if provided
+        if (root.TryGetProperty("karte", out var karteElement) && karteElement.ValueKind == JsonValueKind.Array)
         {
-            foreach (var ticket in ticketTypes)
+            var ticketTypes = JsonSerializer.Deserialize<List<TicketType>>(karteElement.GetRawText(), options);
+            if (ticketTypes != null)
             {
-                ticket.Id = MongoDB.Bson.ObjectId.GenerateNewId().ToString();
-                ticket.EventId = ev.Id;
-                await _ticketTypeService.CreateAsync(ticket);
+                foreach (var ticket in ticketTypes)
+                {
+                    ticket.Id = MongoDB.Bson.ObjectId.GenerateNewId().ToString();
+                    ticket.EventId = ev.Id;
+                    await _ticketTypeService.CreateAsync(ticket);
+                }
             }
         }
 
+        // Save the event
         await _eventService.CreateAsync(ev);
+
+        // Update the CityCacheService
+        if (!string.IsNullOrWhiteSpace(ev.Grad))
+        {
+            _cityCacheService.TryAddCity(ev.Grad);
+        }
+
         return CreatedAtAction(nameof(GetById), new { id = ev.Id }, ev);
     }
 
@@ -396,6 +391,12 @@ public class EventsController : ControllerBase
             if (!deletedSuccessfully)
                 return StatusCode(500, new { message = "Failed to delete the event." });
 
+            // Update the CityCacheService
+            if (!string.IsNullOrWhiteSpace(ev.Grad))
+            {
+                _cityCacheService.TryRemoveCity(ev.Grad);
+            }
+
             return NoContent();
         }
         catch (Exception ex)
@@ -420,7 +421,9 @@ public class EventsController : ControllerBase
 
         var citiesList = string.IsNullOrWhiteSpace(cities)
             ? new List<string>()
-            : cities.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToList();
+            : cities.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries)
+                    .Select(city => city.Replace("_", " ")) // Replace underscores with spaces
+                    .ToList();
 
         var filter = new EventFiltersDto
         {

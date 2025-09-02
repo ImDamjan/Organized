@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 public class CityCacheService
 {
-    private readonly ConcurrentDictionary<string, byte> _cities = new();
+    private readonly ConcurrentDictionary<string, int> _cities = new();
 
     public IReadOnlyCollection<string> Cities => _cities.Keys.ToList();
 
@@ -14,7 +14,7 @@ public class CityCacheService
         foreach (var city in cities)
         {
             if (!string.IsNullOrWhiteSpace(city))
-                _cities.TryAdd(city, 0);
+                _cities.TryAdd(city, 1); // Initialize with a count of 1
         }
     }
 
@@ -22,6 +22,22 @@ public class CityCacheService
     {
         if (string.IsNullOrWhiteSpace(city))
             return false;
-        return _cities.TryAdd(city, 0);
+
+        _cities.AddOrUpdate(city, 1, (_, count) => count + 1); // Increment count if city exists
+        return true;
+    }
+
+    public bool TryRemoveCity(string city)
+    {
+        if (string.IsNullOrWhiteSpace(city))
+            return false;
+
+        _cities.AddOrUpdate(city, 0, (_, count) => count > 0 ? count - 1 : 0); // Decrement count
+        if (_cities.TryGetValue(city, out var count) && count == 0)
+        {
+            _cities.TryRemove(city, out _); // Remove city if count reaches zero
+        }
+
+        return true;
     }
 }
