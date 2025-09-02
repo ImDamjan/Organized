@@ -263,3 +263,31 @@ export async function sendTicketToEmail(ticketIds: string[]) {
   });
   if (!res.ok) throw new Error("Slanje karte na email nije uspelo");
 }
+
+export async function registerUser(payload: {
+  ime: string;
+  prezime: string;
+  telefon: string;
+  adresa: string;
+  grad: string;
+  drzava: string;
+  email: string;
+  lozinka: string;
+}) {
+  const res = await fetchAPI("Users/register", "POST", {
+    ime: payload.ime,
+    prezime: payload.prezime,
+    telefon: payload.telefon,
+    adresa: payload.adresa,
+    grad: payload.grad,
+    drzava: payload.drzava,
+    email: payload.email,
+    password: payload.lozinka,
+    profilna: "/profileImages/defaultUserIcon.svg", // <--- DODAJ OVO
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || "Registracija nije uspela");
+  }
+  return res.json();
+}
