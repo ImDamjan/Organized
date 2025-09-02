@@ -82,6 +82,7 @@
 
 .nav-links a:hover {
   color: #ffa500;
+  transform: scale(1.05);
 }
 
 .profile-wrapper {
@@ -185,4 +186,9 @@
     transform: none;
     filter: none;
   }
+}
+
+/* Aktivna stranica u navbaru */
+.nav-links a.active {
+  color: #ffa500;
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { OrganizedLogoWhiteSvg, DefaultUserIcon } from "../../assets/images";
 import "./Navbar.css";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import Login from "../Login";
 import { verifyLogin, logout } from "../../services/api";
 import { useUserContext } from "../../UserContext";
@@ -21,8 +21,28 @@ const Navbar = () => {
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { setRole } = useUserContext();
-  const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const ce = e as CustomEvent<{ src?: string }>;
+      const next = ce.detail?.src;
+      if (!next) return;
+
+      // Ako je preview (blob:/data:), NEMA cache-bust; za http(s) dodaj ga
+      const isBlobOrData = next.startsWith("blob:") || next.startsWith("data:");
+      const finalSrc = isBlobOrData
+        ? next
+        : (next.includes("?") ? `${next}&t=${Date.now()}` : `${next}?t=${Date.now()}`);
+
+      setProfilePic(finalSrc);
+    };
+
+    window.addEventListener("profile-image-updated", handler);
+    return () => window.removeEventListener("profile-image-updated", handler);
+  }, []);
+
+
 
   useEffect(() => {
     const checkLoginStatus = async () => {
@@ -32,8 +52,14 @@ const Navbar = () => {
         setRole(data.isPosetilac ? "posetilac" : "organizator");
       }
       console.log(`${url}/${data.profileImage}`);
-      if (data.profileImage) setProfilePic(`${url}/${data.profileImage}`);
-      else setProfilePic(DefaultUserIcon);
+      if (data.profileImage) {
+        const initial = `${url}/${data.profileImage}`;
+        const bust = `${initial}?t=${Date.now()}`;
+        setProfilePic(bust);
+      } else {
+        setProfilePic(DefaultUserIcon);
+      }
+
     };
     checkLoginStatus();
   }, []);
@@ -107,26 +133,26 @@ const Navbar = () => {
           </div>
           <div className="smallerWrapper2">
             <nav className="nav-links">
-              <Link
+              {/* Kalendar može ostati ikonica; po želji ga takođe možeš pretvoriti u NavLink */}
+              <NavLink
                 to="/calendar"
                 className="calendar-link"
                 title="Kalendar"
                 aria-label="Kalendar"
               >
-                <img
-                  src={CalendarIcon}
-                  alt="Kalendar"
-                  className="calendar-icon"
-                />
-              </Link>
+                <img src={CalendarIcon} alt="Kalendar" className="calendar-icon" />
+              </NavLink>
+
               {isLoggedIn && (
                 <>
-                  <Link to="/myEvents">Moji događaji</Link>
+                  <NavLink to="/myEvents">Moji događaji</NavLink>
                 </>
               )}
-              <Link to="/">Početna</Link>
-              <Link to="/o-nama">O nama</Link>
+
+              <NavLink to="/" end>Početna</NavLink>
+              <NavLink to="/o-nama">O nama</NavLink>
             </nav>
+
 
             {isLoggedIn ? (
               <div className="profile-wrapper" ref={dropdownRef}>
@@ -135,6 +161,7 @@ const Navbar = () => {
                   src={profilePic}
                   alt="userIcon"
                   onClick={handleUserClick}
+                  onError={() => setProfilePic(DefaultUserIcon)}
                 />
                 {showDropdown && (
                   <div className="dropdown-menu">

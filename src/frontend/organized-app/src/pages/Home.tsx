@@ -237,6 +237,8 @@ const Home = () => {
                   placeholderText="Datum od"
                   className="filter-date"
                   isClearable
+                  portalId="root"
+                  popperPlacement="bottom-start"
                 />
 
                 <DatePicker
@@ -246,6 +248,8 @@ const Home = () => {
                   placeholderText="Datum do"
                   className="filter-date"
                   isClearable
+                  portalId="root"
+                  popperPlacement="bottom-start"
                 />
               </div>
 
