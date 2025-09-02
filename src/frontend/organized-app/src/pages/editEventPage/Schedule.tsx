@@ -118,6 +118,20 @@ const Schedule = () => {
     setNewText("");
   };
 
+  const deleteScheduleItem = (dayId: number, index: number) => {
+    const day = days.find((d) => d.id === dayId);
+    if (!day) return;
+
+    const updatedRaspored = raspored.filter(
+      (item, idx) => item.datum !== day.date || idx !== index,
+    );
+
+    setValue("form.raspored", updatedRaspored, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+  };
+
   const toggleDay = (dayId: number) => {
     setExpandedDays((prev) => {
       if (prev[dayId]) return { ...prev, [dayId]: false };
@@ -176,19 +190,28 @@ const Schedule = () => {
                         <div>
                           <strong>{item.vreme}</strong> • {item.aktivnost}
                         </div>
-                        <button
-                          className="edit-button"
-                          type="button"
-                          onClick={() => {
-                            setNewTime(item.vreme);
-                            setNewText(item.aktivnost);
-                            setEditMode(true);
-                            setEditDayId(day.id);
-                            setEditIndex(idx);
-                          }}
-                        >
-                          ✏️
-                        </button>
+                        <div className="scheduleButtons">
+                          <button
+                            className="edit-button"
+                            type="button"
+                            onClick={() => {
+                              setNewTime(item.vreme);
+                              setNewText(item.aktivnost);
+                              setEditMode(true);
+                              setEditDayId(day.id);
+                              setEditIndex(idx);
+                            }}
+                          >
+                            ✏️
+                          </button>
+                          <button
+                            className="delete-button"
+                            type="button"
+                            onClick={() => deleteScheduleItem(day.id, idx)}
+                          >
+                            🗑️
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>
