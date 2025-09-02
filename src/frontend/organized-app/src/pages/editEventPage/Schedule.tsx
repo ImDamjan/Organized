@@ -40,7 +40,7 @@ const Schedule = () => {
       const isoDate = current.toISOString().split("T")[0];
       daysArray.push({
         id: idCounter++,
-        name: `Dan ${daysArray.length + 1} (${current.toLocaleDateString()})`,
+        name: `Dan ${daysArray.length + 1} (${current.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })})`,
         schedule: [],
         date: isoDate,
       });
@@ -231,6 +231,7 @@ const Schedule = () => {
                     <AddButton
                       height="40px"
                       isEdit={editMode}
+                      isComplete={editMode}
                       onClick={() => addScheduleItem(day.id)}
                     />
                   </div>
