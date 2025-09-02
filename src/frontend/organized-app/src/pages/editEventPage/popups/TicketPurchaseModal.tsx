@@ -13,10 +13,7 @@ type TicketPurchaseModalProps = {
 };
 
 const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, event }) => {
-  const [selectedTickets, setSelectedTickets] = useState<{
-    [key: string]: number;
-  }>({});
-
+  const [selectedTickets, setSelectedTickets] = useState<{ [key: string]: number }>({});
   const { karte, name, eventImage, brojPrijavljenih, datumPocetka } = event;
 
   const handleChange = (ticketId: string, value: number) => {
@@ -37,16 +34,17 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
       minute: "2-digit",
     });
   };
+
   const [confirmReset, setConfirmReset] = useState(false);
   const [shakeReset, setShakeReset] = useState(false);
-
   const [posaljiNaMail, setPosaljiNaMail] = useState(false);
-  const [openedDescriptions, setOpenedDescriptions] = useState<{
-    [key: string]: boolean;
-  }>({});
+  const [openedDescriptions, setOpenedDescriptions] = useState<{ [key: string]: boolean }>({});
   const [paying, setPaying] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
-  const [walletRefreshKey, setWalletRefreshKey] = useState(0); // DODATO
+  const [walletRefreshKey, setWalletRefreshKey] = useState(0);
+
+  const [noFundsMsg, setNoFundsMsg] = useState(false); // Dodato za poruku
+  const [successMsg, setSuccessMsg] = useState(false);
 
   const ukupanRacun = karte.reduce((sum, karta) => {
     if (!karta) return sum;
@@ -68,16 +66,6 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
     }));
   };
 
-  // Učitaj wallet balance kad se modal otvori
-  React.useEffect(() => {
-    (async () => {
-      try {
-        const b = await getWalletBalance();
-        setWalletBalance(b);
-      } catch {}
-    })();
-  }, []);
-
   // Klik na “Plati”
   const handlePay = async () => {
     const items = karte
@@ -90,12 +78,19 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
 
     if (items.length === 0) return;
 
+    let enoughFunds = true;
+
     try {
       setPaying(true);
 
       const current = await getWalletBalance();
       setWalletBalance(current);
-      if (current < ukupanRacun) return;
+      if (current < ukupanRacun) {
+        setNoFundsMsg(true);
+        setTimeout(() => setNoFundsMsg(false), 2500);
+        enoughFunds = false;
+        return;
+      }
 
       // 1. Kupi karte (dobijaš ticketIds)
       const ticketIds = await purchaseTickets(items);
@@ -105,20 +100,24 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
         await withdrawFunds(ukupanRacun);
       }
 
-      // 3. Ako je čekirano, pošalji karte na mejl (ali ne blokiraj update walleta/korpe)
+      // 3. Ako je čekirano, pošalji karte na mejl
       if (posaljiNaMail && ticketIds.length > 0) {
         try {
           await sendTicketToEmail(ticketIds);
-        } catch {
-          // možeš prikazati poruku korisniku ako želiš, ali nemoj blokirati update walleta/korpe
-        }
+        } catch {}
       }
+
+      // 4. Prikaži poruku o uspehu
+      setSuccessMsg(true);
+      setTimeout(() => setSuccessMsg(false), 2500);
     } finally {
-      // 4. Osveži wallet i resetuj korpu UVEK, bez obzira na grešku u slanju mejla
-      const newBal = await getWalletBalance();
-      setWalletBalance(newBal);
-      setWalletRefreshKey((k) => k + 1);
-      handleResetCart();
+      // Samo ako je bilo dovoljno sredstava, prazni korpu i osveži wallet
+      if (enoughFunds) {
+        const newBal = await getWalletBalance();
+        setWalletBalance(newBal);
+        setWalletRefreshKey((k) => k + 1);
+        handleResetCart();
+      }
       setPaying(false);
     }
   };
@@ -165,8 +164,8 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
           <div className="modal-wallet">
             <div className="wallet-placeholder">
               <Wallet
-                onBalanceChange={setWalletBalance}   // dobija novi balans odmah kad se menja u Wallet-u
-                refreshKey={walletRefreshKey}         // parent može da natera Wallet da refetch-uje
+                onBalanceChange={setWalletBalance}
+                refreshKey={walletRefreshKey}
               />
             </div>
           </div>
@@ -347,34 +346,46 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
               <div
                 style={{
                   display: "flex",
+                  flexDirection: "column",
                   justifyContent: "center",
                   alignItems: "center",
                 }}
               >
-                <button
-                  className="pay-button"
-                  onClick={handlePay}
-                  disabled={paying || Object.values(selectedTickets).every(v => !v) || walletBalance < ukupanRacun}
-                  title={walletBalance < ukupanRacun ? "Nedovoljno sredstava" : undefined}
-                >
-                  {paying ? "Plaćam..." : `Plati ${ukupanRacun} RSD`}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!confirmReset) {
-                      setConfirmReset(true);
-                      setShakeReset(true);
-                      setTimeout(() => setShakeReset(false), 500);
-                      setTimeout(() => setConfirmReset(false), 1000);
-                    } else {
-                      handleResetCart();
-                      setConfirmReset(false);
-                    }
-                  }}
-                  className={`reset-cart-button ${confirmReset ? "confirm-reset" : ""} ${shakeReset ? "shake" : ""}`}
-                >
-                  <img src={KorpaSvg} alt="Isprazni korpu" />
-                </button>
+                {noFundsMsg && (
+                  <div className="no-funds-msg" style={{ color: "#d9534f", marginBottom: 8 }}>
+                    Nemate dovoljno sredstava na novčaniku.
+                  </div>
+                )}
+                {successMsg && (
+                  <div className="success-msg" style={{ color: "green", marginBottom: 8 }}>
+                    Uspešna transakcija!
+                  </div>
+                )}
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <button
+                    className="pay-button"
+                    onClick={handlePay}
+                    disabled={paying || Object.values(selectedTickets).every(v => !v)}
+                  >
+                    {paying ? "Plaćam..." : `Plati ${ukupanRacun} RSD`}
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (!confirmReset) {
+                        setConfirmReset(true);
+                        setShakeReset(true);
+                        setTimeout(() => setShakeReset(false), 500);
+                        setTimeout(() => setConfirmReset(false), 1000);
+                      } else {
+                        handleResetCart();
+                        setConfirmReset(false);
+                      }
+                    }}
+                    className={`reset-cart-button ${confirmReset ? "confirm-reset" : ""} ${shakeReset ? "shake" : ""}`}
+                  >
+                    <img src={KorpaSvg} alt="Isprazni korpu" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>

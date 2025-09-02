@@ -23,6 +23,13 @@ public class UsersController : ControllerBase
         try
         {
             var token = await _userService.RegisterAsync(dto);
+            Response.Cookies.Append("jwt", token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = false, // stavi true na produkciji sa HTTPS
+                SameSite = SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddDays(1)
+            });
             return Ok(new { token });
         }
         catch (Exception ex)

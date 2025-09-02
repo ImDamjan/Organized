@@ -1,15 +1,15 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import "./Register.css";
 import logo from '../assets/images/OrganizedLogo.png';
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { isValidPhoneNumber } from "react-phone-number-input";
+import { registerUser } from "../services/api";
 
 // Lozinka: najmanje 8 karaktera i bar jedna cifra
 const PASS_REGEX = /^(?=.*\d).{8,}$/;
-
 
 // Dozvoljena su samo slova (sve azbuke), razmak i apostrof
 const NAME_REGEX = /^[\p{L}' ]+$/u;
@@ -19,9 +19,8 @@ const sanitizeName = (v: string) =>
     .replace(/[^\p{L}' ]/gu, "")  // ukloni sve osim slova, razmaka i apostrofa
     .replace(/\s{2,}/g, " ");     // svedi višestruke razmake na jedan
 
-
-
 const Register: React.FC = () => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     ime: "",
     prezime: "",
@@ -32,7 +31,6 @@ const Register: React.FC = () => {
     email: "",
     lozinka: "",
     potvrdiLozinku: "",
-    uloga: "posetilac",
   });
 
   const [errors, setErrors] = useState({
@@ -45,7 +43,6 @@ const Register: React.FC = () => {
   });
 
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -54,7 +51,6 @@ const Register: React.FC = () => {
 
     setFormData((prev) => ({ ...prev, [name]: next }));
   };
-
 
   const validate = () => {
     let imeError = "";
@@ -82,7 +78,6 @@ const Register: React.FC = () => {
     if (!PASS_REGEX.test(formData.lozinka)) {
       lozinkaError = "Lozinka mora imati najmanje 8 karaktera i bar jednu cifru.";
     }
-
     if (formData.potvrdiLozinku !== formData.lozinka) {
       potvrdiLozinkuError = "Lozinke se ne poklapaju";
     }
@@ -109,26 +104,13 @@ const Register: React.FC = () => {
     );
   };
 
-
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validate()) {
-      alert(`Dobrodošli u Organized, ${formData.ime} ${formData.prezime}`);
-      console.log("Validirani podaci:", formData);
+    if (!validate()) return;
 
-      // Resetovanje forme:
-      setFormData({
-        ime: "",
-        prezime: "",
-        telefon: "",
-        adresa: "",
-        grad: "",
-        drzava: "",
-        email: "",
-        lozinka: "",
-        potvrdiLozinku: "",
-        uloga: "posetilac",
+    try {
+      const res = await registerUser({
+        ...formData,
       });
 
       setErrors({
@@ -140,10 +122,14 @@ const Register: React.FC = () => {
         telefon: "",
       });
       setShowPassword(false);
+      navigate("/");
+    } catch (err: any) {
+      setErrors((prev) => ({
+        ...prev,
+        api: err.message || "Registracija nije uspela",
+      }));
     }
   };
-
-  
 
   return (
     <div className="register-container">
@@ -169,7 +155,6 @@ const Register: React.FC = () => {
               required
             />
             {errors.ime && <span className="error">{errors.ime}</span>}
-
           </div>
           <div className="form-group">
             <label>Prezime</label>
@@ -188,7 +173,6 @@ const Register: React.FC = () => {
               required
             />
             {errors.prezime && <span className="error">{errors.prezime}</span>}
-
           </div>
         </div>
 
@@ -206,8 +190,6 @@ const Register: React.FC = () => {
           {errors.telefon && <span className="error">{errors.telefon}</span>}
         </div>
 
-
-
         <div className="form-group">
           <label>Email adresa</label>
           <input
@@ -220,8 +202,7 @@ const Register: React.FC = () => {
           />
           {errors.email && <span className="error">{errors.email}</span>}
         </div>
-                  {/* Lozinka */}
-          {/* Lozinka + Potvrda lozinke sa jednim dugmetom */}
+
         <div className="form-group password-group">
           <label>Lozinka</label>
           <div className="password-wrapper">
@@ -233,7 +214,7 @@ const Register: React.FC = () => {
               onChange={handleChange}
               required
               pattern="(?=.*\d).{8,}"
-              title="Najmanje 8 karaktera i bar jedna cifra"
+              title="Najmanje 8 karaktera i bar jednu cifru"
             />
 
             <button
@@ -260,10 +241,11 @@ const Register: React.FC = () => {
               required
               title="Lozinke moraju biti identicne"
             />
-            
           </div>
           {errors.potvrdiLozinku && <span className="error">{errors.potvrdiLozinku}</span>}
         </div>
+
+        {errors.api && <span className="error">{errors.api}</span>}
 
         <button type="submit" className="submit-btn">
           Registruj me
