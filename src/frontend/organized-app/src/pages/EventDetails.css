@@ -463,10 +463,26 @@ body, html {
 
 .description-wraper {
   max-height: 415px;
-  overflow-y: hidden;
+  overflow-y: auto;
   transition: all 0.3s ease;
   max-width: 660px;
+  direction: rtl;  
+  text-align: left;   
+  padding-left: 10px;
 }
+
+/* Pomeri skrol bar na levu stranu */
+.description-wraper {
+  direction: rtl;        /* inverzija teksta i skrola */
+  text-align: left;      /* vrati tekst na levo */
+}
+
+.description-wraper .description,
+.description-wraper .kategorije,
+.description-wraper .tags {
+  direction: ltr;        /* vrati normalan direction za sadržaj */
+}
+
 
 .description-wraper:hover {
   overflow-y: auto;
@@ -583,7 +599,7 @@ body, html {
 /* Kada nema sadrzaja: povecaj ogranicenje visine i skrol */
 .description-wraper.no-limit {
   max-height: 800px;
-  overflow: hidden;
+  overflow: auto;
 }
 
 /* Isključi hover skrol u tom slučaju */
