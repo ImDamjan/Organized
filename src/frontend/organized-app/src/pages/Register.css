@@ -178,3 +178,39 @@ input[type="password"] {
   outline: none;
   box-shadow: 0 0 4px rgba(183, 103, 27, 0.5);
 }
+
+
+/* Phone input (isti vizuelni stil kao na profilu) */
+.phone-input { width: 100%; }
+
+.PhoneInput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Kutija za biranje države/pozivnog */
+.PhoneInputCountry {
+  border: 1.8px solid #c17e40;
+  border-radius: 7px;
+  padding: 0 8px;
+  background: #fff;
+}
+
+/* Sam <input> unutar PhoneInput-a */
+.PhoneInputInput {
+  font-size: 15px;
+  padding: 10px 13px;
+  border-radius: 7px;
+  border: 1.8px solid #c17e40;
+  background: #ffffff;
+  color: #52381d;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.PhoneInputInput:focus {
+  border-color: #ad5225;
+  box-shadow: 0 0 2px 1px #ffbb7e3a;
+}

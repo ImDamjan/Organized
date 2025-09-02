@@ -115,7 +115,7 @@ const KartaPopup = ({
                   </div>
 
                   <div className="karta-time-cena-row">
-                    <label>
+                    <label className="timeLabel">
                       Vreme važenja od
                       <Controller
                         control={control}
@@ -148,7 +148,7 @@ const KartaPopup = ({
                       />
                     </label>
 
-                    <label>
+                    <label className="timeLabel">
                       Vreme važenja do
                       <Controller
                         control={control}

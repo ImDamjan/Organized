@@ -204,3 +204,25 @@
 #kolicinaLabel {
   flex: 1;
 }
+
+/* Datumska polja šira */
+.karta-time-cena-row .timeLabel {
+  flex: 2 1 140px;         /* Šire od ostalih polja */
+}
+
+/* React DatePicker input da ispuni dostupnu širinu */
+.karta-time-cena-row .react-datepicker-wrapper,
+.karta-time-cena-row .react-datepicker__input-container {
+  width: 100%;
+}
+.karta-time-cena-row .react-datepicker__input-container input {
+  width: 100%;
+}
+
+/* "Max Količina" uže */
+#kolicinaLabel {
+  flex: 0 0 120px;         /* Fiksna uža kolona umesto flex:1 */
+}
+.karta-time-cena-row #kolicinaLabel input {
+  max-width: 100px;        /* Sam input kompaktan */
+}
