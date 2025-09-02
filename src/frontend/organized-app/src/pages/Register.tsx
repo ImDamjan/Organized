@@ -3,6 +3,23 @@ import { Link } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import "./Register.css";
 import logo from '../assets/images/OrganizedLogo.png';
+import PhoneInput from "react-phone-number-input";
+import "react-phone-number-input/style.css";
+import { isValidPhoneNumber } from "react-phone-number-input";
+
+// Lozinka: najmanje 8 karaktera i bar jedna cifra
+const PASS_REGEX = /^(?=.*\d).{8,}$/;
+
+
+// Dozvoljena su samo slova (sve azbuke), razmak i apostrof
+const NAME_REGEX = /^[\p{L}' ]+$/u;
+
+const sanitizeName = (v: string) =>
+  v
+    .replace(/[^\p{L}' ]/gu, "")  // ukloni sve osim slova, razmaka i apostrofa
+    .replace(/\s{2,}/g, " ");     // svedi višestruke razmake na jedan
+
+
 
 const Register: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -19,9 +36,12 @@ const Register: React.FC = () => {
   });
 
   const [errors, setErrors] = useState({
+    ime: "",
+    prezime: "",
     email: "",
     lozinka: "",
     potvrdiLozinku: "",
+    telefon: "",
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -29,35 +49,67 @@ const Register: React.FC = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    const next =
+      name === "ime" || name === "prezime" ? sanitizeName(value) : value;
+
+    setFormData((prev) => ({ ...prev, [name]: next }));
   };
 
+
   const validate = () => {
+    let imeError = "";
+    let prezimeError = "";
     let emailError = "";
     let lozinkaError = "";
-    let potvrdiLozinkuError ="";
+    let potvrdiLozinkuError = "";
+    let telefonError = "";
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    // Ime / Prezime: samo slova, razmak i apostrof
+    const imeTrim = (formData.ime || "").trim();
+    const prezimeTrim = (formData.prezime || "").trim();
+    if (!imeTrim || !NAME_REGEX.test(imeTrim)) {
+      imeError = "Dozvoljena su samo slova, razmak i apostrof.";
+    }
+    if (!prezimeTrim || !NAME_REGEX.test(prezimeTrim)) {
+      prezimeError = "Dozvoljena su samo slova, razmak i apostrof.";
+    }
 
     if (!emailRegex.test(formData.email)) {
       emailError = "Email adresa nije validna";
     }
-
-    if (formData.lozinka.length < 6) {
-      lozinkaError = "Lozinka mora imati najmanje 6 karaktera";
+    if (!PASS_REGEX.test(formData.lozinka)) {
+      lozinkaError = "Lozinka mora imati najmanje 8 karaktera i bar jednu cifru.";
     }
 
     if (formData.potvrdiLozinku !== formData.lozinka) {
       potvrdiLozinkuError = "Lozinke se ne poklapaju";
     }
+    if (!isValidPhoneNumber(formData.telefon || "")) {
+      telefonError = "Molimo unesite ispravan broj telefona.";
+    }
 
+    setErrors({
+      ime: imeError,
+      prezime: prezimeError,
+      email: emailError,
+      lozinka: lozinkaError,
+      potvrdiLozinku: potvrdiLozinkuError,
+      telefon: telefonError,
+    });
 
-    setErrors({ email: emailError, lozinka: lozinkaError, potvrdiLozinku: potvrdiLozinkuError });
-
-    return !(emailError || lozinkaError || potvrdiLozinkuError);
+    return !(
+      imeError ||
+      prezimeError ||
+      emailError ||
+      lozinkaError ||
+      potvrdiLozinkuError ||
+      telefonError
+    );
   };
+
+
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,7 +131,14 @@ const Register: React.FC = () => {
         uloga: "posetilac",
       });
 
-      setErrors({ email: "", lozinka: "", potvrdiLozinku: "", });
+      setErrors({
+        ime: "",
+        prezime: "",
+        email: "",
+        lozinka: "",
+        potvrdiLozinku: "",
+        telefon: "",
+      });
       setShowPassword(false);
     }
   };
@@ -101,8 +160,16 @@ const Register: React.FC = () => {
               className="form-field"
               value={formData.ime}
               onChange={handleChange}
+              onBlur={(e) =>
+                setFormData((p) => ({ ...p, ime: sanitizeName(e.target.value).trim() }))
+              }
+              inputMode="text"
+              autoComplete="given-name"
+              maxLength={50}
               required
             />
+            {errors.ime && <span className="error">{errors.ime}</span>}
+
           </div>
           <div className="form-group">
             <label>Prezime</label>
@@ -112,22 +179,33 @@ const Register: React.FC = () => {
               className="form-field"
               value={formData.prezime}
               onChange={handleChange}
+              onBlur={(e) =>
+                setFormData((p) => ({ ...p, prezime: sanitizeName(e.target.value).trim() }))
+              }
+              inputMode="text"
+              autoComplete="family-name"
+              maxLength={50}
               required
             />
+            {errors.prezime && <span className="error">{errors.prezime}</span>}
+
           </div>
         </div>
 
         <div className="form-group">
           <label>Broj telefona</label>
-          <input
-            type="text"
-            name="telefon"
-            className="form-field"
+          <PhoneInput
+            international
+            defaultCountry="RS"
             value={formData.telefon}
-            onChange={handleChange}
-            required
+            onChange={(value) =>
+              setFormData((prev) => ({ ...prev, telefon: value || "" }))
+            }
+            className="phone-input"
           />
+          {errors.telefon && <span className="error">{errors.telefon}</span>}
         </div>
+
 
 
         <div className="form-group">
@@ -154,7 +232,10 @@ const Register: React.FC = () => {
               value={formData.lozinka}
               onChange={handleChange}
               required
+              pattern="(?=.*\d).{8,}"
+              title="Najmanje 8 karaktera i bar jedna cifra"
             />
+
             <button
               type="button"
               className="toggle-password"
@@ -177,6 +258,7 @@ const Register: React.FC = () => {
               value={formData.potvrdiLozinku}
               onChange={handleChange}
               required
+              title="Lozinke moraju biti identicne"
             />
             
           </div>

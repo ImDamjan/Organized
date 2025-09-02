@@ -595,3 +595,8 @@ input[type=number] {
   background-color: #ff4d4d !important;
   border-color: #ff4d4d !important;
 }
+
+.plus-minus button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

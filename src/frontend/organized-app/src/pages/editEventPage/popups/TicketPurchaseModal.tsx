@@ -185,6 +185,13 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                 {karte.map((ticket: any) => {
                   const isOpened = openedDescriptions[ticket.id] || false;
                   const hasOpis = ticket.opis && ticket.opis.trim() !== "";
+                  const remaining =
+                    ticket?.maxKolicina === 0 || ticket?.maxKolicina == null
+                      ? Infinity                             // 0 ili null = neograničeno (po želji promeni)
+                      : Math.max(0, (ticket.maxKolicina || 0) - (ticket.trenutnoRezervisano || 0));
+
+                  const finiteMax = Number.isFinite(remaining) ? (remaining as number) : undefined;
+
 
                   return (
                     <div
@@ -214,7 +221,8 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                         >
                           <input
                             type="number"
-                            min="0"
+                            min={0}
+                            max={finiteMax}
                             value={
                               selectedTickets[ticket.id] === undefined
                                 ? "0"
@@ -229,31 +237,39 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                               }
                             }}
                             onChange={(e) => {
-                              const value = e.target.value;
-                              if (value === "") {
+                              const raw = e.target.value;
+                              if (raw === "") {
                                 handleChange(ticket.id, undefined);
                               } else {
-                                handleChange(ticket.id, parseInt(value));
+                                let next = parseInt(raw, 10);
+                                if (isNaN(next)) next = 0;
+                                // clamp [0, remaining]
+                                if (finiteMax !== undefined) next = Math.min(next, finiteMax);
+                                next = Math.max(0, next);
+                                handleChange(ticket.id, next);
                               }
                             }}
                             onBlur={() => {
-                              if (selectedTickets[ticket.id] === undefined) {
-                                handleChange(ticket.id, 0);
-                              }
+                              let v = selectedTickets[ticket.id] ?? 0;
+                              if (finiteMax !== undefined) v = Math.min(v, finiteMax);
+                              v = Math.max(0, v);
+                              handleChange(ticket.id, v);
                             }}
                             className="kolicina-input"
                           />
+
                           <div className="plus-minus">
                             <button
-                              onClick={() =>
-                                handleChange(
-                                  ticket.id,
-                                  (selectedTickets[ticket.id] || 0) + 1,
-                                )
-                              }
+                              onClick={() => {
+                                const curr = selectedTickets[ticket.id] || 0;
+                                const next = finiteMax !== undefined ? Math.min(curr + 1, finiteMax) : curr + 1;
+                                handleChange(ticket.id, next);
+                              }}
+                              disabled={finiteMax !== undefined && (selectedTickets[ticket.id] || 0) >= finiteMax}
                             >
                               +
                             </button>
+
                             <button
                               onClick={() =>
                                 handleChange(

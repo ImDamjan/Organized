@@ -13,6 +13,7 @@ import { FiEye, FiEyeOff } from "react-icons/fi";
 import UploadProfileImage from "./editEventPage/popups/UploadProfileImage";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { updateUser, getUserData, changePassword } from "../services/api";
+const NAME_REGEX = /^[\p{L}' ]+$/u;
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -21,10 +22,14 @@ const profileSchema = z.object({
   formData: z.object({
     ime: z
       .string()
-      .min(2, { message: "Ime i prezime moraju imati makar 2 karaktera." }),
+      .trim()
+      .min(2, { message: "Ime i prezime moraju imati makar 2 karaktera." })
+      .regex(NAME_REGEX, { message: "Dozvoljena su samo slova, razmak i apostrof." }),
     prezime: z
       .string()
-      .min(2, { message: "Ime i prezime moraju imati makar 2 karaktera." }),
+      .trim()
+      .min(2, { message: "Ime i prezime moraju imati makar 2 karaktera." })
+      .regex(NAME_REGEX, { message: "Dozvoljena su samo slova, razmak i apostrof." }),
     email: z.email({ message: "Molimo unesite ispravnu email adresu." }),
     telefon: z.string().refine((value) => isValidPhoneNumber(value || ""), {
       message: "Molimo unesite ispravan broj telefona.",
@@ -32,6 +37,7 @@ const profileSchema = z.object({
   }),
   profileImage: z.instanceof(Blob).optional(),
 });
+
 
 type ProfileSchema = z.infer<typeof profileSchema>;
 
@@ -77,7 +83,7 @@ const ProfilePage = () => {
     resolver: zodResolver(passwordSchema),
   });
 
-  const { register, formState, handleSubmit, setValue, control } = profileForm;
+  const { register, formState, handleSubmit, setValue, control, reset } = profileForm;
   const {
     register: registerPassword,
     formState: passwordState,
@@ -99,31 +105,65 @@ const ProfilePage = () => {
   const [passwordSuccessMessage, setPasswordSuccessMessage] = useState("");
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
 
+  // ispod postojećih useState:
+  const [savedSnapshot, setSavedSnapshot] = useState<{
+    ime: string;
+    prezime: string;
+    email: string;
+    telefon: string;
+    avatarUrl: string;
+  } | null>(null);
+
+
+  useEffect(() => {
+    if (!uploadedBlob) return;
+    const url = URL.createObjectURL(uploadedBlob);
+    setAvatarPreview(url);
+
+    // ⬇️ EMIT: odmah obavesti Navbar da prikaže novi preview
+    window.dispatchEvent(new CustomEvent("profile-image-updated", { detail: { src: url } }));
+
+    return () => URL.revokeObjectURL(url);
+  }, [uploadedBlob]);
+
+
   useEffect(() => {
     async function loadUserData() {
       try {
         const data = await getUserData();
-        setAvatarPreview(`${url}/${data.profilna}` || "");
-        setValue("formData", {
-          ime: data.ime || "",
-          prezime: data.prezime || "",
-          email: data.email || "",
-          telefon: data.brojTelefona || "",
+        const avatar = `${url}/${data.profilna}` || "";
+
+        // 1) prikaži avatar
+        setAvatarPreview(avatar);
+
+        // 2) popuni formu
+        const defaults = {
+          formData: {
+            ime: data.ime || "",
+            prezime: data.prezime || "",
+            email: data.email || "",
+            telefon: data.brojTelefona || "",
+          },
+        };
+        reset(defaults);
+
+        // 3) snapshot = poslednje sačuvano
+        setSavedSnapshot({
+          ime: defaults.formData.ime,
+          prezime: defaults.formData.prezime,
+          email: defaults.formData.email,
+          telefon: defaults.formData.telefon,
+          avatarUrl: avatar,
         });
+
         setIsLoading(false);
       } catch (error) {
         console.error("Failed to load user data", error);
       }
     }
     loadUserData();
-  }, [setValue]);
+  }, [reset, setValue]);
 
-  useEffect(() => {
-    if (!uploadedBlob) return;
-    const url = URL.createObjectURL(uploadedBlob);
-    setAvatarPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [uploadedBlob]);
 
   if (isLoading)
     return (
@@ -140,7 +180,34 @@ const ProfilePage = () => {
     );
 
   const handleEdit = () => setIsEditing(true);
-  const handleCancel = () => setIsEditing(false);
+  const handleCancel = () => {
+    if (savedSnapshot) {
+      // vrati formu
+      reset({
+        formData: {
+          ime: savedSnapshot.ime,
+          prezime: savedSnapshot.prezime,
+          email: savedSnapshot.email,
+          telefon: savedSnapshot.telefon,
+        },
+      });
+
+      // vrati avatar u UI
+      setAvatarPreview(savedSnapshot.avatarUrl);
+      setUploadedBlob(null); // trigguje revokeObjectURL iz efekta
+
+      // vrati avatar i u Navbar (ako si ranije pustio preview blob)
+      if (savedSnapshot.avatarUrl) {
+        window.dispatchEvent(
+          new CustomEvent("profile-image-updated", {
+            detail: { src: savedSnapshot.avatarUrl },
+          })
+        );
+      }
+    }
+    setIsEditing(false);
+  };
+
 
   const onProfileSubmit: SubmitHandler<ProfileSchema> = async (data) => {
     try {
@@ -151,12 +218,60 @@ const ProfilePage = () => {
       if (uploadedBlob) {
         formData.append("profileImage", uploadedBlob);
       }
+
+      // 1) Sačuvaj izmene
       await updateUser(formData);
+
+      // 2) Povuci sveže podatke (uklj. novu profilnu putanju, ako je menjana)
+      const refreshed = await getUserData();
+
+      // 3) Izračunaj finalni URL za avatar
+      const newAvatarUrl = refreshed?.profilna
+        ? `${url}/${refreshed.profilna}`
+        : "/profilneSlike/default-user.png";
+
+      // 4) Obavesti Navbar (cache-bust samo za http/https)
+      const cacheBusted =
+        newAvatarUrl.startsWith("http") || newAvatarUrl.startsWith("/")
+          ? `${newAvatarUrl}?t=${Date.now()}`
+          : newAvatarUrl;
+
+      window.dispatchEvent(
+        new CustomEvent("profile-image-updated", { detail: { src: cacheBusted } })
+      );
+
+      // 5) Osveži lokalni UI (preview) i snapshot
+      setAvatarPreview(newAvatarUrl);
+      setSavedSnapshot({
+        ime: data.formData.ime,
+        prezime: data.formData.prezime,
+        email: data.formData.email,
+        telefon: data.formData.telefon,
+        avatarUrl: newAvatarUrl,
+      });
+
+      // 6) Resetuj formu na nove sačuvane vrednosti
+      reset({
+        formData: {
+          ime: data.formData.ime,
+          prezime: data.formData.prezime,
+          email: data.formData.email,
+          telefon: data.formData.telefon,
+        },
+      });
+
+      setUploadedBlob(null);
       setIsEditing(false);
     } catch (error) {
       console.error(error);
     }
   };
+
+  const sanitizeName = (v: string) =>
+    v
+      .replace(/[^\p{L}' ]/gu, "")  // ukloni sve osim slova, razmaka i apostrofa
+      .replace(/\s{2,}/g, " ");     // svedi višestruke razmake na jedan
+
 
   const onPasswordSubmit: SubmitHandler<PasswordSchema> = async (data) => {
     try {
@@ -196,7 +311,22 @@ const ProfilePage = () => {
                         {...register("formData.ime")}
                         type="text"
                         disabled={!isEditing}
+                        inputMode="text"
+                        autoComplete="off"
+                        maxLength={50}
+                        onInput={(e) => {
+                          const el = e.target as HTMLInputElement;
+                          const val = sanitizeName(el.value);
+                          // setValue da RHF dobije ispravnu vrednost i odmah validira
+                          setValue("formData.ime", val, { shouldValidate: true, shouldDirty: true });
+                        }}
+                        onBlur={(e) => {
+                          const el = e.target as HTMLInputElement;
+                          const val = sanitizeName(el.value).trim();
+                          setValue("formData.ime", val, { shouldValidate: true, shouldDirty: true });
+                        }}
                       />
+
                     </div>
                     <div className="profile-field">
                       <label>Prezime</label>
@@ -205,7 +335,20 @@ const ProfilePage = () => {
                         type="text"
                         disabled={!isEditing}
                         autoComplete="off"
+                        inputMode="text"
+                        maxLength={50}
+                        onInput={(e) => {
+                          const el = e.target as HTMLInputElement;
+                          const val = sanitizeName(el.value);
+                          setValue("formData.prezime", val, { shouldValidate: true, shouldDirty: true });
+                        }}
+                        onBlur={(e) => {
+                          const el = e.target as HTMLInputElement;
+                          const val = sanitizeName(el.value).trim();
+                          setValue("formData.prezime", val, { shouldValidate: true, shouldDirty: true });
+                        }}
                       />
+
                     </div>
                   </div>
                   <span className="error-message">
