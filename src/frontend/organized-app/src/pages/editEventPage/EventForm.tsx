@@ -109,7 +109,9 @@ const EventForm = ({ isEditMode }: props) => {
   return (
     <div className="form-wrapper">
       <div className="form-group">
-        <label>Naziv događaja</label>
+        <label>
+          Naziv događaja<span className="required">*</span>
+        </label>
         <input
           {...register("form.name", { required: "Naziv je obavezno polje" })}
           type="text"
@@ -125,7 +127,9 @@ const EventForm = ({ isEditMode }: props) => {
 
       <div className="form-row">
         <div className="form-group">
-          <label>Organizator</label>
+          <label>
+            Organizator<span className="required">*</span>
+          </label>
           <input
             {...register("form.organizator", {
               required: "Organizator je obavezno polje",
@@ -160,7 +164,9 @@ const EventForm = ({ isEditMode }: props) => {
 
       <div className="form-row">
         <div className="form-group">
-          <label>Datum početka</label>
+          <label>
+            Datum početka<span className="required">*</span>
+          </label>
           <Controller
             control={control}
             name="form.datumPocetka"
@@ -204,7 +210,9 @@ const EventForm = ({ isEditMode }: props) => {
         </div>
 
         <div className="form-group">
-          <label>Datum završetka</label>
+          <label>
+            Datum završetka<span className="required">*</span>
+          </label>
           <Controller
             control={control}
             name="form.datumZavrsetka"
@@ -242,7 +250,9 @@ const EventForm = ({ isEditMode }: props) => {
       </div>
 
       <div className="form-group">
-        <label>Adresa</label>
+        <label>
+          Adresa<span className="required">*</span>
+        </label>
         <Controller
           control={control}
           name="form.adresa"
@@ -332,7 +342,9 @@ const EventForm = ({ isEditMode }: props) => {
       </div>
 
       <div data-color-mode="light" className="form-group opis-wrapper">
-        <label>Opis</label>
+        <label>
+          Opis<span className="required">*</span>
+        </label>
         <Controller
           control={control}
           name="form.opis"
