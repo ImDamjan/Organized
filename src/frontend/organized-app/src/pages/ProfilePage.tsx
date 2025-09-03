@@ -24,12 +24,16 @@ const profileSchema = z.object({
       .string()
       .trim()
       .min(2, { message: "Ime i prezime moraju imati makar 2 karaktera." })
-      .regex(NAME_REGEX, { message: "Dozvoljena su samo slova, razmak i apostrof." }),
+      .regex(NAME_REGEX, {
+        message: "Dozvoljena su samo slova, razmak i apostrof.",
+      }),
     prezime: z
       .string()
       .trim()
       .min(2, { message: "Ime i prezime moraju imati makar 2 karaktera." })
-      .regex(NAME_REGEX, { message: "Dozvoljena su samo slova, razmak i apostrof." }),
+      .regex(NAME_REGEX, {
+        message: "Dozvoljena su samo slova, razmak i apostrof.",
+      }),
     email: z.email({ message: "Molimo unesite ispravnu email adresu." }),
     telefon: z.string().refine((value) => isValidPhoneNumber(value || ""), {
       message: "Molimo unesite ispravan broj telefona.",
@@ -37,7 +41,6 @@ const profileSchema = z.object({
   }),
   profileImage: z.instanceof(Blob).optional(),
 });
-
 
 type ProfileSchema = z.infer<typeof profileSchema>;
 
@@ -83,7 +86,8 @@ const ProfilePage = () => {
     resolver: zodResolver(passwordSchema),
   });
 
-  const { register, formState, handleSubmit, setValue, control, reset } = profileForm;
+  const { register, formState, handleSubmit, setValue, control, reset } =
+    profileForm;
   const {
     register: registerPassword,
     formState: passwordState,
@@ -114,18 +118,18 @@ const ProfilePage = () => {
     avatarUrl: string;
   } | null>(null);
 
-
   useEffect(() => {
     if (!uploadedBlob) return;
     const url = URL.createObjectURL(uploadedBlob);
     setAvatarPreview(url);
 
     // ⬇️ EMIT: odmah obavesti Navbar da prikaže novi preview
-    window.dispatchEvent(new CustomEvent("profile-image-updated", { detail: { src: url } }));
+    window.dispatchEvent(
+      new CustomEvent("profile-image-updated", { detail: { src: url } }),
+    );
 
     return () => URL.revokeObjectURL(url);
   }, [uploadedBlob]);
-
 
   useEffect(() => {
     async function loadUserData() {
@@ -164,7 +168,6 @@ const ProfilePage = () => {
     loadUserData();
   }, [reset, setValue]);
 
-
   if (isLoading)
     return (
       <>
@@ -201,13 +204,12 @@ const ProfilePage = () => {
         window.dispatchEvent(
           new CustomEvent("profile-image-updated", {
             detail: { src: savedSnapshot.avatarUrl },
-          })
+          }),
         );
       }
     }
     setIsEditing(false);
   };
-
 
   const onProfileSubmit: SubmitHandler<ProfileSchema> = async (data) => {
     try {
@@ -237,7 +239,9 @@ const ProfilePage = () => {
           : newAvatarUrl;
 
       window.dispatchEvent(
-        new CustomEvent("profile-image-updated", { detail: { src: cacheBusted } })
+        new CustomEvent("profile-image-updated", {
+          detail: { src: cacheBusted },
+        }),
       );
 
       // 5) Osveži lokalni UI (preview) i snapshot
@@ -269,9 +273,8 @@ const ProfilePage = () => {
 
   const sanitizeName = (v: string) =>
     v
-      .replace(/[^\p{L}' ]/gu, "")  // ukloni sve osim slova, razmaka i apostrofa
-      .replace(/\s{2,}/g, " ");     // svedi višestruke razmake na jedan
-
+      .replace(/[^\p{L}' ]/gu, "") // ukloni sve osim slova, razmaka i apostrofa
+      .replace(/\s{2,}/g, " "); // svedi višestruke razmake na jedan
 
   const onPasswordSubmit: SubmitHandler<PasswordSchema> = async (data) => {
     try {
@@ -318,15 +321,20 @@ const ProfilePage = () => {
                           const el = e.target as HTMLInputElement;
                           const val = sanitizeName(el.value);
                           // setValue da RHF dobije ispravnu vrednost i odmah validira
-                          setValue("formData.ime", val, { shouldValidate: true, shouldDirty: true });
+                          setValue("formData.ime", val, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          });
                         }}
                         onBlur={(e) => {
                           const el = e.target as HTMLInputElement;
                           const val = sanitizeName(el.value).trim();
-                          setValue("formData.ime", val, { shouldValidate: true, shouldDirty: true });
+                          setValue("formData.ime", val, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          });
                         }}
                       />
-
                     </div>
                     <div className="profile-field">
                       <label>Prezime</label>
@@ -340,15 +348,20 @@ const ProfilePage = () => {
                         onInput={(e) => {
                           const el = e.target as HTMLInputElement;
                           const val = sanitizeName(el.value);
-                          setValue("formData.prezime", val, { shouldValidate: true, shouldDirty: true });
+                          setValue("formData.prezime", val, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          });
                         }}
                         onBlur={(e) => {
                           const el = e.target as HTMLInputElement;
                           const val = sanitizeName(el.value).trim();
-                          setValue("formData.prezime", val, { shouldValidate: true, shouldDirty: true });
+                          setValue("formData.prezime", val, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          });
                         }}
                       />
-
                     </div>
                   </div>
                   <span className="error-message">
@@ -403,7 +416,13 @@ const ProfilePage = () => {
               </div>
               <div className="profile-actions-row">
                 {!isEditing ? (
-                  <button type="button" onClick={handleEdit}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleEdit();
+                    }}
+                  >
                     Izmeni
                   </button>
                 ) : (

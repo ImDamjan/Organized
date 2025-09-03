@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import "./Home.css";
 import { FaSearch, FaRegCalendarAlt } from "react-icons/fa";
 import Navbar from "./editEventPage/Navbar";
@@ -18,10 +18,40 @@ const url = import.meta.env.VITE_API_URL;
 const Home = () => {
   const navigate = useNavigate();
   const [events, setEvents] = useState([]);
-  const [searchValue, setSearchValue] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchValue, setSearchValue] = useState(
+    () => searchParams.get("searchValue") || "",
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const updatedSearchValue = params.get("searchValue");
+    const updatedDatumOd = params.get("datumOd");
+    const updatedDatumDo = params.get("datumDo");
+
+    if (updatedDatumOd) {
+      setDatumOd(new Date(updatedDatumOd));
+    }
+    if (updatedDatumDo) {
+      setDatumDo(new Date(updatedDatumDo));
+    }
+    if (updatedSearchValue) {
+      setSearchValue(updatedSearchValue);
+    }
+  }, [searchParams]);
   const [availableCities, setAvailableCities] = useState([]);
-  const [selectedCities, setSelectedCities] = useState([]);
-  const [category, setCategory] = useState([]);
+  const [selectedCities, setSelectedCities] = useState(() => {
+    const cities = searchParams.get("selectedCities");
+    return cities
+      ? cities.split(",").map((city) => ({ label: city, value: city }))
+      : [];
+  });
+  const [category, setCategory] = useState(() => {
+    const categories = searchParams.get("category");
+    return categories
+      ? categories.split(",").map((cat) => ({ label: cat, value: cat }))
+      : [];
+  });
   const [datumOd, setDatumOd] = useState(null);
   const [datumDo, setDatumDo] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
@@ -101,6 +131,18 @@ const Home = () => {
   ).current;
 
   useEffect(() => {
+    const params = new URLSearchParams();
+    if (searchValue) params.set("searchValue", searchValue);
+    if (datumOd) params.set("datumOd", datumOd.toISOString());
+    if (datumDo) params.set("datumDo", datumDo.toISOString());
+    if (selectedCities.length > 0)
+      params.set(
+        "selectedCities",
+        selectedCities.map((c) => c.label).join(","),
+      );
+    if (category.length > 0)
+      params.set("category", category.map((c) => c.label).join(","));
+    setSearchParams(params);
     const filters = {
       searchValue,
       selectedCities,
@@ -292,7 +334,7 @@ const Home = () => {
                           <ReactMarkdown
                             remarkPlugins={[remarkGfm]}
                             components={{
-                              a: ({node, ...props}) => (
+                              a: ({ node, ...props }) => (
                                 <a
                                   {...props}
                                   target="_blank"
@@ -300,13 +342,15 @@ const Home = () => {
                                   onClick={(e) => e.stopPropagation()}
                                 />
                               ),
-                              p: ({node, ...props}) => <p {...props} />,
-                              ul: ({node, ...props}) => <ul {...props} />,
-                              ol: ({node, ...props}) => <ol {...props} />,
-                              li: ({node, ...props}) => <li {...props} />,
-                              strong: ({node, ...props}) => <strong {...props} />,
-                              em: ({node, ...props}) => <em {...props} />,
-                              code: ({node, ...props}) => <code {...props} />
+                              p: ({ node, ...props }) => <p {...props} />,
+                              ul: ({ node, ...props }) => <ul {...props} />,
+                              ol: ({ node, ...props }) => <ol {...props} />,
+                              li: ({ node, ...props }) => <li {...props} />,
+                              strong: ({ node, ...props }) => (
+                                <strong {...props} />
+                              ),
+                              em: ({ node, ...props }) => <em {...props} />,
+                              code: ({ node, ...props }) => <code {...props} />,
                             }}
                           >
                             {event.opis || ""}

@@ -21,8 +21,10 @@ import KalendarSvg from "./Kalendar.svg";
 import DropdownIconSvg from "./dropdown-icon.svg";
 import UpitnikSvg from "./upitnik.svg";
 import PenIcon from "./penIcon.svg";
+import CheckMarkSvg from "./checkmark.svg";
 
 export {
+  CheckMarkSvg,
   OrangePlusIcon,
   OrganizedLogo,
   DeleteSadrzajSvg,

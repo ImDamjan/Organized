@@ -92,6 +92,24 @@ const UploadGallery = ({ setIsShown, maxImages = 4 }: Props) => {
                   </div>
                 ))}
               </div>
+              {galleryFiles.length > 0 && (
+                <div className="bottom-right-ok">
+                  <button
+                    onClick={() => setIsShown(false)}
+                    style={{
+                      backgroundColor: "orange",
+                      color: "white",
+                      border: "none",
+                      borderRadius: "4px",
+                      padding: "10px 20px",
+                      cursor: "pointer",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    OK
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </ImageUploading>
