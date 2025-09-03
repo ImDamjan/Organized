@@ -121,7 +121,7 @@ const UploadImage = ({
       onDrop={dropHandler}
     >
       <div className="upload-content" onClick={(e) => e.stopPropagation()}>
-        <h2>Upload image</h2>
+        <h2>Otpremite sliku</h2>
         <div
           className={`upload-drop-area ${
             errors.images?.eventImage ? "error-border" : ""
@@ -130,7 +130,44 @@ const UploadImage = ({
           {droppedFiles.length > 0 ? (
             <div ref={croppieContainerRef}></div>
           ) : (
-            <p>Prevuci sliku ovde</p>
+            <>
+              <p
+                onClick={() => document.getElementById("fileInput")?.click()}
+                style={{
+                  cursor: "pointer",
+                  transition: "color 0.3s",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "orange")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "inherit")}
+              >
+                Dodirnite za odabir slike ili prevucite sliku ovde
+              </p>
+              <input
+                id="fileInput"
+                type="file"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    if (!ALLOWED_TYPES.includes(file.type)) {
+                      alert(
+                        "Dozvoljeni su samo formati slika (JPEG, PNG, WebP).",
+                      );
+                      return;
+                    }
+                    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+                      alert(
+                        `Maksimalna veličina slike je ${MAX_FILE_SIZE_MB}MB.`,
+                      );
+                      return;
+                    }
+                    setDroppedFiles([file]);
+                    clearErrors("images.eventImage");
+                  }
+                }}
+              />
+            </>
           )}
         </div>
         {errors.images?.eventImage && (
