@@ -26,6 +26,15 @@ const Home = () => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const updatedSearchValue = params.get("searchValue");
+    const updatedDatumOd = params.get("datumOd");
+    const updatedDatumDo = params.get("datumDo");
+
+    if (updatedDatumOd) {
+      setDatumOd(new Date(updatedDatumOd));
+    }
+    if (updatedDatumDo) {
+      setDatumDo(new Date(updatedDatumDo));
+    }
     if (updatedSearchValue) {
       setSearchValue(updatedSearchValue);
     }
@@ -124,6 +133,8 @@ const Home = () => {
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchValue) params.set("searchValue", searchValue);
+    if (datumOd) params.set("datumOd", datumOd.toISOString());
+    if (datumDo) params.set("datumDo", datumDo.toISOString());
     if (selectedCities.length > 0)
       params.set(
         "selectedCities",
