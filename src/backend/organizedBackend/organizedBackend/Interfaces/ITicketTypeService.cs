@@ -10,7 +10,7 @@ namespace organizedBackend.Interfaces
         Task<TicketType> CreateTicketTypeAsync(CreateTicketTypeDto dto);
         Task<TicketType?> GetByIdAsync(string id);
         Task<List<TicketType>> GetAllTicketTypesAsync();
-
+        Task<List<TicketType>> GetTicketTypesByIdsAsync(List<string> ids);
     }
 }
 

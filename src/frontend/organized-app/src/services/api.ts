@@ -291,3 +291,15 @@ export async function registerUser(payload: {
   }
   return res.json();
 }
+
+export async function getUserTicketsForEvent(eventId: string) {
+  const res = await fetchAPI(`api/Ticket/user-event-tickets?eventId=${eventId}`, "GET");
+  if (!res.ok) throw new Error("Greška pri dohvatanju karata");
+  return res.json(); // [{ ticketId, ticketTypeName, qrCode }]
+}
+
+export async function getTicketTypeNamesByIds(ids: string[]): Promise<Record<string, string>> {
+  const res = await fetchAPI("TicketTypes/names-by-ids", "POST", { ticketTypeIds: ids });
+  if (!res.ok) throw new Error("Greška pri dohvatanju naziva tipova karata");
+  return res.json(); // { [id]: naziv }
+}

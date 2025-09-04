@@ -15,6 +15,8 @@ namespace organizedBackend.Interfaces
         Task<bool> ValidateAndUseTicketAsync(string ticketId);
         Task<bool> MarkTicketAsUsedAsync(string ticketId);
         Task<Ticket?> GetTicketByIdAsync(string ticketId);
+        Task<List<Ticket>> GetTicketsForUserAndEventAsync(string userId, string eventId);
+    
 
     }
 }

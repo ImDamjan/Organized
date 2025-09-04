@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using organizedBackend.DTOs;
 using organizedBackend.Interfaces;
+using organizedBackend.Models;
 using organizedBackend.Services;
 using System.Security.Claims;
 
@@ -13,10 +14,12 @@ namespace organizedBackend.Controllers
     public class TicketController : ControllerBase
     {
         private readonly ITicketService _ticketService;
+        private readonly ITicketTypeService _ticketTypeService;
 
-        public TicketController(ITicketService ticketService)
+        public TicketController(ITicketService ticketService, ITicketTypeService ticketTypeService)
         {
             _ticketService = ticketService;
+            _ticketTypeService = ticketTypeService;
         }
 
         [HttpPost("register")]
@@ -66,6 +69,29 @@ namespace organizedBackend.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
+        }
+
+        [Authorize]
+        [HttpGet("user-event-tickets")]
+        public async Task<IActionResult> GetUserTicketsForEvent(string eventId)
+        {
+            var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(eventId))
+                return BadRequest("Nedostaje userId ili eventId.");
+
+            var tickets = await _ticketService.GetTicketsForUserAndEventAsync(userId, eventId);
+
+            // Dohvati sve tipove karata za ovaj event
+            var ticketTypeIds = tickets.Select(t => t.TicketTypeId).Distinct().ToList();
+            var ticketTypes = await _ticketTypeService.GetTicketTypesByIdsAsync(ticketTypeIds);
+
+            var result = tickets.Select(t => new {
+                ticketId = t.Id,
+                ticketTypeId = t.TicketTypeId, // <-- OVO VRATI!
+                qrCode = t.QrCode
+            }).ToList();
+
+            return Ok(result);
         }
 
     }
