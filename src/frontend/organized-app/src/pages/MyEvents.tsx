@@ -3,8 +3,9 @@ import "./MyEvents.css";
 import { FaSearch } from "react-icons/fa";
 import Navbar from "./editEventPage/Navbar";
 import { Link } from "react-router-dom";
-import { getMyEvents } from "../services/api";
+import { getMyEvents, getUserTicketsForEvent } from "../services/api";
 import Footer from "./components/Footer";
+import QRPopup from "./editEventPage/popups/QRPopup";
 
 const MyEvents = () => {
   const [organizedEvents, setOrganizedEvents] = useState<MyEvent[]>([]);
@@ -15,6 +16,11 @@ const MyEvents = () => {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [qrPopupEventId, setQrPopupEventId] = useState<string | null>(null);
+  const [qrTickets, setQrTickets] = useState<any[]>([]);
+  const [qrLoading, setQrLoading] = useState(false);
+  const [qrError, setQrError] = useState("");
 
   useEffect(() => {
     getMyEvents()
@@ -43,6 +49,20 @@ const MyEvents = () => {
   };
 
   const displayedEvents = getDisplayedEvents();
+
+  const handleShowQr = async (eventId: string) => {
+    setQrPopupEventId(eventId);
+    setQrLoading(true);
+    setQrError("");
+    try {
+      const tickets = await getUserTicketsForEvent(eventId);
+      setQrTickets(tickets);
+    } catch {
+      setQrError("Greška pri dohvatanju karata.");
+    } finally {
+      setQrLoading(false);
+    }
+  };
 
   return (
     <div className="moji-dogadjaji-wrapper-myevents">
@@ -150,6 +170,16 @@ const MyEvents = () => {
                           Uredi
                         </Link>
                       )}
+                      {selectedView === "registered" && (
+                        <td>
+                          <button
+                            className="view-btn-myevents"
+                            onClick={() => setQrPopupEventId(event.eventId)}
+                          >
+                            Prikaži karte
+                          </button>
+                        </td>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -157,6 +187,10 @@ const MyEvents = () => {
             </table>
           )}
         </div>
+
+        {qrPopupEventId && (
+          <QRPopup eventId={qrPopupEventId} onClose={() => setQrPopupEventId(null)} />
+        )}
       </div>
       <Footer />
     </div>

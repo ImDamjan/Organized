@@ -208,6 +208,10 @@ namespace organizedBackend.Services
                 throw;
             }
         }
+        public async Task<List<Ticket>> GetTicketsForUserAndEventAsync(string userId, string eventId)
+        {
+            return await _tickets.Find(t => t.UserId == userId && t.EventId == eventId).ToListAsync();
+        }
 
         public string GenerateQrCodeBase64(string content)
         {

@@ -50,5 +50,19 @@ namespace organizedBackend.Controllers
             var ticketTypes = await _ticketTypeService.GetAllTicketTypesAsync();
             return Ok(ticketTypes);
         }
+
+        [HttpPost("names-by-ids")]
+        public async Task<IActionResult> GetTicketTypeNamesByIds([FromBody] TicketTypeIdsDto dto)
+        {
+            if (dto?.TicketTypeIds == null || dto.TicketTypeIds.Count == 0)
+                return BadRequest("Lista ID-jeva je prazna.");
+
+            var ticketTypes = await _ticketTypeService.GetTicketTypesByIdsAsync(dto.TicketTypeIds);
+
+            // Vrati mapu id -> naziv
+            var result = ticketTypes.ToDictionary(t => t.Id, t => t.Naziv);
+
+            return Ok(result);
+        }
     }
 }

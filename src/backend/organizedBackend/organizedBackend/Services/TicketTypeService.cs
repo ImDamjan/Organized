@@ -23,6 +23,11 @@ namespace organizedBackend.Services
             await _ticketTypes.InsertOneAsync(ticket);
         }
 
+        public async Task<List<TicketType>> GetTicketTypesByIdsAsync(List<string> ids)
+        {
+            return await _ticketTypes.Find(t => ids.Contains(t.Id)).ToListAsync();
+        }
+
         public async Task<TicketType> CreateTicketTypeAsync(CreateTicketTypeDto dto)
         {
             var ticketType = new TicketType
