@@ -155,30 +155,32 @@ const MyEvents = () => {
                         {event.isActive ? "Aktivan" : "Istekao"}
                       </span>
                     </td>
-                    {/* Prikaži broj prijavljenih samo za organizovane događaje */}
-                    {selectedView === "organized" && (
+
+                    {selectedView === "organized" ? (
                       <td className="attendees-count-myevents">
                         {event.registeredCount} prijavljenih
                       </td>
+                    ) : (
+                      <td className="attendees-count-myevents">
+                        {"\u00A0"} {/* nedjeljivi razmak da visina ostane ista */}
+                      </td>
                     )}
-                    <td>
-                      {selectedView === "organized" && (
+
+                    <td className="actions-myevents">
+                      {selectedView === "organized" ? (
                         <Link
                           to={`/editEvent/${event.eventId}`}
                           className="view-btn-myevents"
                         >
                           Uredi
                         </Link>
-                      )}
-                      {selectedView === "registered" && (
-                        <td>
-                          <button
-                            className="view-btn-myevents"
-                            onClick={() => setQrPopupEventId(event.eventId)}
-                          >
-                            Prikaži karte
-                          </button>
-                        </td>
+                      ) : (
+                        <button
+                          className="view-btn-myevents"
+                          onClick={() => setQrPopupEventId(event.eventId)}
+                        >
+                          Prikaži karte
+                        </button>
                       )}
                     </td>
                   </tr>
