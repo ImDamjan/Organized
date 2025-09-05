@@ -5,12 +5,12 @@ import {
   FlatList,
   StyleSheet,
   Text,
-  SafeAreaView,
   ActivityIndicator,
   TouchableOpacity,
   ScrollView,
   Modal,
 } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
@@ -38,6 +38,15 @@ type TicketRow = {
   eventName: string; // Event.Name
   vaziOd?: string;   // TicketType.VaziOd (ISO)
   vaziDo?: string;   // TicketType.VaziDo (ISO)
+};
+
+type GroupedTicket = {
+  key: string;
+  typeName: string;
+  eventName: string;
+  vaziOd?: string;
+  vaziDo?: string;
+  count: number;
 };
 
 /** ——— mapiranje claim-a za userId ——— */
@@ -78,6 +87,7 @@ function extractUserIdFromJwt(token: string): string {
 
 const MyEventsPage = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
 
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [search, setSearch] = useState("");
@@ -90,8 +100,6 @@ const MyEventsPage = () => {
   // sve kupljene karte (ravna lista)
   const [registeredTickets, setRegisteredTickets] = useState<TicketRow[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
-
-  
 
   const formatEvents = (items: any[], type: "organized" | "registered"): FormattedEvent[] => {
     return (items || []).map((ev) => {
@@ -119,7 +127,7 @@ const MyEventsPage = () => {
         return;
       }
 
-      // 1) Moji događaji (i za ORGANIZED i da dobijemo mapu eventId->title)
+      // 1) Moji događaji
       const res = await api.get("/events/my-events");
       const organized = Array.isArray(res?.data?.organized) ? res.data.organized : [];
       const registered = Array.isArray(res?.data?.registered) ? res.data.registered : [];
@@ -199,7 +207,7 @@ const MyEventsPage = () => {
     fetchMyEvents();
   }, []);
 
-  // filtriranje
+  // filtriranje — ORGANIZED
   const filteredOrganized = useMemo(
     () =>
       events
@@ -208,14 +216,41 @@ const MyEventsPage = () => {
     [events, search]
   );
 
-  const filteredTickets = useMemo(
+  // grupisanje — REGISTERED
+  const groupTickets = (rows: TicketRow[]): GroupedTicket[] => {
+    const map = new Map<string, GroupedTicket>();
+    rows.forEach((t) => {
+      const key = `${t.typeName}|${t.eventName}|${t.vaziOd || ""}|${t.vaziDo || ""}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(key, {
+          key,
+          typeName: t.typeName,
+          eventName: t.eventName,
+          vaziOd: t.vaziOd,
+          vaziDo: t.vaziDo,
+          count: 1,
+        });
+      }
+    });
+    return Array.from(map.values());
+  };
+
+  const groupedTickets = useMemo(
+    () => groupTickets(registeredTickets),
+    [registeredTickets]
+  );
+
+  const filteredGroupedTickets = useMemo(
     () =>
-      registeredTickets.filter(
+      groupedTickets.filter(
         (t) =>
           t.typeName.toLowerCase().includes(search.toLowerCase()) ||
           t.eventName.toLowerCase().includes(search.toLowerCase())
       ),
-    [registeredTickets, search]
+    [groupedTickets, search]
   );
 
   const formatInterval = (od?: string, doo?: string) => {
@@ -228,7 +263,7 @@ const MyEventsPage = () => {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.wrapper}>
+      <SafeAreaView style={styles.wrapper} edges={["top", "bottom"]}>
         <View style={styles.container}>
           <ActivityIndicator size="large" color="#B8651B" />
         </View>
@@ -238,7 +273,7 @@ const MyEventsPage = () => {
 
   if (error) {
     return (
-      <SafeAreaView style={styles.wrapper}>
+      <SafeAreaView style={styles.wrapper} edges={["top", "bottom"]}>
         <View style={styles.container}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchMyEvents}>
@@ -250,8 +285,8 @@ const MyEventsPage = () => {
   }
 
   return (
-    <SafeAreaView style={styles.wrapper}>
-      <View style={styles.container}>
+    <SafeAreaView style={styles.wrapper} edges={["top", "bottom"]}>
+      <View style={[styles.container, { paddingBottom: 16 + insets.bottom }]}>
         <View style={styles.header}>
           <Text style={styles.heading}>Moji događaji</Text>
           <TouchableOpacity style={styles.calendarButton} onPress={() => setIsCalendarVisible(true)}>
@@ -291,10 +326,15 @@ const MyEventsPage = () => {
           />
         ) : (
           <FlatList
-            data={filteredTickets}
-            keyExtractor={(item) => item.id}
+            data={filteredGroupedTickets}
+            keyExtractor={(item) => item.key}
             renderItem={({ item }) => (
               <View style={styles.ticketCard}>
+                {/* količina — isti izgled kao naslov, ali Rubik-Light; pozicija gore desno */}
+                {item.count > 1 && (
+                  <Text style={styles.quantityText}>Količina: {item.count}</Text>
+                )}
+
                 <Text style={styles.ticketTitle}>{item.typeName}</Text>
                 <Text style={styles.ticketLine}>
                   <Text style={styles.ticketLabel}>Događaj: </Text>
@@ -319,12 +359,14 @@ const MyEventsPage = () => {
         )}
 
         <Modal visible={isCalendarVisible} animationType="slide">
-          <ScrollView contentContainerStyle={styles.modalContainer}>
-            <TouchableOpacity style={styles.closeButton} onPress={() => setIsCalendarVisible(false)}>
-              <Text style={styles.closeButtonText}>×</Text>
-            </TouchableOpacity>
-            <EventsCalendar events={events} />
-          </ScrollView>
+          <SafeAreaView style={styles.modalSafe} edges={["top", "bottom"]}>
+            <ScrollView contentContainerStyle={[styles.modalContainer, { paddingBottom: 16 + insets.bottom }]}>
+              <TouchableOpacity style={styles.closeButton} onPress={() => setIsCalendarVisible(false)}>
+                <Text style={styles.closeButtonText}>×</Text>
+              </TouchableOpacity>
+              <EventsCalendar events={events} />
+            </ScrollView>
+          </SafeAreaView>
         </Modal>
 
         <CreateEventButton />
@@ -336,8 +378,15 @@ const MyEventsPage = () => {
 const styles = StyleSheet.create({
   wrapper: { flex: 1, backgroundColor: "#fff" },
   container: { padding: 20, flex: 1, backgroundColor: "#fff" },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
+  },
   heading: { fontSize: 22, fontFamily: "Rubik-Semibold", color: "#333333" },
+
   toggleContainer: {
     flexDirection: "row",
     backgroundColor: "#E8D9C8",
@@ -349,6 +398,7 @@ const styles = StyleSheet.create({
   activeToggle: { backgroundColor: "#B8651B" },
   toggleText: { fontFamily: "Rubik-Medium", color: "#5D4037" },
   activeToggleText: { color: "#FFFFFF" },
+
   errorText: { color: "red", textAlign: "center", marginTop: 20, fontSize: 16 },
   emptyText: { textAlign: "center", marginTop: 20, color: "#666", fontSize: 16 },
   retryButton: {
@@ -359,9 +409,18 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   retryButtonText: { color: "#FFFFFF", fontFamily: "Rubik-Medium" },
-  calendarButton: { backgroundColor: "#E8D9C8", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 10 },
+
+  calendarButton: {
+    backgroundColor: "#E8D9C8",
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
   calendarButtonText: { color: "#5D4037", fontFamily: "Rubik-Medium" },
-  modalContainer: { flex: 1, backgroundColor: "#FAF4EF", paddingTop: 50 },
+
+  modalSafe: { flex: 1, backgroundColor: "#FAF4EF" },
+  modalContainer: { flexGrow: 1, paddingTop: 10 },
+
   closeButton: {
     position: "absolute",
     top: 16,
@@ -376,14 +435,13 @@ const styles = StyleSheet.create({
   },
   closeButtonText: { color: "white", fontSize: 24, lineHeight: 24 },
 
-  // —— kartica kupljene karte (vizuelno bliža EventCard-u) ——
+  // —— kartica kupljene karte ——
   ticketCard: {
     borderWidth: 1,
     borderColor: "#E8D9C8",
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 14,
-    // suptilna senka (iOS) / elevation (Android)
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
@@ -408,6 +466,16 @@ const styles = StyleSheet.create({
   ticketValue: {
     fontFamily: "Rubik-Medium",
     color: "#333333",
+  },
+
+  
+  quantityText: {
+    position: "absolute",
+    top: 75,
+    right: 12,
+    fontFamily: "Rubik",
+    fontSize: 12,
+    color: "#B8651B",
   },
 });
 

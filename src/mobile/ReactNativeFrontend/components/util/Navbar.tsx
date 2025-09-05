@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Image, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
@@ -13,37 +13,52 @@ const Navbar = () => {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity 
+      {/* Početna */}
+      <TouchableOpacity
         style={styles.iconContainer}
         onPress={() => handleNavigation('Events')}
+        accessibilityRole="button"
+        accessibilityLabel="Početna"
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       >
         <Image
-          source={require('../../assets/images/home.png')} 
+          source={require('../../assets/images/home.png')}
           style={styles.icon}
           resizeMode="contain"
         />
+        <Text style={styles.label}>Početna</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity 
+      {/* Moji događaji */}
+      <TouchableOpacity
         style={styles.iconContainer}
         onPress={() => handleNavigation('MyEvents')}
+        accessibilityRole="button"
+        accessibilityLabel="Moji događaji"
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       >
         <Image
-          source={require('../../assets/images/my-events.png')} 
-          style={styles.icon}
+          source={require('../../assets/images/my-events.png')}
+          style={styles.iconMid}
           resizeMode="contain"
         />
+        <Text style={styles.label}>Moji događaji</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity 
+      {/* Profil */}
+      <TouchableOpacity
         style={styles.iconContainer}
         onPress={() => handleNavigation('Account')}
+        accessibilityRole="button"
+        accessibilityLabel="Profil"
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       >
         <Image
-          source={require('../../assets/images/profile.png')} 
+          source={require('../../assets/images/profile.png')}
           style={styles.icon}
           resizeMode="contain"
         />
+        <Text style={styles.label}>Profil</Text>
       </TouchableOpacity>
     </View>
   );
@@ -52,26 +67,34 @@ const Navbar = () => {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+    bottom: 0, left: 0, right: 0,
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    height: 80,
-    backgroundColor: 'white',
+    height: 84,
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#aaa',
+    borderTopColor: '#E0E0E0',
   },
   iconContainer: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,                // mali razmak između ikonice i teksta
   },
   icon: {
-    width: 30,
-    height: 30,
-  }
+    width: 28,
+    height: 28,
+  },
+  iconMid: {
+    width: 34,
+    height: 34,
+  },
+  label: {
+    fontSize: 11,          // sitna labela
+    color: '#333',      // diskretna braon nijansa
+    fontFamily: 'Rubik',   // ili 'Rubik-Regular' ako tako učitavaš
+  },
 });
 
 export default Navbar;

@@ -87,7 +87,6 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
 
   // --- WALLET helpers (server-side authority) ---
   const fetchWallet = async () => {
-    // Primarno pokušaj /users/me (wallet ili Wallet); ako padne, pokušaj /users/wallet
     try {
       console.log('[Participate] GET /users/me');
       const res = await api.get('/users/me');
@@ -137,7 +136,7 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
     setModalVisible(true);
   };
 
-  // kupovina — sada je server verifikacija obavezna (subtract → purchase → eventualni refund)
+  // kupovina — subtract → purchase → (refund on fail)
   const purchase = async () => {
     if (Object.keys(qty).length === 0 || total <= 0) {
       Alert.alert('Korpa je prazna', 'Dodajte bar jednu kartu.');
@@ -159,7 +158,7 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
 
     setPurchasing(true);
     try {
-      // 1) pokušaj server-side skidanje sredstava (autoritet)
+      // 1) server-side skidanje sredstava
       try {
         await subtractWallet(total);
       } catch (e: any) {
@@ -173,7 +172,7 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
         return;
       }
 
-      // 2) priprema za /api/ticket/purchase
+      // 2) kupovina
       const items = Object.entries(qty)
         .filter(([_, q]) => q > 0)
         .map(([ticketTypeId, quantity]) => ({
@@ -185,20 +184,44 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
       console.log('[Participate] POST /api/ticket/purchase items =', items);
       const res = await api.post('/api/ticket/purchase', { items });
 
-      // 3) uspeh — optimistično osveži UI (dostupno i wallet prikaz)
+      // 3) osveži UI
       Object.entries(qty).forEach(([id, q]) => {
         const tt = tickets.find((x) => x.id === id);
         if (tt) tt.trenutnoRezervisano = (tt.trenutnoRezervisano || 0) + q;
       });
       if (wallet != null) setWallet(Math.max(0, wallet - total));
 
-      const count = res?.data?.ticketIds?.length ?? 0;
+      const purchasedIds: string[] = res?.data?.ticketIds || [];
+      const count = purchasedIds.length;
       Alert.alert('Uspešno', `Kupljeno ${count} karata za „${eventName}”.`);
+
+     
+      try {
+        const me = await api.get('/users/me');
+        const toEmail = me?.data?.email || me?.data?.Email;
+
+        if (toEmail && purchasedIds.length > 0) {
+          await api.post('/api/email/send-ticket', {
+  toEmail,                                       // SendTicketEmailDto.ToEmail
+  subject: `Vaše karte za ${eventName}`,         // ...Subject
+  body: `Zdravo,\n\nu prilogu su vaši QR kodovi ...`, // ...Body
+  ticketIds: purchasedIds,                       // ...TicketIds
+});
+          Alert.alert('OK', 'Karte su poslate na vaš mejl.');
+        } else {
+          Alert.alert('Info', 'Karte kupljene. E-mail poslat neće biti jer nedostaje adresa.');
+        }
+      } catch (mailErr: any) {
+        console.log('[Participate] send-tickets error:', mailErr?.response?.status, mailErr?.response?.data || mailErr?.message);
+        Alert.alert('Info', 'Karte su kupljene. Slanje mejla trenutno nije uspelo.');
+      }
+      // ————————————————————————————————————————————————————————————————
+
       resetCart();
       setModalVisible(false);
     } catch (e: any) {
       console.log('[Participate] purchase error:', e?.response?.status, e?.response?.data || e?.message);
-      // 4) ako je kupovina pala, vrati sredstva (best-effort)
+      // refund (best-effort)
       await addWallet(total);
       const msg =
         e?.response?.data?.message ||

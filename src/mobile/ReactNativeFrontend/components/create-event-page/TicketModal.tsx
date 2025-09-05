@@ -29,13 +29,13 @@ interface TicketModalProps {
   initialTicket?: TicketType | null;
 }
 
-const TicketModal = ({ 
-  visible, 
-  onClose, 
-  onSave, 
-  eventStart, 
+const TicketModal = ({
+  visible,
+  onClose,
+  onSave,
+  eventStart,
   eventEnd,
-  initialTicket = null 
+  initialTicket = null,
 }: TicketModalProps) => {
   const [naziv, setNaziv] = useState("");
   const [cena, setCena] = useState("");
@@ -70,10 +70,24 @@ const TicketModal = ({
   };
 
   const formatDateForDisplay = (date: Date) => {
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, "0");
+    const month = (date.getMonth() + 1).toString().padStart(2, "0");
     const year = date.getFullYear();
     return `${day}.${month}.${year}.`;
+  };
+
+  // --- helperi za bezbedno parsiranje brojeva ---
+  const parsePrice = (val: string) => {
+    // dozvoli unos sa zarezom (npr. "123,45")
+    const normalized = val.replace(",", ".");
+    const n = Number(normalized);
+    return Number.isFinite(n) ? n : NaN;
+  };
+  const parseQty = (val: string) => {
+    // samo ceo broj
+    const n = Number(val);
+    // odbacujemo decimalnu količinu; parseInt bi trpeo "12abc"
+    return Number.isInteger(n) ? n : NaN;
   };
 
   const handleSave = () => {
@@ -86,6 +100,33 @@ const TicketModal = ({
       return;
     }
 
+    // >>> NOVO: validacija cene i količine (moraju biti ≥ 0)
+    const cenaNum = parsePrice(cena);
+    const kolicinaNum = parseQty(maxKolicina);
+
+    if (Number.isNaN(cenaNum)) {
+      Alert.alert("Greška", "Cena mora biti broj (npr. 0, 100 ili 199.99).");
+      setIsSaving(false);
+      return;
+    }
+    if (cenaNum < 0) {
+      Alert.alert("Greška", "Cena ne može biti negativna.");
+      setIsSaving(false);
+      return;
+    }
+
+    if (Number.isNaN(kolicinaNum)) {
+      Alert.alert("Greška", "Količina mora biti ceo broj (0 ili veći).");
+      setIsSaving(false);
+      return;
+    }
+    if (kolicinaNum < 0) {
+      Alert.alert("Greška", "Količina ne može biti negativna.");
+      setIsSaving(false);
+      return;
+    }
+    // <<< KRAJ validacije
+
     if (vaziDo < vaziOd) {
       Alert.alert("Greška", "Datum završetka mora biti nakon datuma početka");
       setIsSaving(false);
@@ -94,23 +135,23 @@ const TicketModal = ({
 
     onSave({
       naziv,
-      cena: parseFloat(cena),
+      cena: cenaNum,
       opis,
       vaziOd,
       vaziDo,
-      maxKolicina: parseInt(maxKolicina),
+      maxKolicina: kolicinaNum,
     });
 
     if (!initialTicket) {
       resetForm();
     }
-    
+
     setIsSaving(false);
     onClose();
   };
 
   const onVaziOdChange = (event: any, selectedDate?: Date) => {
-    setShowVaziOdPicker(Platform.OS === 'ios');
+    setShowVaziOdPicker(Platform.OS === "ios");
     if (selectedDate) {
       setVaziOd(selectedDate);
       if (vaziDo < selectedDate) {
@@ -122,7 +163,7 @@ const TicketModal = ({
   };
 
   const onVaziDoChange = (event: any, selectedDate?: Date) => {
-    setShowVaziDoPicker(Platform.OS === 'ios');
+    setShowVaziDoPicker(Platform.OS === "ios");
     if (selectedDate) {
       setVaziDo(selectedDate);
     }
@@ -176,7 +217,7 @@ const TicketModal = ({
               >
                 <Text>{formatDateForDisplay(vaziOd)}</Text>
               </TouchableOpacity>
-              {(showVaziOdPicker || Platform.OS === 'ios') && (
+              {(showVaziOdPicker || Platform.OS === "ios") && (
                 <DateTimePicker
                   value={vaziOd}
                   mode="date"
@@ -196,7 +237,7 @@ const TicketModal = ({
               >
                 <Text>{formatDateForDisplay(vaziDo)}</Text>
               </TouchableOpacity>
-              {(showVaziDoPicker || Platform.OS === 'ios') && (
+              {(showVaziDoPicker || Platform.OS === "ios") && (
                 <DateTimePicker
                   value={vaziDo}
                   mode="date"
@@ -219,10 +260,7 @@ const TicketModal = ({
           />
 
           <View style={styles.buttonRow}>
-            <TouchableOpacity
-              style={styles.buttonCancel}
-              onPress={onClose}
-            >
+            <TouchableOpacity style={styles.buttonCancel} onPress={onClose}>
               <Text style={styles.buttonText}>Otkaži</Text>
             </TouchableOpacity>
             <TouchableOpacity
