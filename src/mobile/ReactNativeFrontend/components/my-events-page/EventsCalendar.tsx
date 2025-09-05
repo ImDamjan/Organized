@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar } from 'react-native-calendars';
 import { View, StyleSheet, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormattedEvent } from '../../pages/my-events-page';
 import api from '../../api/axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -31,6 +32,7 @@ type EventWithDates = FormattedEvent & {
 
 const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedEvents, setSelectedEvents] = useState<EventWithDates[]>([]);
@@ -86,13 +88,11 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
 
   const markedDates: MarkedDates = {};
 
-  // ——— deduplikacija po id-u SAMO za obeležavanje u kalendaru ———
   const uniqueForMarking = useMemo(
     () => Array.from(new Map(eventsWithDates.map(e => [e.id, e])).values()),
     [eventsWithDates]
   );
 
-  // Preklapanja
   const overlapCount: { [date: string]: number } = {};
   uniqueForMarking.forEach(event => {
     const startDate = new Date(event.startDate);
@@ -192,9 +192,16 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
     );
   }
 
+  // bezbedan donji padding da poslednja kartica ne bude odsečena
+  const bottomPad = Math.max(24, insets.bottom + 24);
+
   return (
-    <View style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+    <View style={[styles.container, { paddingBottom: 12 }]}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: bottomPad }}
+        keyboardShouldPersistTaps="handled"
+      >
         <Calendar
           markingType={'period'}
           markedDates={markedDates}
@@ -243,7 +250,6 @@ const EventsCalendar = ({ events }: { events: FormattedEvent[] }) => {
               const status = getEventStatus(event);
               const eventColor = event.type === 'organized' ? COLORS.organized : COLORS.registered;
 
-              // zelena za prijavljeni „Aktivan”
               const statusColor =
                 status === 'Završen'
                   ? '#B22222'

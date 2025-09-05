@@ -7,6 +7,8 @@ import {
   SafeAreaView,
   ActivityIndicator,
   RefreshControl,
+  TouchableOpacity,
+  Image,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -15,11 +17,9 @@ import api from "../api/axios";
 import { API_URL } from "../config";
 import SmallHeader from "../components/events-page/SmallHeader";
 import SearchBar from "../components/events-page/SearchBar";
-import FilterModal from "../components/events-page/FilterModal";
+import FilterModal, { FiltersShape } from "../components/events-page/FilterModal";
 import EventCard from "../components/events-page/EventCard";
-import FilterButton from "../components/events-page/FilterButton";
 import Navbar from "../components/util/Navbar";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 type Event = {
   id: string;
@@ -42,13 +42,21 @@ const EventsPage = () => {
   const [filteredEvents, setFilteredEvents] = useState<Event[]>([]);
   const [searchText, setSearchText] = useState("");
   const [filterModalVisible, setFilterModalVisible] = useState(false);
-  const [filters, setFilters] = useState({ category: "", location: "", date: null as Date | null });
+
+  // persist filtera (ostaju dok ne klikneš Resetuj)
+  const [filters, setFilters] = useState<FiltersShape>({
+    category: "",
+    location: "",
+    startDate: null,
+    endDate: null,
+  });
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cacheBust, setCacheBust] = useState<number>(Date.now()); // koristi se da prisilimo osveženje slika
+  const [cacheBust, setCacheBust] = useState<number>(Date.now());
 
-  // ——— helpers ———
+  // helpers
   const toImageFriendly = (url: string) => {
     if (!url) return "";
     if (
@@ -74,74 +82,24 @@ const EventsPage = () => {
     return d.getTime() >= Date.now();
   };
 
-  const normalize = (v?: string | null) => (v ?? "").trim().toLowerCase();
-
-  const getOwnerId = (ev: Event) =>
-    (ev.ownerId || ev.owner?.id || ev.owner?.userId || "") + "";
-
-  // robustno izvuci id iz JWT payload-a (ASP.NET NameIdentifier i varijante)
-  const getUserIdFromJwt = async (): Promise<string | null> => {
-    const jwt = await AsyncStorage.getItem("jwt");
-    if (!jwt) return null;
-    const parts = jwt.split(".");
-    if (parts.length < 2) return null;
-
-    try {
-      // Base64 decode (bez Buffer)
-      const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split("")
-          .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-          .join("")
-      );
-      const json = JSON.parse(jsonPayload);
-
-      const candidates = [
-        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
-        "nameid", "sub", "sid", "id", "userId", "userid", "UserId", "korisnikId",
-      ];
-      for (const k of candidates) {
-        if (json[k]) return String(json[k]);
-      }
-      const dyn = Object.keys(json).find(k => /nameidentifier$/i.test(k));
-      return dyn ? String(json[dyn]) : null;
-    } catch (e) {
-      console.log("[JWT decode error]", e);
-      return null;
-    }
-  };
-
-  // ——— fetch (izvučeno u funkciju da je zovemo i na focus i na pull-to-refresh) ———
+  // fetch
   const fetchData = useCallback(async () => {
     try {
       setError(null);
-      // 1) ID iz JWT-a (ako zatreba u budućim filtrima)
-      const meIdRaw = (await getUserIdFromJwt()) || "";
-      const meId = normalize(meIdRaw);
-      // console.log("[Events] currentUserId (from JWT):", meIdRaw);
-
-      // 2) Svi događaji
       const res = await api.get<Event[]>("/events");
       let all = res.data || [];
-
-      // 3) Samo NEzavršeni
+      // samo nezavršeni
       all = all.filter(e => endOfDayNotPassed(e.datumZavrsetka));
-
-      // 4) Drži sve (tvoj originalni kod nije zapravo filtrirao po owneru)
       setEvents(all);
       setFilteredEvents(all);
-
-      // 5) bump cacheBust da slika sigurno povuče najnoviju verziju
       setCacheBust(Date.now());
-    } catch (err: any) {
+    } catch {
       setError("Došlo je do greške pri učitavanju događaja");
       setEvents([]);
       setFilteredEvents([]);
     }
   }, []);
 
-  // inicijalni load
   useEffect(() => {
     (async () => {
       setLoading(true);
@@ -150,13 +108,11 @@ const EventsPage = () => {
     })();
   }, [fetchData]);
 
-  // refetch svaki put kad se vratiš na ekran (npr. posle EditEventPage)
   useFocusEffect(
     useCallback(() => {
       let active = true;
       (async () => {
         if (active) {
-          // ne prikazujemo global loader na focus da UI ne "treperi"
           setRefreshing(true);
           await fetchData();
           setRefreshing(false);
@@ -166,7 +122,11 @@ const EventsPage = () => {
     }, [fetchData])
   );
 
-  // pretraga/filtri lokalno na već učitane evente
+  // opseg helperi
+  const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+  const endOfDay = (d: Date) => { const x = new Date(d); x.setHours(23,59,59,999); return x; };
+
+  // lokalni filteri
   const handleSearch = useCallback(() => {
     let filtered = [...events];
 
@@ -188,11 +148,17 @@ const EventsPage = () => {
       );
     }
 
-    if (filters.date) {
-      const filterDate = filters.date.toDateString();
+    // opseg datuma — presek intervala
+    if (filters.startDate || filters.endDate) {
+      const rangeStart = filters.startDate ? startOfDay(filters.startDate) : null;
+      const rangeEnd   = filters.endDate   ? endOfDay(filters.endDate)     : null;
+
       filtered = filtered.filter((event) => {
-        const eventDate = new Date(event.datumPocetka).toDateString();
-        return eventDate === filterDate;
+        const evStart = new Date(event.datumPocetka);
+        const evEnd   = new Date(event.datumZavrsetka || event.datumPocetka);
+        const afterStart = rangeStart ? evEnd >= rangeStart : true;
+        const beforeEnd  = rangeEnd   ? evStart <= rangeEnd : true;
+        return afterStart && beforeEnd;
       });
     }
 
@@ -221,17 +187,34 @@ const EventsPage = () => {
     <SafeAreaView style={styles.container}>
       <View style={styles.paddedContainer}>
         <SmallHeader />
-        <SearchBar
-          searchText={searchText}
-          setSearchText={setSearchText}
-          onSearch={handleSearch}
-        />
-        <FilterButton onPress={() => setFilterModalVisible(true)} />
+
+        {/* SearchBar sa “inline” filter dugmetom desno */}
+        <View style={styles.searchWrap}>
+          <SearchBar
+            searchText={searchText}
+            setSearchText={setSearchText}
+            onSearch={handleSearch}
+          />
+          <TouchableOpacity
+            style={styles.inlineFilterBtn}
+            onPress={() => setFilterModalVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Otvori filtere"
+            hitSlop={{ top: 6, right: 6, bottom: 6, left: 6 }}
+          >
+            <Image
+              source={require("../assets/images/filter.png")} // ← zameni svojom putanjom
+              style={styles.filterIcon}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <FilterModal
         visible={filterModalVisible}
         onClose={() => setFilterModalVisible(false)}
+        initialFilters={filters}
         onApplyFilters={setFilters}
       />
 
@@ -287,6 +270,26 @@ const styles = StyleSheet.create({
   loaderContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 16 },
   errorText: { color: "#FF0000", fontSize: 16 },
   noResults: { fontSize: 16, color: "#666" },
+
+  
+  searchWrap: {
+    position: "relative",
+    marginBottom: 8,
+  },
+  
+  inlineFilterBtn: {
+    position: "absolute",
+    right: 10,   
+    top: 0,
+    bottom: 0,
+    width: 40,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  filterIcon: {
+    width: 22,
+    height: 22,
+  },
 });
 
 export default EventsPage;

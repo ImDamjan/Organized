@@ -13,65 +13,74 @@ interface EventScheduleProps {
 }
 
 const EventSchedule: React.FC<EventScheduleProps> = ({ schedule }) => {
-  const srpskiDani = ['Nedelja', 'Ponedeljak', 'Utorak', 'Sreda', 'Četvrtak', 'Petak', 'Subota'];
-  const srpskiMeseci = ['januar', 'februar', 'mart', 'april', 'maj', 'jun', 'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar'];
+  const srpskiDani = ["Nedelja", "Ponedeljak", "Utorak", "Sreda", "Četvrtak", "Petak", "Subota"];
+  const srpskiMeseci = [
+    "januar",
+    "februar",
+    "mart",
+    "april",
+    "maj",
+    "jun",
+    "jul",
+    "avgust",
+    "septembar",
+    "oktobar",
+    "novembar",
+    "decembar",
+  ];
   const [selectedDateIndex, setSelectedDateIndex] = useState(0);
 
   const formatTime = (timeString: string) => {
     if (!timeString) return "";
-    
-    // 1. Provera za ISO format "2025-07-30T16:14"
-    if (timeString.includes('T')) {
-      const timePart = timeString.split('T')[1]; // Uzima deo nakon "T"
-      const [hours, minutes] = timePart.split(':');
-      return `${hours.padStart(2, '0')}.${minutes.padStart(2, '0')}`;
+
+    // 1) ISO: "YYYY-MM-DDTHH:mm"
+    if (timeString.includes("T")) {
+      const timePart = timeString.split("T")[1];
+      const [hours, minutes] = timePart.split(":");
+      return `${(hours || "00").padStart(2, "0")}.${(minutes || "00").padStart(2, "0")}`;
     }
 
-    // 2. Provera za standardne vremenske formate
-    const timeParts = timeString.split(/[:.]/); // Deli po : ili .
+    // 2) "HH:MM" ili "HH.MM"
+    const timeParts = timeString.split(/[:.]/);
     if (timeParts.length >= 2) {
-      const hours = timeParts[0].padStart(2, '0');
-      const minutes = timeParts[1].padStart(2, '0');
+      const hours = (timeParts[0] || "00").padStart(2, "0");
+      const minutes = (timeParts[1] || "00").padStart(2, "0");
       return `${hours}.${minutes}`;
     }
 
-    // 3. Ako ništa ne odgovara, vrati original
+    // 3) fallback
     return timeString;
   };
 
   const groupAndSortSchedule = () => {
-    const grouped: {[key: string]: ScheduleItem[]} = {};
-    
-    schedule.forEach(item => {
-      const dateKey = item.date.split('T')[0]; 
-      
-      if (!grouped[dateKey]) {
-        grouped[dateKey] = [];
-      }
-      
+    const grouped: { [key: string]: ScheduleItem[] } = {};
+
+    schedule.forEach((item) => {
+      const dateKey = item.date.split("T")[0];
+      if (!grouped[dateKey]) grouped[dateKey] = [];
       grouped[dateKey].push(item);
     });
-    
-    // Sortiranje datuma
-    const sortedDates = Object.keys(grouped).sort((a, b) => 
-      new Date(a).getTime() - new Date(b).getTime()
+
+    const sortedDates = Object.keys(grouped).sort(
+      (a, b) => new Date(a).getTime() - new Date(b).getTime()
     );
-    
-    
-    sortedDates.forEach(date => {
+
+    sortedDates.forEach((date) => {
       grouped[date].sort((a, b) => {
         const timeA = convertTimeToMinutes(formatTime(a.time));
         const timeB = convertTimeToMinutes(formatTime(b.time));
         return timeA - timeB;
       });
     });
-    
+
     return { grouped, sortedDates };
   };
 
   const convertTimeToMinutes = (timeStr: string): number => {
-    const [hours, minutes] = timeStr.split('.').map(Number);
-    return hours * 60 + minutes;
+    const [h, m] = (timeStr || "").split(".").map((n) => Number(n));
+    const hours = Number.isFinite(h) ? h : 0;
+    const mins = Number.isFinite(m) ? m : 0;
+    return hours * 60 + mins;
   };
 
   const formatDate = (dateString: string) => {
@@ -101,23 +110,30 @@ const EventSchedule: React.FC<EventScheduleProps> = ({ schedule }) => {
   return (
     <View style={styles.container}>
       <Text style={styles.sectionTitle}>Raspored događaja</Text>
-      
+
       <View style={styles.pickerContainer}>
-        <Picker
-          selectedValue={selectedDateIndex}
-          onValueChange={(itemValue) => setSelectedDateIndex(itemValue)}
-          style={styles.picker}
-          dropdownIconColor="white"
-        >
-          {sortedDates.map((date, index) => (
-            <Picker.Item 
-              key={date} 
-              label={formatDate(date)} 
-              value={index}
-              style={{fontFamily:"Rubik", fontSize:15}} 
-            />
-          ))}
-        </Picker>
+        {/* Unutrašnji wrap za levu marginu teksta */}
+        <View style={styles.pickerInner}>
+          <Picker
+            selectedValue={selectedDateIndex}
+            onValueChange={(itemValue) => setSelectedDateIndex(itemValue)}
+            style={styles.picker}
+            dropdownIconColor="white"
+          >
+            {sortedDates.map((date, index) => {
+              const dayNo = index + 1;
+              const label = `${dayNo}. dan - ${formatDate(date)}`; // numeracija dana
+              return (
+                <Picker.Item
+                  key={date}
+                  label={label}
+                  value={index}
+                  style={{ fontFamily: "Rubik", fontSize: 15 }}
+                />
+              );
+            })}
+          </Picker>
+        </View>
       </View>
 
       <View style={styles.dateSection}>
@@ -139,40 +155,45 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: 10,
     marginTop: 12,
-    backgroundColor: '#FAF4EF',
+    backgroundColor: "#FAF4EF",
   },
   sectionTitle: {
     fontSize: 20,
     fontFamily: "Rubik-Semibold",
     color: "#333333",
     marginBottom: 20,
-    textAlign: "center"
+    textAlign: "center",
   },
   noEventsText: {
     textAlign: "center",
     fontFamily: "Rubik-Regular",
     color: "#666",
-    marginTop: 10
+    marginTop: 10,
   },
   pickerContainer: {
     borderWidth: 1,
-    borderColor: '#B8651B',
+    borderColor: "#B8651B",
     borderRadius: 5,
     marginBottom: 20,
-    backgroundColor: '#B8651B',
-    overflow: 'hidden',
+    backgroundColor: "#B8651B",
+    overflow: "hidden",
+  },
+  
+  pickerInner: {
+    paddingLeft: 12,
+    paddingRight: 8, 
   },
   picker: {
     height: 50,
-    width: '100%',
-    color: 'white',
+    width: "100%",
+    color: "white",
   },
   dateSection: {
     marginBottom: 20,
   },
   activityRow: {
-    flexDirection: 'row',
-    alignItems: 'center', 
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 12,
     paddingLeft: 8,
   },
@@ -181,21 +202,21 @@ const styles = StyleSheet.create({
     fontFamily: "Rubik-Medium",
     color: "#333333",
     fontSize: 14,
-    textAlign: 'right',
+    textAlign: "right",
     lineHeight: 20,
   },
   separatorContainer: {
     width: 20,
-    alignItems: 'center',
-    justifyContent: 'center', 
+    alignItems: "center",
+    justifyContent: "center",
     height: 20,
   },
   separatorDot: {
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#333333',
-    marginLeft: 6
+    backgroundColor: "#333333",
+    marginLeft: 6,
   },
   activity: {
     flex: 1,

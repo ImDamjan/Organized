@@ -5,52 +5,61 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   Platform,
 } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import categories from '../../data/searchCategories.json';
-import cities from '../../data/serbianCities.json';
+import categories from "../../data/searchCategories.json";
+import cities from "../../data/serbianCities.json";
+
+export type FiltersShape = {
+  category: string;
+  location: string;
+  startDate: Date | null;
+  endDate: Date | null;
+};
 
 type FilterModalProps = {
   visible: boolean;
   onClose: () => void;
-  onApplyFilters: (filters: {
-    category: string;
-    location: string;
-    date: Date | null;
-  }) => void;
+  initialFilters: FiltersShape;        // ⬅ NOVO: primamo trenutne filtere iz parenta
+  onApplyFilters: (filters: FiltersShape) => void;
 };
 
-const FilterModal = ({
-  visible,
-  onClose,
-  onApplyFilters,
-}: FilterModalProps) => {
-  const [category, setCategory] = useState("");
-  const [location, setLocation] = useState("");
-  const [date, setDate] = useState<Date | null>(null);
-  const [showDatePicker, setShowDatePicker] = useState(false);
+const FilterModal = ({ visible, onClose, initialFilters, onApplyFilters }: FilterModalProps) => {
+  // lokalna kopija – menja se u modalu, a parent se ažurira tek na “Primeni”
+  const [category, setCategory] = useState(initialFilters.category);
+  const [location, setLocation] = useState(initialFilters.location);
+  const [startDate, setStartDate] = useState<Date | null>(initialFilters.startDate);
+  const [endDate, setEndDate] = useState<Date | null>(initialFilters.endDate);
 
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showEndPicker, setShowEndPicker] = useState(false);
+
+  // kada se modal OTVORI – učitaj trenutno stanje iz parenta (persist)
   useEffect(() => {
     if (visible) {
-      setCategory("");
-      setLocation("");
-      setDate(null);
+      setCategory(initialFilters.category);
+      setLocation(initialFilters.location);
+      setStartDate(initialFilters.startDate);
+      setEndDate(initialFilters.endDate);
     }
-  }, [visible]);
+  }, [visible, initialFilters]);
 
   const handleConfirm = () => {
-    onApplyFilters({ category, location, date });
+    if (startDate && endDate && endDate < startDate) return; // invalid interval
+    onApplyFilters({ category, location, startDate, endDate });
     onClose();
   };
 
   const handleReset = () => {
-    setCategory("");
-    setLocation("");
-    setDate(null);
+    const cleared: FiltersShape = { category: "", location: "", startDate: null, endDate: null };
+    setCategory(""); setLocation(""); setStartDate(null); setEndDate(null);
+    onApplyFilters(cleared); // odmah primeni reset
+    onClose();
   };
+
+  const fmt = (d: Date) => d.toLocaleDateString("sr-RS");
 
   return (
     <Modal visible={visible} transparent animationType="slide">
@@ -63,21 +72,20 @@ const FilterModal = ({
           <Text style={styles.title}>Izaberi filtere</Text>
 
           <Text style={styles.label}>Kategorija</Text>
-          
           <View style={styles.pickerContainer}>
             <Picker
               selectedValue={category}
               onValueChange={(value) => setCategory(value)}
               style={styles.picker}
               itemStyle={styles.pickerItem}
+              mode="dropdown"
             >
               <Picker.Item label="Sve kategorije" value="" />
-              {categories.map((category, index) => (
-                <Picker.Item key={index} label={category} value={category} />
+              {categories.map((cat, i) => (
+                <Picker.Item key={i} label={cat} value={cat} />
               ))}
             </Picker>
           </View>
-          
 
           <Text style={styles.label}>Grad</Text>
           <View style={styles.pickerContainer}>
@@ -86,47 +94,76 @@ const FilterModal = ({
               onValueChange={(value) => setLocation(value)}
               style={styles.picker}
               itemStyle={styles.pickerItem}
+              mode="dropdown"
             >
               <Picker.Item label="Svi gradovi" value="" />
-              {cities.map((city, index) => (
-                <Picker.Item key={index} label={city} value={city} />
+              {cities.map((city, i) => (
+                <Picker.Item key={i} label={city} value={city} />
               ))}
             </Picker>
           </View>
 
           <Text style={styles.label}>Datum</Text>
-          <TouchableOpacity
-            onPress={() => setShowDatePicker(true)}
-            style={styles.dateButton}
-          >
-            <Text style={!date ? styles.placeholderText : styles.dateText}>
-              {date ? date.toLocaleDateString('sr-RS') : "Izaberi datum..."}
+
+          
+          <TouchableOpacity onPress={() => setShowStartPicker(true)} style={styles.dateButton}>
+            <Text style={!startDate ? styles.placeholderText : styles.dateText}>
+              {startDate ? fmt(startDate) : "Izaberi početni datum..."}
             </Text>
           </TouchableOpacity>
-          {showDatePicker && (
+
+          
+          <TouchableOpacity onPress={() => setShowEndPicker(true)} style={styles.dateButton}>
+            <Text style={!endDate ? styles.placeholderText : styles.dateText}>
+              {endDate ? fmt(endDate) : "Izaberi krajnji datum..."}
+            </Text>
+          </TouchableOpacity>
+
+          {showStartPicker && (
             <DateTimePicker
-              value={date || new Date()}
+              value={startDate || new Date()}
               mode="date"
-              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              display={Platform.OS === "ios" ? "spinner" : "default"}
               minimumDate={new Date()}
               onChange={(event, selectedDate) => {
-                setShowDatePicker(Platform.OS === "ios");
-                if (selectedDate) setDate(selectedDate);
+                setShowStartPicker(Platform.OS === "ios");
+                if (selectedDate) {
+                  setStartDate(selectedDate);
+                  if (endDate && endDate < selectedDate) setEndDate(null);
+                }
               }}
             />
           )}
 
+          {showEndPicker && (
+            <DateTimePicker
+              value={endDate || (startDate || new Date())}
+              mode="date"
+              display={Platform.OS === "ios" ? "spinner" : "default"}
+              minimumDate={startDate || new Date()}
+              onChange={(event, selectedDate) => {
+                setShowEndPicker(Platform.OS === "ios");
+                if (selectedDate) setEndDate(selectedDate);
+              }}
+            />
+          )}
+
+          {startDate && endDate && endDate < startDate && (
+            <Text style={styles.rangeError}>Krajnji datum ne može biti pre početnog.</Text>
+          )}
+
           <View style={styles.buttonRow}>
             <TouchableOpacity
-              style={styles.smallButtonPrimary}
+              style={[
+                styles.smallButtonPrimary,
+                (startDate && endDate && endDate < startDate) && { opacity: 0.5 },
+              ]}
               onPress={handleConfirm}
+              disabled={!!(startDate && endDate && endDate < startDate)}
             >
               <Text style={styles.buttonText}>Primeni</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.smallButtonOutline}
-              onPress={handleReset}
-            >
+            <TouchableOpacity style={styles.smallButtonOutline} onPress={handleReset}>
               <Text style={styles.resetText}>Resetuj</Text>
             </TouchableOpacity>
           </View>
@@ -137,120 +174,31 @@ const FilterModal = ({
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.3)",
-  },
-  modal: {
-    margin: 20,
-    backgroundColor: "#fff",
-    padding: 24,
-    borderRadius: 10,
-  },
-  title: {
-    fontSize: 18,
-    fontFamily: "Rubik-Medium",
-    marginBottom: 16,
-  },
+  overlay: { flex: 1, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" },
+  modal: { margin: 20, backgroundColor: "#fff", padding: 24, borderRadius: 10 },
+  title: { fontSize: 18, fontFamily: "Rubik-Medium", marginBottom: 16 },
   pickerContainer: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 6,
-    marginBottom: 10,
-    overflow: 'hidden',
+    borderWidth: 1, borderColor: "#ccc", borderRadius: 8, marginBottom: 12,
+    paddingVertical: Platform.OS === "android" ? 2 : 0,
   },
-  picker: {
-    height: 50, 
-  },
-  pickerItem: {
-    fontSize: 14, 
-  },
-  closeButton: {
-    position: "absolute",
-    top: 10,
-    right: 20,
-    zIndex: 10,
-    padding: 5,
-  },
-  closeButtonText: {
-    fontSize: 24,
-    color: "#333333",
-  },
-  label: {
-    marginTop: 10,
-    marginBottom: 6, 
-    fontFamily: "Rubik-Medium",
-    fontSize: 14,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 8,
-    borderRadius: 6,
-    marginBottom: 10,
-  },
+  picker: { height: Platform.OS === "android" ? 52 : 50 },
+  pickerItem: { fontSize: 14 },
+  closeButton: { position: "absolute", top: 10, right: 20, zIndex: 10, padding: 5 },
+  closeButtonText: { fontSize: 24, color: "#333333" },
+  label: { marginTop: 10, marginBottom: 6, fontFamily: "Rubik-Medium", fontSize: 14 },
+  smallHint: { fontSize: 12, color: "#666", marginLeft: 2, marginBottom: 4, fontFamily: "Rubik-Regular" },
   dateButton: {
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 6,
-    marginBottom: 16,
+    paddingVertical: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: "#ccc",
+    borderRadius: 8, marginBottom: 14,
   },
-  dateText: {
-    fontSize: 16,
-  },
-  applyButton: {
-    marginTop: 20,
-    backgroundColor: "#B8651B",
-    paddingVertical: 14,
-    alignItems: "center",
-    borderRadius: 8,
-  },
-  buttonText: {
-    color: "#fff",
-    fontFamily: "Rubik-Medium",
-    fontSize: 15,
-  },
-  resetButton: {
-    marginTop: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#B8651B",
-  },
-  resetText: {
-    color: "#B8651B",
-    fontFamily: "Rubik-Medium",
-    fontSize: 15,
-  },
-  buttonRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 20,
-    gap: 10,
-  },
-  smallButtonPrimary: {
-    flex: 1,
-    backgroundColor: "#B8651B",
-    paddingVertical: 12,
-    alignItems: "center",
-    borderRadius: 8,
-  },
-  smallButtonOutline: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: "center",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#B8651B",
-  },
-  placeholderText: {
-    color: "#999",
-    fontSize: 16,
-    fontFamily: "Rubik"
-  },
+  dateText: { fontSize: 16, lineHeight: 20 },
+  placeholderText: { color: "#999", fontSize: 16, lineHeight: 20, fontFamily: "Rubik" },
+  rangeError: { color: "#cc0000", marginTop: 6, fontSize: 12, fontFamily: "Rubik" },
+  buttonText: { color: "#fff", fontFamily: "Rubik-Medium", fontSize: 15 },
+  resetText: { color: "#B8651B", fontFamily: "Rubik-Medium", fontSize: 15 },
+  buttonRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 20, gap: 10 },
+  smallButtonPrimary: { flex: 1, backgroundColor: "#B8651B", paddingVertical: 12, alignItems: "center", borderRadius: 8 },
+  smallButtonOutline: { flex: 1, paddingVertical: 12, alignItems: "center", borderRadius: 8, borderWidth: 1, borderColor: "#B8651B" },
 });
 
 export default FilterModal;
