@@ -107,6 +107,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0 15px;
+  table-layout: fixed; /* Ujednači kolone i visinu redova */
 }
 
 .events-table-myevents td {
@@ -116,7 +117,19 @@
   border-right: none;
   vertical-align: middle;
   line-height: 1.4;
+  height: 80px;            /* fiksna visina (po potrebi prilagodi 72–84) */
+  padding: 18px 24px;
 }
+
+.events-table-myevents td .event-name-link {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ako želiš da se red rastegne kad ime prelomi liniju umesto sečenja – izbriši white-space iznad i ukloni height pa stavi min-height: */
 
 .events-table-myevents tbody tr {
   border-radius: 12px;

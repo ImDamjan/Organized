@@ -4,6 +4,7 @@ import "./Login.css";
 import { login } from "../services/api";
 import logo from '../assets/images/OrganizedLogo.png';
 import { useNavigate } from "react-router-dom";
+import { useLang } from "../context/LanguageContext";
 
 type Props = {
   setShowLogin: React.Dispatch<React.SetStateAction<boolean>>;
@@ -11,6 +12,7 @@ type Props = {
 };
 
 const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { setRole } = useUserContext();
@@ -44,7 +46,7 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
         <img src={logo} alt="Logo" className="login-logo" />
         <div className="login-title">ORGANIZED</div>
         <form onSubmit={handleSubmit}>
-          <label>Email</label>
+          <label>{t("emailLabel")}</label>
           <input
             type="email"
             value={email}
@@ -52,7 +54,7 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
             required
           />
 
-          <label>Lozinka</label>
+          <label>{t("passwordLabel")}</label>
           <input
             type="password"
             value={password}
@@ -61,14 +63,14 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
           />
 
           <button className="loginBtn" type="submit">
-            Prijavi me
+            {t("loginSubmit")}
           </button>
         </form>
         <p className="forgot-password-link">
-          Zaboravio si lozinku? <a href="/forgot-password">Resetuj</a>
+          {t("forgotPassword")} <a href="/forgot-password">{t("resetPassword")}</a>
         </p>
         <p className="register-link">
-          Nemaš nalog? <a href="/register">Registruj se</a>
+          {t("noAccount")} <a href="/register">{t("registerHere")}</a>
         </p>
       </div>
     </div>

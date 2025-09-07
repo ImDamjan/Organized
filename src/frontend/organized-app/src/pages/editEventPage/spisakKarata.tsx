@@ -6,6 +6,7 @@ import AddButton from "../components/AddButton";
 import { KartaSvg } from "../../assets/images";
 import EmptyMessage from "./EmptyMessage";
 import { ObjectId } from "bson";
+import { useLang } from "../../context/LanguageContext"; // DODATO
 
 type Props = {
   isDateSet: boolean;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 const SpisakKarata = ({ isDateSet, onKartaClick, isEditMode }: Props) => {
+  const { t } = useLang(); // DODATO
   const {
     control,
     watch,
@@ -74,10 +76,9 @@ const SpisakKarata = ({ isDateSet, onKartaClick, isEditMode }: Props) => {
   return (
     <div className="spisakMainWrapper">
       <div className="topWrapperSadrzaj">
-        <h1>Spisak karata</h1>
-
+        <h1>{t("ticketsListTitle")}</h1>
         <div className="error-message">
-          {isDuplicate ? "Naziv karte mora da se razlikuje!" : <>&nbsp;</>}
+          {isDuplicate ? t("ticketDuplicateError") : <>&nbsp;</>}
         </div>
       </div>
       <div
@@ -87,25 +88,23 @@ const SpisakKarata = ({ isDateSet, onKartaClick, isEditMode }: Props) => {
       >
         {isEditMode ? (
           <EmptyMessage svg="datum">
-            Ne možete da menjate karte nakon inicijalne kreacije događaja!
+            {t("ticketsLockedEdit")}
           </EmptyMessage>
         ) : !isDateSet ? (
           <EmptyMessage svg="datum">
-            Morate uneti početni i završni datum da biste napravili spisak
-            karata!
+            {t("ticketsNeedDates")}
           </EmptyMessage>
         ) : hasError && !isAdding ? (
           <EmptyMessage svg="plus" hasError={true}>
-            Morate uneti makar jednu kartu!
+            {t("ticketsNeedOne")}
           </EmptyMessage>
         ) : !isDateSet ? (
           <EmptyMessage svg="datum">
-            Morate uneti početni i završni datum da biste napravili spisak
-            karata!
+            {t("ticketsNeedDates")}
           </EmptyMessage>
         ) : !listaKarata || (listaKarata.length === 0 && !isAdding) ? (
           <EmptyMessage svg="plus">
-            Lista karata je trenutno prazna!
+            {t("ticketsEmpty")}
           </EmptyMessage>
         ) : (
           fields.map((karta, index) => (
@@ -145,7 +144,7 @@ const SpisakKarata = ({ isDateSet, onKartaClick, isEditMode }: Props) => {
               </div>
               <input
                 type="text"
-                placeholder="Unesi naziv karte..."
+                placeholder={t("ticketInputPlaceholder")}
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleEnter}

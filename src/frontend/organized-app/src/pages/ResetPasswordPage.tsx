@@ -1,41 +1,45 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { resetPassword } from "../services/api";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import "./Login.css";
 import logo from "../assets/images/OrganizedLogo.png";
+import { resetPassword } from "../services/api"; // pretpostavka da postoji
+import { useLang } from "../context/LanguageContext";
 
-const passwordRegex = /^(?=.*\d).{8,}$/; // min 8, bar jedna cifra
+const PASS_REGEX = /^(?=.*\d).{8,}$/;
 
 export default function ResetPasswordPage() {
+  const { t } = useLang();
   const navigate = useNavigate();
-  const [token, setToken] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [touched, setTouched] = useState({
-    token: false,
-    password: false,
-    confirm: false,
-  });
+  const [search] = useSearchParams();
+  const token = search.get("token") || "";
+  const [pwd, setPwd] = useState("");
+  const [pwd2, setPwd2] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const validToken = token.length > 0;
-  const validPassword = passwordRegex.test(password);
-  const passwordsMatch = password === confirm;
+  const valid = PASS_REGEX.test(pwd) && pwd === pwd2;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setTouched({ token: true, password: true, confirm: true });
     setError(null);
-
-    if (!validToken || !validPassword || !passwordsMatch) return;
-
+    setMsg(null);
+    if (!valid) {
+      setError(
+        !PASS_REGEX.test(pwd)
+          ? t("invalidPassword")
+          : t("passwordsDontMatch")
+      );
+      return;
+    }
     setLoading(true);
     try {
-      await resetPassword(token, password);
-      navigate("/login");
+      await resetPassword(token, pwd);
+      setMsg(t("resetPasswordSuccess"));
+      setTimeout(() => navigate("/login"), 1800);
     } catch (err: any) {
-      setError(err.message || "Došlo je do greške.");
+      setError(err.message || t("resetPasswordFail"));
     } finally {
       setLoading(false);
     }
@@ -45,62 +49,52 @@ export default function ResetPasswordPage() {
     <div className="login-container">
       <div className="login-box">
         <img src={logo} alt="Logo" className="login-logo" />
-        <div className="login-title">RESET LOZINKE</div>
-
+        <div className="login-title">ORGANIZED</div>
+        <h2 style={{ marginTop: 12 }}>{t("resetPasswordTitle")}</h2>
         <form onSubmit={handleSubmit}>
-          <label>Token</label>
+          <label>{t("resetPasswordNewPasswordLabel")}</label>
           <input
-            type="text"
-            placeholder="Unesi token iz emaila"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, token: true }))}
-            required
+            type={showPwd ? "text" : "password"}
+            value={pwd}
+            onChange={(e) => setPwd(e.target.value)}
+            placeholder="********"
           />
-          {touched.token && !validToken && (
-            <div style={{ color: "#d9534f", fontSize: 12, marginTop: 4 }}>
-              Unesi validan token.
-            </div>
-          )}
-
-          <label>Nova lozinka</label>
+          <label>{t("resetPasswordConfirmPasswordLabel")}</label>
           <input
-            type="password"
-            placeholder="Nova lozinka"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, password: true }))}
-            required
+            type={showPwd ? "text" : "password"}
+            value={pwd2}
+            onChange={(e) => setPwd2(e.target.value)}
+            placeholder="********"
           />
-          {touched.password && !validPassword && (
-            <div style={{ color: "#d9534f", fontSize: 12, marginTop: 4 }}>
-              Lozinka mora imati bar 8 karaktera i jednu cifru.
-            </div>
-          )}
-
-          <label>Potvrdi lozinku</label>
-          <input
-            type="password"
-            placeholder="Potvrdi lozinku"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, confirm: true }))}
-            required
-          />
-          {touched.confirm && !passwordsMatch && (
-            <div style={{ color: "#d9534f", fontSize: 12, marginTop: 4 }}>
-              Lozinke se ne poklapaju.
-            </div>
-          )}
-
+          <div style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              className="loginBtn"
+              style={{ background: "#666" }}
+              onClick={() => setShowPwd((p) => !p)}
+            >
+              {t("togglePassword")}
+            </button>
+          </div>
           {error && (
-            <div style={{ color: "#d9534f", fontSize: 12, marginTop: 4 }}>
+            <div style={{ color: "#d9534f", fontSize: 12, marginTop: 6 }}>
               {error}
             </div>
           )}
-
-          <button type="submit" className="loginBtn" disabled={loading}>
-            {loading ? "Menjam..." : "Promeni lozinku"}
+          {msg && (
+            <div style={{ color: "#2e7d32", fontSize: 12, marginTop: 6 }}>
+              {msg}
+            </div>
+          )}
+          <button
+            type="submit"
+            className="loginBtn"
+            style={{ marginTop: 12 }}
+            disabled={loading}
+          >
+            {loading
+              ? t("forgotPasswordSending")
+              : t("resetPasswordSubmit")}
           </button>
         </form>
       </div>

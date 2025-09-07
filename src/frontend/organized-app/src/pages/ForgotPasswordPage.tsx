@@ -3,10 +3,12 @@ import { useNavigate } from "react-router-dom";
 import "./Login.css";
 import logo from "../assets/images/OrganizedLogo.png";
 import { forgotPassword } from "../services/api";
+import { useLang } from "../context/LanguageContext";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPasswordPage() {
+  const { t } = useLang();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
@@ -25,7 +27,7 @@ export default function ForgotPasswordPage() {
       await forgotPassword(email);
       navigate("/reset-password");
     } catch (err: any) {
-      setError(err.message || "Došlo je do greške.");
+      setError(err.message || t("forgotPasswordError"));
     } finally {
       setLoading(false);
     }
@@ -34,14 +36,15 @@ export default function ForgotPasswordPage() {
   return (
     <div className="login-container">
       <div className="login-box">
-        <img src={logo} alt="Logo" className="login-logo" />
+        <img src={logo} alt={t("logoAlt")} className="login-logo" />
         <div className="login-title">ORGANIZED</div>
+        <h2 style={{ marginTop: 12 }}>{t("forgotPasswordTitle")}</h2>
 
         <form onSubmit={handleSubmit}>
-          <label>Email</label>
+          <label>{t("emailLabel")}</label>
           <input
             type="email"
-            placeholder="unesi email"
+            placeholder={t("forgotPasswordEmailPlaceholder")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             onBlur={() => setTouched(true)}
@@ -49,7 +52,7 @@ export default function ForgotPasswordPage() {
           />
           {touched && !isValid && (
             <div style={{ color: "#d9534f", fontSize: 12, marginTop: 4 }}>
-              Unesi ispravan format email adrese.
+              {t("forgotPasswordInvalidEmail")}
             </div>
           )}
           {error && (
@@ -59,12 +62,12 @@ export default function ForgotPasswordPage() {
           )}
 
           <button type="submit" className="loginBtn" disabled={loading}>
-            {loading ? "Slanje..." : "Potvrdi"}
+            {loading ? t("forgotPasswordSending") : t("forgotPasswordSubmit")}
           </button>
         </form>
 
         <p className="forgot-password-link" style={{ marginTop: 12 }}>
-          Poslaćemo ti uputstva za reset lozinke na uneti email.
+          {t("forgotPasswordInstructions")}
         </p>
       </div>
     </div>

@@ -11,6 +11,7 @@ import {
   TipPiceSvg,
 } from "../../../assets/images";
 import { HexColorPicker } from "react-colorful";
+import { useLang } from "../../../context/LanguageContext";
 
 type Props = {
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
@@ -49,6 +50,8 @@ const SadrzajPopup = ({
   } = useFormContext<FinalPayload>();
   const sadrzaj = watch("form.sadrzaj");
   const adresa = watch("form.adresa");
+  const { t } = useLang();
+  const tr = (m?: any) => (m ? t(m.toString()) : "");
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -376,7 +379,7 @@ const SadrzajPopup = ({
                 data-stand-id={i}
               >
                 <div className="form-left">
-                  <label>Naziv štanda</label>
+                  <label>{t("standNameLabel")}</label>
                   {stand.isNew ? (
                     <>
                       <input
@@ -399,8 +402,7 @@ const SadrzajPopup = ({
                         }}
                       />
                       <div className="error-message">
-                        {errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]
-                          ?.nazivStanda?.message || <>&nbsp;</>}
+                        {tr(errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.nazivStanda?.message) || <>&nbsp;</>}
                       </div>
                     </>
                   ) : (
@@ -408,7 +410,7 @@ const SadrzajPopup = ({
                   )}
                   {stand.isNew ? (
                     <>
-                      <label>Dobavljač</label>
+                      <label>{t("supplierLabel")}</label>
                       <input
                         type="text"
                         value={stand.dobavljac}
@@ -425,8 +427,7 @@ const SadrzajPopup = ({
                         }}
                       />
                       <div className="error-message">
-                        {errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]
-                          ?.dobavljac?.message || <>&nbsp;</>}
+                        {tr(errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.dobavljac?.message) || <>&nbsp;</>}
                       </div>
                     </>
                   ) : (
@@ -441,7 +442,7 @@ const SadrzajPopup = ({
                     {stand.isNew ? (
                       <div className="row">
                         <div>
-                          <label>Stavka</label>
+                          <label>{t("itemLabel")}</label>
                           <input
                             type="text"
                             value={
@@ -462,7 +463,7 @@ const SadrzajPopup = ({
                           />
                         </div>
                         <div>
-                          <label>Količina</label>
+                          <label>{t("quantityLabel")}</label>
                           <input
                             type="text"
                             value={
@@ -512,7 +513,7 @@ const SadrzajPopup = ({
                         </div>
                       </div>
                     ) : (
-                      stand.stavke.length != 0 && <label>Stavke</label>
+                      stand.stavke.length != 0 && <label>{t("itemsLabel")}</label>
                     )}
                     <ul className="item-list">
                       {stand.stavke.map((s: any, idx: number) => (
@@ -554,8 +555,7 @@ const SadrzajPopup = ({
                   </div>
 
                   <div className="error-message">
-                    {errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.isNew
-                      ?.message || <>&nbsp;</>}
+                    {tr(errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.isNew?.message) || <>&nbsp;</>}
                   </div>
                 </div>
 
@@ -599,11 +599,13 @@ const SadrzajPopup = ({
                               ?.nazivStanda?.message ||
                             errors?.form?.organizator?.message;
                           if (errorsExist) {
-                            const updatedErrors = errors || {};
-                            updatedErrors.form.sadrzaj[catIndex].stand[
-                              i
-                            ].nazivStanda = "Unesite validan naziv štanda!";
-                            trigger("form.sadrzaj", updatedErrors);
+                            // POKUŠAJ da ne mutiraš RHF errors ručno, ali ako već ostaje – zameni poruku ključem
+                            const current = getValues("form.sadrzaj");
+                            if (!stand.nazivStanda.trim()) {
+                              // trigger da bi schema dala valStandNameMin ako fali
+                              trigger(`form.sadrzaj.${catIndex}.stand.${i}.nazivStanda`);
+                              return;
+                            }
                             return;
                           }
                           const current = getValues("form.sadrzaj");
@@ -624,33 +626,33 @@ const SadrzajPopup = ({
                         }}
                         disabled={
                           !stand.nazivStanda.trim() ||
-                          errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]
-                            ?.nazivStanda?.message ||
-                          errors?.form?.organizator?.message
+                          !!errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.nazivStanda?.message ||
+                          !!errors?.form?.organizator?.message
                         }
                         title={
                           !stand.nazivStanda.trim()
-                            ? "Unesite naziv štanda pre čuvanja"
-                            : errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]
-                                ?.nazivStanda?.message ||
-                              errors?.form?.organizator?.message
+                            ? t("standNameBeforeSave")
+                            : tr(
+                                errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.nazivStanda?.message ||
+                                  errors?.form?.organizator?.message,
+                              )
                         }
                       >
-                        Sačuvaj
+                        {t("ticketSave")}
                       </button>
                     ) : (
                       <button
                         className="edit-button"
                         onClick={() => toggleEdit(selectedSadrzajTab!, i, true)}
                       >
-                        ✏️ Izmeni
+                        ✏️ {t("editAction")}
                       </button>
                     )}
                     <button
                       className="delete-button"
                       onClick={() => deleteStand(selectedSadrzajTab!, i)}
                     >
-                      🗑️ Obriši
+                      🗑️ {t("deleteAction")}
                     </button>
                   </div>
                 </div>

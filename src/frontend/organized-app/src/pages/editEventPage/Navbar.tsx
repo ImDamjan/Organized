@@ -6,6 +6,8 @@ import Login from "../Login";
 import { verifyLogin, logout } from "../../services/api";
 import { useUserContext } from "../../UserContext";
 import CalendarIcon from "../../assets/images/Kalendar.svg";
+import LanguageToggle from "../../components/LanguageToggle";
+import { useLang } from "../../context/LanguageContext";
 const url = import.meta.env.VITE_API_URL;
 
 const Navbar = () => {
@@ -22,6 +24,7 @@ const Navbar = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { setRole } = useUserContext();
   const navigate = useNavigate();
+  const { t } = useLang();
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -133,7 +136,7 @@ const Navbar = () => {
           </div>
           <div className="smallerWrapper2">
             <nav className="nav-links">
-              {/* Kalendar može ostati ikonica; po želji ga takođe možeš pretvoriti u NavLink */}
+              <LanguageToggle />
               <NavLink
                 to="/calendar"
                 className="calendar-link"
@@ -144,15 +147,12 @@ const Navbar = () => {
               </NavLink>
 
               {isLoggedIn && (
-                <>
-                  <NavLink to="/myEvents">Moji događaji</NavLink>
-                </>
+                <NavLink to="/myEvents">{t("myEvents")}</NavLink>
               )}
 
-              <NavLink to="/" end>Početna</NavLink>
-              <NavLink to="/o-nama">O nama</NavLink>
+              <NavLink to="/" end>{t("home")}</NavLink>
+              <NavLink to="/o-nama">{t("about")}</NavLink>
             </nav>
-
 
             {isLoggedIn ? (
               <div className="profile-wrapper" ref={dropdownRef}>
@@ -166,9 +166,9 @@ const Navbar = () => {
                 {showDropdown && (
                   <div className="dropdown-menu">
                     <button onClick={() => navigate("/profil")}>
-                      Profilna
+                      {t("profile")}
                     </button>
-                    <button onClick={handleLogout}>Odjavi se</button>
+                    <button onClick={handleLogout}>{t("logout")}</button>
                   </div>
                 )}
               </div>
@@ -177,7 +177,7 @@ const Navbar = () => {
                 className="login-button"
                 onClick={() => setShowLogin(true)}
               >
-                Prijavi se
+                {t("login")}
               </button>
             )}
           </div>

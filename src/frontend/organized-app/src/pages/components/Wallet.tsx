@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getWalletBalance, addFunds, withdrawFunds } from "../../services/api";
+import { useLang } from "../../context/LanguageContext";
 import "./Wallet.css";
 
 interface WalletProps {
@@ -9,6 +10,7 @@ interface WalletProps {
 }
 
 const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refreshKey }) => {
+  const { t } = useLang();
   const [balance, setBalance] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [processing, setProcessing] = useState<boolean>(false);
@@ -83,7 +85,7 @@ const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refres
       <div className={`wallet-container ${className}`}>
         <div className="wallet-card">
           <div className="wallet-balance-section">
-            <div className="available-balance-label">Učitavam...</div>
+            <div className="available-balance-label">{t("walletLoading")}</div>
           </div>
         </div>
       </div>
@@ -93,7 +95,7 @@ const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refres
   return (
     <div className={`wallet-container ${className}`}>
       <div className="wallet-header">
-        <span className="wallet-title">Novčanik</span>
+        <span className="wallet-title">{t("walletTitle")}</span>
         <div className="wallet-icon">
           <svg
             width="41"
@@ -116,7 +118,7 @@ const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refres
 
       <div className="wallet-card">
         <div className="wallet-balance-section">
-          <div className="available-balance-label">Raspoloživo stanje</div>
+          <div className="available-balance-label">{t("walletAvailableBalance")}</div>
           <div className="wallet-balance">{formatCurrency(balance)}</div>
         </div>
 
@@ -125,7 +127,7 @@ const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refres
             type="number"
             min="0"
             step="0.01"
-            placeholder="Iznos za uplatu"
+            placeholder={t("walletDepositPlaceholder")}
             value={addAmount || ""}
             onChange={(e) => {
               setError(null);
@@ -139,7 +141,7 @@ const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refres
             min="0"
             step="0.01"
             max={balance}
-            placeholder="Iznos za isplatu"
+            placeholder={t("walletWithdrawPlaceholder")}
             value={withdrawAmount || ""}
             onChange={(e) => {
               setError(null);
@@ -157,7 +159,7 @@ const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refres
             onClick={handleAddFunds}
             disabled={processing || addAmount <= 0}
           >
-            Potvrdi uplatu
+            {t("walletConfirmAdd")}
           </button>
           <button
             className="wallet-action-btn withdraw"
@@ -166,7 +168,7 @@ const Wallet: React.FC<WalletProps> = ({ className = "", onBalanceChange, refres
               processing || withdrawAmount <= 0 || withdrawAmount > balance
             }
           >
-            Potvrdi isplatu
+            {t("walletConfirmWithdraw")}
           </button>
         </div>
       </div>

@@ -18,135 +18,104 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import LoadingWrapper from "./components/LoadingWrapper";
+import { useLang } from "../context/LanguageContext";
 
 const url = import.meta.env.VITE_API_URL;
-const standSchema = z
-  .object({
-    isNew: z.boolean().optional(),
-    nazivStanda: z
+const standSchema = z.object({
+  isNew: z.boolean().optional(),
+  nazivStanda: z
+    .string()
+    .min(3, "valStandNameMin")
+    .max(100, "valStandNameMax"),
+  dobavljac: z
+    .string()
+    .refine(v => v.trim() === "" || v.length >= 3, { message: "valSupplierMin" })
+    .optional(),
+  stavke: z.array(z.object({
+    imeStavke: z
       .string()
-      .min(3, "Naziv štanda mora imati bar 3 karaktera")
-      .max(100, "Naziv štanda može imati najviše 100 karaktera"),
-    dobavljac: z
+      .min(3, "valItemNameMin")
+      .max(100, "valItemNameMax"),
+    kolicinaStavke: z
       .string()
-      .refine((val) => val.trim() === "" || val.length >= 3, {
-        message: "Dobavljač mora biti prazan ili imati bar 3 karaktera",
-      })
-      .optional(),
-    stavke: z.array(
-      z.object({
-        imeStavke: z
-          .string()
-          .min(3, "Ime stavke mora imati bar 3 karaktera")
-          .max(100, "Ime stavke može imati najviše 100 karaktera"),
-        kolicinaStavke: z
-          .string()
-          .min(1, "Količina mora biti navedena")
-          .max(100, "Količina može imati najviše 100 karaktera"),
-      }),
-    ),
-  })
-  .refine((data) => !data.isNew, {
-    message: "Štand mora biti sačuvan!",
-    path: ["isNew"],
-  });
+      .min(1, "valItemQtyReq")
+      .max(100, "valItemNameMax"),
+  })),
+}).refine(d => !d.isNew, { message: "valStandUnsaved", path: ["isNew"] });
 
 const sadrzajItemSchema = z.object({
-  tip: z.string().min(1, "Naziv sadržaja je obavezan"),
+  tip: z.string().min(1, "valContentNameReq"),
   color: z.string(),
-  stand: z
-    .array(standSchema)
-    .nonempty({ message: "Sadržaj mora imati barem jedan štand" }),
+  stand: z.array(standSchema).nonempty({ message: "valContentNeedsStand" }),
 });
 
 export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
   form: z.object({
-    name: z
-      .string()
-      .min(3, { error: "Naziv mora imati bar 3 karaktera" })
-      .max(50, { error: "Naziv može imati najviše 50 karaktera" }),
-
-    organizator: z
-      .string()
-      .min(3, { error: "Organizator mora imati bar 3 karaktera" })
-      .max(100, { error: "Organizator može imati najviše 100 karaktera" })
+    name: z.string()
+      .min(3, "valNameMin")
+      .max(50, "valNameMax")
+      .refine(v => v.trim().length > 0, { message: "valNameRequired" }),
+    organizator: z.string()
+      .min(3, "valOrganizerMin")
+      .max(100, "valOrganizerMax")
       .optional(),
-
-    maxPosetilaca: z.preprocess((val) => {
+    maxPosetilaca: z.preprocess(val => {
       if (val === "" || val === null || val === undefined) return undefined;
       const parsed = Number(val);
       return isNaN(parsed) ? undefined : parsed;
     }, z.number().optional()),
 
+    // >>> DATUMI – NE DIRAMO LOGIKU, SAMO KASNIJE PREVOD KLJUČEVA <<>
     datumPocetka: z.date({
       error: (issue) =>
-        issue.input === undefined ? "Datum je obavezan" : "Nevažeći datum",
+        issue.input === undefined ? "valStartDateRequired" : "valStartDateInvalid",
     }),
-
     datumZavrsetka: z.date({
       error: (issue) =>
-        issue.input === undefined ? "Datum je obavezan" : "Nevažeći datum",
+        issue.input === undefined ? "valEndDateRequired" : "valEndDateInvalid",
     }),
 
-    adresa: z
-      .array(
-        z.object({
-          label: z.string(),
-          koordinateAdrese: z.object({
-            lat: z.number(),
-            lng: z.number(),
-          }),
-        }),
-      )
-      .nonempty({ message: "Adresa je obavezna" }),
+    adresa: z.array(z.object({
+      label: z.string(),
+      koordinateAdrese: z.object({ lat: z.number(), lng: z.number() })
+    })).nonempty({ message: "valAddressRequired" }),
 
     grad: z.string(),
-
     kategorije: z.array(z.any()).optional(),
+    opis: z.string()
+      .min(10, "valDescMin")
+      .max(1000, "valDescMax")
+      .refine(v => v.trim().length > 0, { message: "valDescRequired" }),
 
-    opis: z
-      .string()
-      .min(10, { error: "Opis mora imati bar 10 karaktera" })
-      .max(1000, { error: "Opis može imati najviše 1000 karaktera" }),
+    sadrzaj: z.array(sadrzajItemSchema).refine(list => {
+      const seen = new Set();
+      for (const it of list) {
+        if (seen.has(it.tip)) return false;
+        seen.add(it.tip);
+      }
+      return true;
+    }, { message: "valContentDuplicate" }),
 
-    sadrzaj: z.array(sadrzajItemSchema).refine(
-      (items) => {
-        const seen = new Set();
-        return items.every((item) => {
-          if (seen.has(item.tip)) {
-            return false;
-          }
-          seen.add(item.tip);
-          return true;
-        });
-      },
-      {
-        message: "Duplikat sadržaja nije dozvoljen.",
-      },
-    ),
-
-    karte: z
-      .array(z.any())
-      .min(1, { error: "Mora da postoji makar jedna karta!" }),
+    karte: z.array(z.any()).min(1, "valAtLeastOneTicket"),
   }),
   images: z.object({
-    eventImage: z
-      .instanceof(Blob, { message: "Slika je obavezna" })
+    eventImage: z.instanceof(Blob, { message: "valImageRequired" })
       .nullable()
-      .refine((val) => val instanceof Blob, {
-        message: "Slika je obavezna",
-      }),
+      .refine(v => v instanceof Blob, { message: "valImageRequired" }),
     gallery: z.array(z.instanceof(Blob)).optional(),
   }),
 });
 
-const defaultSadrzaj = [
-  { tip: "Hrana", color: "#FFB74D", stand: [] },
-  { tip: "Piće", color: "#4FC3F7", stand: [] },
-  { tip: "Smeštaj", color: "#81C784", stand: [] },
-];
-
 const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
+  const { t } = useLang();
+  const tr = (m?: unknown) => (m ? t(m.toString()) : "");
+
+  const defaultSadrzaj = [
+    { tip: "Hrana", color: "#FFB74D", stand: [] },
+    { tip: "Piće", color: "#4FC3F7", stand: [] },
+    { tip: "Smeštaj", color: "#81C784", stand: [] },
+  ];
+
   const [isSadrzajOpened, setIsSadrzajOpened] = useState(false);
   const [isUploadShown, setIsUploadShown] = useState(false);
   const [uploadedBlob, setUploadedBlob] = useState<Blob | null>(null);
@@ -270,12 +239,12 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
         console.log("edited");
         if (!response.ok) {
           const errorText = await response.text();
-          throw new Error(`Slanje neuspešno: ${errorText}`);
+          throw new Error(`${t("eventSubmitFailed")} ${errorText}`);
         }
       }
       navigate("/myEvents");
     } catch (error) {
-      console.error("Greška prilikom slanja događaja:", error);
+      console.error(`${t("eventSubmitError")}`, error);
     }
   };
 
@@ -325,7 +294,7 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
         <form>
           <div className="headingWrapper">
             <h1 id="eventPageHeading">
-              {isEditMode ? "Ažuriraj događaj" : "Kreiraj događaj"}
+              {isEditMode ? t("eventEditTitle") : t("eventCreateTitle")}
             </h1>
             <div className="buttons-container">
               {isEditMode && (
@@ -351,18 +320,16 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
                         setConfirmDelete(false);
                       }
                     }}
-                    className={`delete-event-button ${
-                      confirmDelete ? "confirm-delete" : ""
-                    } ${shakeDelete ? "shake" : ""}`}
+                    className={`delete-event-button ${confirmDelete ? "confirm-delete" : ""} ${shakeDelete ? "shake" : ""}`}
                   >
-                    Obriši događaj
+                    {t("eventDelete")}
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate("/myEvents")}
                     className="cancel-event-button"
                   >
-                    Otkaži
+                    {t("eventCancel")}
                   </button>
                 </>
               )}
@@ -370,7 +337,7 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
                 type="button"
                 onClick={methods.handleSubmit(handlePublish)}
               >
-                {isEditMode ? "Ažuriraj" : "Objavi"}
+                {isEditMode ? t("eventUpdate") : t("eventPublish")}
               </button>
             </div>
           </div>
@@ -399,16 +366,12 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
                         <div className="upload-icon">
                           <img src={AddImageIcon} alt="addImageIcon" />
                         </div>
-                        <div>Dodaj fotografiju</div>
+                        <div>{t("eventAddPhoto")}</div>
                       </>
                     )}
                   </div>
                   <div className="error-message">
-                    {errors.images?.eventImage ? (
-                      errors.images?.eventImage.message?.toString()
-                    ) : (
-                      <>&nbsp;</>
-                    )}
+                    {errors.images?.eventImage ? tr(errors.images.eventImage.message) : <>&nbsp;</>}
                   </div>{" "}
                 </div>
                 <button
@@ -416,7 +379,7 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
                   className="gallery-button"
                   onClick={() => setIsGalleryShown(true)}
                 >
-                  Dodaj galeriju
+                  {t("eventAddGallery")}
                 </button>
               </div>
 

@@ -3,6 +3,7 @@ import ImageUploading from "react-images-uploading";
 import type { ImageListType } from "react-images-uploading";
 import "./UploadGallery.css";
 import { useFormContext } from "react-hook-form";
+import { useLang } from "../../../context/LanguageContext";
 
 type Props = {
   setIsShown: React.Dispatch<React.SetStateAction<boolean>>;
@@ -12,6 +13,7 @@ type Props = {
 const UploadGallery = ({ setIsShown, maxImages = 4 }: Props) => {
   const { setValue, watch } = useFormContext<FinalPayload>();
   const galleryFiles: File[] = watch("images.gallery") || [];
+  const { t } = useLang();
 
   const onChange = async (imageList: ImageListType) => {
     const filesOnly = imageList
@@ -35,7 +37,7 @@ const UploadGallery = ({ setIsShown, maxImages = 4 }: Props) => {
         className="upload-gallery-popup"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2>Dodaj fotografije</h2>
+        <h2>{t("uploadGalleryTitle")}</h2>
         <ImageUploading
           multiple
           value={galleryFiles.map((file) => ({
@@ -62,12 +64,12 @@ const UploadGallery = ({ setIsShown, maxImages = 4 }: Props) => {
                   onClick={onImageUpload}
                   {...dragProps}
                 >
-                  <p>Prevuci slike ovde ili klikni</p>
+                  <p>{t("uploadGalleryDrag")}</p>
                 </div>
               )}
               {imageList.length > 0 && (
                 <button className="remove-all-btn" onClick={onImageRemoveAll}>
-                  Ukloni sve
+                  {t("removeAll")}
                 </button>
               )}
               <div className="image-preview-grid">
@@ -106,7 +108,7 @@ const UploadGallery = ({ setIsShown, maxImages = 4 }: Props) => {
                       fontWeight: "bold",
                     }}
                   >
-                    OK
+                    {t("ok")}
                   </button>
                 </div>
               )}

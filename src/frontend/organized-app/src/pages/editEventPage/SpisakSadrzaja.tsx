@@ -11,13 +11,14 @@ import {
   DeleteSadrzajSvg,
   PenIcon,
 } from "../../assets/images";
+import { useLang } from "../../context/LanguageContext";
 
 const determineSadrzajImage = (tip: string) =>
-  tip === "Smeštaj"
+  tip === "Smeštaj" || tip === "Smestaj"
     ? TipSmestajSvg
     : tip === "Hrana"
       ? TipHranaSvg
-      : tip === "Piće"
+      : tip === "Piće" || tip === "Pice"
         ? TipPiceSvg
         : TipNewSvg;
 
@@ -32,6 +33,8 @@ const SpisakSadrzaja = ({
   setSelectedSadrzajTab,
   isAdresaSet,
 }: Props) => {
+  const { t } = useLang();
+
   const {
     control,
     formState: { errors },
@@ -82,12 +85,12 @@ const SpisakSadrzaja = ({
   return (
     <div className="spisakMainWrapper">
       <div className="topWrapperSadrzaj">
-        <h1>Dodatni sadržaj</h1>
+        <h1>{t("additionalContentTitle")}</h1>
         <div className="error-message">
           {isDuplicate ? (
-            "Naziv sadržaja mora da se razlikuje!"
+            t("contentDuplicateUi")
           ) : errors.form?.sadrzaj?.[0]?.stand ? (
-            "Sadržaj mora imati barem jedan štand!"
+            t("contentNeedsStandUi")
           ) : (
             <>&nbsp;</>
           )}
@@ -100,10 +103,10 @@ const SpisakSadrzaja = ({
       >
         {!isAdresaSet ? (
           <EmptyMessage svg="lokacija">
-            Morate uneti adresu da biste dodali sadržaj!
+            {t("contentNeedAddress")}
           </EmptyMessage>
         ) : fields.length === 0 && !isAdding ? (
-          <EmptyMessage svg="plus">Sadržaj je trenutno prazan!</EmptyMessage>
+          <EmptyMessage svg="plus">{t("contentEmpty")}</EmptyMessage>
         ) : (
           fields.map((field, index) => (
             <div
@@ -142,14 +145,13 @@ const SpisakSadrzaja = ({
                                 idx === index ? updatedField : f,
                               ),
                             );
-
                             setEditingIndex(null);
                           }
                         }}
                       />
                     ) : (
                       <h2 className="sadrzajText">
-                        {controllerField.value || "Bez naziva"}
+                        {controllerField.value || t("contentNoName")}
                       </h2>
                     )
                   }
@@ -188,7 +190,7 @@ const SpisakSadrzaja = ({
               <input
                 ref={inputRef}
                 type="text"
-                placeholder="Unesi naziv..."
+                placeholder={t("contentInputPlaceholder")}
                 onKeyDown={handleKeyDownAdd}
                 className="sadrzajInput"
                 autoFocus
