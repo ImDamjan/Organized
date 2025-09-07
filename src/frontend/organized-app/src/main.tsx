@@ -5,9 +5,12 @@ import App from "./App.tsx";
 import 'leaflet/dist/leaflet.css';
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
+import { LanguageProvider } from "./context/LanguageContext";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>
   </StrictMode>,
 );

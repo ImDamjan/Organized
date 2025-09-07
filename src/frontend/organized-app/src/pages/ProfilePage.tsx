@@ -13,6 +13,8 @@ import { FiEye, FiEyeOff } from "react-icons/fi";
 import UploadProfileImage from "./editEventPage/popups/UploadProfileImage";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { updateUser, getUserData, changePassword } from "../services/api";
+import { useLang } from "../context/LanguageContext";
+
 const NAME_REGEX = /^[\p{L}' ]+$/u;
 
 const url = import.meta.env.VITE_API_URL;
@@ -93,6 +95,8 @@ const ProfilePage = () => {
     formState: passwordState,
     handleSubmit: handlePasswordSubmit,
   } = passwordForm;
+
+  const { t } = useLang();
 
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -175,7 +179,7 @@ const ProfilePage = () => {
         <div className="profile-container">
           <div className="profile-content" style={{ justifyContent: "center" }}>
             <div style={{ padding: "48px", fontSize: 22 }}>
-              Učitavanje profila...
+              {t("loadingProfile")}
             </div>
           </div>
         </div>
@@ -280,11 +284,11 @@ const ProfilePage = () => {
     try {
       await changePassword(data.oldPassword, data.newPassword);
       passwordForm.reset();
-      setPasswordSuccessMessage("Uspešno si izmenio šifru!");
+      setPasswordSuccessMessage(t("passwordChangeSuccess"));
       setTimeout(() => setPasswordSuccessMessage(""), 5000);
     } catch (error) {
       console.error(error);
-      setPasswordSuccessMessage("Vaša trenutna lozinka nije ispravna.");
+      setPasswordSuccessMessage(t("passwordChangeFail"));
       setTimeout(() => setPasswordSuccessMessage(""), 5000);
     }
   };
@@ -304,12 +308,12 @@ const ProfilePage = () => {
           <div className="profile-form">
             {/* PROFILE INFO FORM */}
             <form onSubmit={handleSubmit(onProfileSubmit)}>
-              <h2>Profil</h2>
+              <h2>{t("profileTitle")}</h2>
               <div className="profile-input">
                 <div>
                   <div className="profile-row">
                     <div className="profile-field">
-                      <label>Ime</label>
+                      <label>{t("firstName")}</label>
                       <input
                         {...register("formData.ime")}
                         type="text"
@@ -337,7 +341,7 @@ const ProfilePage = () => {
                       />
                     </div>
                     <div className="profile-field">
-                      <label>Prezime</label>
+                      <label>{t("lastName")}</label>
                       <input
                         {...register("formData.prezime")}
                         type="text"
@@ -375,7 +379,7 @@ const ProfilePage = () => {
                 <div className="profile-row">
                   <div style={{ width: "100%" }}>
                     <div className="profile-field" style={{ flex: 1 }}>
-                      <label>Email</label>
+                      <label>{t("email")}</label>
                       <input {...register("formData.email")} disabled={true} />
                     </div>
                     <span className="error-message">
@@ -388,7 +392,7 @@ const ProfilePage = () => {
                 {/* Phone */}
                 <div className="profile-row">
                   <div className="profile-field" style={{ flex: 1 }}>
-                    <label>Broj telefona</label>
+                    <label>{t("phone")}</label>
                     <div>
                       <Controller
                         name="formData.telefon"
@@ -423,17 +427,17 @@ const ProfilePage = () => {
                       handleEdit();
                     }}
                   >
-                    Izmeni
+                    {t("editProfile")}
                   </button>
                 ) : (
                   <>
-                    <button type="submit">Potvrdi</button>
+                    <button type="submit">{t("confirm")}</button>
                     <button
                       className="otkazi-btn"
                       type="button"
                       onClick={handleCancel}
                     >
-                      Otkaži
+                      {t("cancel")}
                     </button>
                   </>
                 )}
@@ -442,7 +446,7 @@ const ProfilePage = () => {
 
             {/* PASSWORD CHANGE FORM */}
             <form onSubmit={handlePasswordSubmit(onPasswordSubmit)}>
-              <h2>Izmeni lozinku</h2>
+              <h2>{t("changePasswordTitle")}</h2>
               <p
                 style={{
                   color: passwordSuccessMessage.includes("nije ispravna")
@@ -455,7 +459,7 @@ const ProfilePage = () => {
               </p>
               <div className="password-wrapper profile-input">
                 <div className="profile-field">
-                  <label>Stara lozinka</label>
+                  <label>{t("passwordOld")}</label>
                   <div style={{ position: "relative" }}>
                     <input
                       type={showPassword.oldPassword ? "text" : "password"}
@@ -482,7 +486,7 @@ const ProfilePage = () => {
                 </span>
 
                 <div className="profile-field">
-                  <label>Nova lozinka</label>
+                  <label>{t("passwordNew")}</label>
                   <div style={{ position: "relative" }}>
                     <input
                       type={showPassword.newPassword ? "text" : "password"}
@@ -509,7 +513,7 @@ const ProfilePage = () => {
                 </span>
 
                 <div className="profile-field">
-                  <label>Potvrda nove lozinke</label>
+                  <label>{t("passwordConfirm")}</label>
                   <div style={{ position: "relative" }}>
                     <input
                       type={showPassword.confirmPassword ? "text" : "password"}
@@ -538,7 +542,7 @@ const ProfilePage = () => {
                 </span>
               </div>
               <div className="profile-actions-row">
-                <button type="submit">Promeni šifru</button>
+                <button type="submit">{t("changePasswordBtn")}</button>
               </div>
             </form>
           </div>
@@ -562,7 +566,7 @@ const ProfilePage = () => {
               />
               {isEditing && (
                 <div className="edit-avatar-btn" style={{ marginTop: 8 }}>
-                  Izmeni profilnu
+                  {t("editAvatar")}
                 </div>
               )}
             </div>
@@ -572,7 +576,7 @@ const ProfilePage = () => {
                 hidden={isEditing}
                 onClick={() => setShowWallet(true)}
               >
-                Novčanik
+                {t("walletTitle")}
               </button>
             </div>
           </div>
@@ -620,7 +624,7 @@ const ProfilePage = () => {
                   style={{ marginTop: 24 }}
                   onClick={() => setShowWallet(false)}
                 >
-                  Zatvori
+                  {t("close")}
                 </button>
               </div>
             </div>

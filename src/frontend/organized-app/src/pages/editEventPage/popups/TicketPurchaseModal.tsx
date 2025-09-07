@@ -4,6 +4,7 @@ import Wallet from "../../components/Wallet";
 import "../../components/Wallet.css";
 import { KalendarSvg, TicketIconSvg, KorpaSvg } from "../../../assets/images";
 import { purchaseTickets, getWalletBalance, withdrawFunds, sendTicketToEmail } from "../../../services/api";
+import { useLang } from "../../../context/LanguageContext";
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -13,6 +14,8 @@ type TicketPurchaseModalProps = {
 };
 
 const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, event }) => {
+  const { t, lang } = useLang();
+
   const [selectedTickets, setSelectedTickets] = useState<{ [key: string]: number }>({});
   const { karte, name, eventImage, brojPrijavljenih, datumPocetka } = event;
 
@@ -136,14 +139,14 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
             <div className="modal-stats">
               <div className="modal-stats-row">
                 <p>
-                  <span className="label">BROJ PRIJAVLJENIH:</span>{" "}
+                  <span className="label">{t("registeredNumberLabel")}</span>{" "}
                   <span className="highlight">{brojPrijavljenih}</span>
                 </p>
                 <p>
-                  <span className="label">PREOSTALO MESTA:</span>{" "}
+                  <span className="label">{t("remainingSpotsLabel")}</span>{" "}
                   <span className="highlight">
                     {event.maxPosetilaca === 0
-                      ? "NEOGRANIČENO"
+                      ? t("unlimited")
                       : event.maxPosetilaca - brojPrijavljenih}
                   </span>
                 </p>
@@ -173,11 +176,11 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
           <div className="modal-left">
             <div className="ticket-list-wrapper">
               <div className="izaberi-kartu-header">
-                <h3>Izaberi kartu</h3>
+                <h3>{t("chooseTicket")}</h3>
                 <img
                   className="izberi-kartu-icn"
+                  alt={t("chooseTicket")}
                   src="/karta.svg"
-                  alt="Izaberi kartu"
                 />
               </div>
               <div className="ticket-list">
@@ -212,7 +215,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                           </div>
                         </div>
 
-                        <div className="ticket-price">{ticket.cena} RSD</div>
+                        <div className="ticket-price">{ticket.cena} {t("currencyRSD")}</div>
 
                         <div
                           className="kolicina-container"
@@ -289,7 +292,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                         <div className="ticket-description">
                           <span className="opis-karte">{ticket.opis}</span>
                           <span className="kolicina-karata">
-                            Ostalo:{" "}
+                            {t("remainingLabel")}{" "}
                             {ticket.maxKolicina - ticket.trenutnoRezervisano}
                           </span>
                         </div>
@@ -305,14 +308,14 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
           <div className="racun-wrapper">
             <div className="racun-container">
               <div className="cart-title">
-                Korpa
-                <img src="/basket.svg" alt="Korpa" className="basket-icon" />
+                {t("cartTitle")}
+                <img src="/basket.svg" alt={t("cartTitle")} className="basket-icon" />
               </div>
               <hr className="racun-linija" />
 
               <div className="racun-stavke">
                 <div className="racun-red ukupno">
-                  <span>Ukupan račun</span>
+                  <span>{t("totalBill")}</span>
                   <span>{ukupanRacun} RSD</span>
                 </div>
 
@@ -339,7 +342,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                   onChange={() => setPosaljiNaMail(!posaljiNaMail)}
                 />
                 <label htmlFor="emailCheck">
-                  Čekirajte ako želite da vam karta stigne na email
+                  {t("sendTicketsEmail")}
                 </label>
               </div>
 
@@ -351,23 +354,15 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                   alignItems: "center",
                 }}
               >
-                {noFundsMsg && (
-                  <div className="no-funds-msg" style={{ color: "#d9534f", marginBottom: 8 }}>
-                    Nemate dovoljno sredstava na novčaniku.
-                  </div>
-                )}
-                {successMsg && (
-                  <div className="success-msg" style={{ color: "green", marginBottom: 8 }}>
-                    Uspešna transakcija!
-                  </div>
-                )}
+                {noFundsMsg && <div className="no-funds-msg" style={{ color:"#d9534f", marginBottom:8 }}>{t("noFunds")}</div>}
+                {successMsg && <div className="success-msg" style={{ color:"green", marginBottom:8 }}>{t("transactionSuccess")}</div>}
                 <div style={{ display: "flex", alignItems: "center" }}>
                   <button
                     className="pay-button"
                     onClick={handlePay}
                     disabled={paying || Object.values(selectedTickets).every(v => !v)}
                   >
-                    {paying ? "Plaćam..." : `Plati ${ukupanRacun} RSD`}
+                    {paying ? t("payingProgress") : `${t("pay")} ${ukupanRacun} ${t("currencyRSD")}`}
                   </button>
                   <button
                     onClick={() => {
@@ -383,7 +378,7 @@ const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({ onClose, even
                     }}
                     className={`reset-cart-button ${confirmReset ? "confirm-reset" : ""} ${shakeReset ? "shake" : ""}`}
                   >
-                    <img src={KorpaSvg} alt="Isprazni korpu" />
+                    <img src={KorpaSvg} alt={t("resetCartAlt")} />
                   </button>
                 </div>
               </div>

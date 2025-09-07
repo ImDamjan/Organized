@@ -12,6 +12,7 @@ import {
   getEndMinDate,
   getStartMinTime,
 } from "../../../services/utilities";
+import { useLang } from "../../../context/LanguageContext";
 
 type Props = {
   listaKarata: Karta[];
@@ -26,16 +27,54 @@ const KartaPopup = ({
   setSelectedKartaId,
 }: Props) => {
   const { control, watch } = useFormContext<FinalPayload>();
+  const { t, lang } = useLang(); // DODATO: uzmi i lang (ranije je falilo -> crash)
   const ref = useRef<HTMLDivElement>(null);
-  const listaKarata = watch("form.karte", []);
+
+  // PRE: pretpostavljam da već imaš listaKarata (karte) iz watch:
+  const listaKarata = watch("form.karte") || [];
+
+  // Bezbedan index
+  let kartaIndex = listaKarata.findIndex((k) => k.Id === selectedKartaId);
+  if (kartaIndex < 0) kartaIndex = 0;
+
+  // Ako nema karata izbegni crash
+  if (!listaKarata.length) {
+    return (
+      <div className="karta-popup-wrapper">
+        <div className="karta-popup-content" ref={ref}>
+          <img
+            className="karta-close-button"
+            onClick={onClose}
+            src={CloseIconSvg}
+            alt={t("close")}
+          />
+          <div style={{ padding: 16 }}>{t("tickets")}: 0</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Formatiranje datuma – centralizovano
+  const formatDT = (v: any) =>
+    v
+      ? new Date(v).toLocaleString(
+          lang === "sr" ? "sr-RS" : "en-GB",
+          { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
+        )
+      : "-";
+
+  // Stanje duplikata (ako ga već imaš vani, zadrži – ovde placeholder)
+  const [isDuplicate, setIsDuplicate] = useState(false);
+  const [editMode, setEditMode] = useState(!selectedKartaId); // ako nema selekcije -> edit
+  const [internalSelectedId, setInternalSelectedId] = useState(selectedKartaId || listaKarata[0].Id);
+
+  // Ako props.selectedKartaId nije pratio interni state:
+  const effectiveSelectedId = selectedKartaId ?? internalSelectedId;
+  kartaIndex = listaKarata.findIndex((k) => k.Id === effectiveSelectedId);
+  if (kartaIndex < 0) kartaIndex = 0;
+
   const eventStart = watch("form.datumPocetka");
   const eventEnd = watch("form.datumZavrsetka");
-
-  const kartaIndex = listaKarata.findIndex((k) => k.Id === selectedKartaId);
-  if (kartaIndex === -1) return null;
-
-  const [editMode, setEditMode] = useState(false);
-  const [isDuplicate, setIsDuplicate] = useState(false);
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -57,25 +96,22 @@ const KartaPopup = ({
           className="karta-close-button"
           onClick={onClose}
           src={CloseIconSvg}
-          alt="close"
+          alt={t("close")}
         />
         <div className="karta-popup-body">
           <div className="karta-left-side">
             {listaKarata.map((k) => (
               <div
                 key={k.Id}
-                className={`karta-button ${
-                  selectedKartaId === k.Id ? "selected" : ""
-                }`}
+                className={`karta-button ${effectiveSelectedId === k.Id ? "selected" : ""}`}
                 onClick={() => {
-                  if (isDuplicate) {
-                    return;
-                  }
-                  setSelectedKartaId(k.Id);
+                  if (isDuplicate) return;
+                  setInternalSelectedId(k.Id);
+                  setSelectedKartaId?.(k.Id);
                   setEditMode(false);
                 }}
               >
-                <img src={KartaSvg} alt="karta" />
+                <img src={KartaSvg} alt={t("tickets")} />
                 <span>{k.naziv}</span>
               </div>
             ))}
@@ -87,11 +123,11 @@ const KartaPopup = ({
                 <div className="kartaFormWrapper">
                   <div className="topWrapper">
                     <label id="nazivLabel">
-                      Naziv karte
+                      {t("ticketNameLabel")}
                       <Controller
                         control={control}
                         name={`form.karte.${kartaIndex}.naziv`}
-                        defaultValue={listaKarata[kartaIndex].naziv || ""}
+                        defaultValue={listaKarata[kartaIndex]?.naziv || ""}
                         render={({ field }) => (
                           <>
                             <input
@@ -100,13 +136,10 @@ const KartaPopup = ({
                                 field.onChange(e);
                                 setIsDuplicate(false);
                               }}
+                              placeholder={t("ticketNameLabel")}
                             />
                             <div className="error-message">
-                              {isDuplicate ? (
-                                "Naziv karte mora biti jedinstven!"
-                              ) : (
-                                <>&nbsp;</>
-                              )}
+                              {isDuplicate ? t("ticketDuplicateError") : <>&nbsp;</>}
                             </div>
                           </>
                         )}
@@ -116,32 +149,30 @@ const KartaPopup = ({
 
                   <div className="karta-time-cena-row">
                     <label className="timeLabel">
-                      Vreme važenja od
+                      {t("ticketValidFromLabel")}
                       <Controller
                         control={control}
                         name={`form.karte.${kartaIndex}.vaziOd`}
-                        defaultValue={listaKarata[kartaIndex].vaziOd || null}
+                        defaultValue={listaKarata[kartaIndex]?.vaziOd || null}
                         render={({ field }) => (
                           <DatePicker
                             {...field}
-                            selected={
-                              field.value ? new Date(field.value) : null
-                            }
+                            selected={field.value ? new Date(field.value) : null}
                             onChange={(date) => field.onChange(date)}
                             showTimeSelect
                             timeFormat="HH:mm"
                             timeIntervals={15}
                             dateFormat="dd.MM.yyyy HH:mm"
-                            placeholderText="Izaberi vreme od"
+                            placeholderText={t("selectTimeFromPlaceholder")}
                             minDate={eventStart}
                             maxDate={getStartMaxDate(
                               eventEnd,
-                              watch(`form.karte.${kartaIndex}.vaziDo`),
+                              watch(`form.karte.${kartaIndex}.vaziDo`)
                             )}
                             minTime={getStartMinTime(field.value, eventStart)}
                             maxTime={getStartMaxTime(
                               field.value,
-                              watch(`form.karte.${kartaIndex}.vaziDo`),
+                              watch(`form.karte.${kartaIndex}.vaziDo`)
                             )}
                           />
                         )}
@@ -149,31 +180,29 @@ const KartaPopup = ({
                     </label>
 
                     <label className="timeLabel">
-                      Vreme važenja do
+                      {t("ticketValidToLabel")}
                       <Controller
                         control={control}
                         name={`form.karte.${kartaIndex}.vaziDo`}
-                        defaultValue={listaKarata[kartaIndex].vaziDo || null}
+                        defaultValue={listaKarata[kartaIndex]?.vaziDo || null}
                         render={({ field }) => (
                           <DatePicker
                             {...field}
-                            selected={
-                              field.value ? new Date(field.value) : null
-                            }
+                            selected={field.value ? new Date(field.value) : null}
                             onChange={(date) => field.onChange(date)}
                             showTimeSelect
                             timeFormat="HH:mm"
                             timeIntervals={15}
                             dateFormat="dd.MM.yyyy HH:mm"
-                            placeholderText="Izaberi vreme do"
+                            placeholderText={t("selectTimeToPlaceholder")}
                             minDate={getEndMinDate(
                               eventStart,
-                              watch(`form.karte.${kartaIndex}.vaziOd`),
+                              watch(`form.karte.${kartaIndex}.vaziOd`)
                             )}
                             maxDate={eventEnd}
                             minTime={getEndMinTime(
                               field.value,
-                              watch(`form.karte.${kartaIndex}.vaziOd`),
+                              watch(`form.karte.${kartaIndex}.vaziOd`)
                             )}
                             maxTime={getEndMaxTime(field.value, eventEnd)}
                           />
@@ -182,53 +211,52 @@ const KartaPopup = ({
                     </label>
 
                     <label id="kolicinaLabel">
-                      Max Količina
+                      {t("ticketMaxQuantityLabel")}
                       <Controller
                         control={control}
                         name={`form.karte.${kartaIndex}.maxKolicina`}
-                        defaultValue={watch("form.maxPosetilaca") || 0}
+                        defaultValue={listaKarata[kartaIndex]?.maxKolicina ?? (watch("form.maxPosetilaca") || 0)}
                         render={({ field }) => (
                           <input
                             {...field}
                             type="number"
                             onFocus={(e) => e.target.select()}
-                            onChange={(e) =>
-                              field.onChange(Number(e.target.value))
-                            }
+                            onChange={(e) => field.onChange(Number(e.target.value))}
                           />
                         )}
                       />
                     </label>
+
                     <label>
-                      Cena
+                      {t("ticketPriceLabel")}
                       <div className="karta-price-field">
                         <Controller
                           control={control}
                           name={`form.karte.${kartaIndex}.cena`}
-                          defaultValue={listaKarata[kartaIndex].cena || 0}
+                          defaultValue={listaKarata[kartaIndex]?.cena || 0}
                           render={({ field }) => (
                             <input
                               {...field}
                               type="number"
                               onFocus={(e) => e.target.select()}
-                              onChange={(e) =>
-                                field.onChange(Number(e.target.value))
-                              }
+                              onChange={(e) => field.onChange(Number(e.target.value))}
                             />
                           )}
                         />
-                        <span>RSD</span>
+                        <span>{t("currencyRSD")}</span>
                       </div>
                     </label>
                   </div>
 
                   <label className="karta-opis-wrapper">
-                    Opis
+                    {t("ticketDescriptionLabel")}
                     <Controller
                       control={control}
                       name={`form.karte.${kartaIndex}.opis`}
-                      defaultValue={listaKarata[kartaIndex].opis || ""}
-                      render={({ field }) => <textarea {...field} />}
+                      defaultValue={listaKarata[kartaIndex]?.opis || ""}
+                      render={({ field }) => (
+                        <textarea {...field} placeholder={t("ticketDescriptionLabel")} />
+                      )}
                     />
                   </label>
                 </div>
@@ -236,80 +264,61 @@ const KartaPopup = ({
                 <button
                   className="karta-save-button"
                   onClick={() => {
-                    const isDuplicate = listaKarata.some(
-                      (k) =>
-                        k.naziv === listaKarata[kartaIndex].naziv &&
-                        k.Id !== selectedKartaId,
+                    const currentName = listaKarata[kartaIndex]?.naziv;
+                    const dup = listaKarata.some(
+                      (k) => k.naziv === currentName && k.Id !== effectiveSelectedId
                     );
-                    if (isDuplicate) {
+                    if (dup) {
                       setIsDuplicate(true);
                       return;
                     }
                     setEditMode(false);
                   }}
                 >
-                  Sačuvaj
+                  {t("ticketSave")}
                 </button>
               </>
             ) : (
               <>
                 <div className="kartaFormWrapper">
                   <label>
-                    Naziv karte
+                    {t("ticketNameLabel")}
                     <h1 className="karta-stand-title">
-                      {listaKarata[kartaIndex].naziv}
+                      {listaKarata[kartaIndex]?.naziv || "-"}
                     </h1>
                   </label>
 
                   <div className="karta-time-cena-row">
                     <label>
-                      Vreme važenja od
+                      {t("ticketValidFromLabel")}
                       <h1 className="karta-stand-title">
-                        {listaKarata[kartaIndex].vaziOd
-                          ? new Date(
-                              listaKarata[kartaIndex].vaziOd,
-                            ).toLocaleString("sr-RS", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "-"}
+                        {formatDT(listaKarata[kartaIndex]?.vaziOd)}
                       </h1>
                     </label>
                     <label>
-                      Vreme važenja do
+                      {t("ticketValidToLabel")}
                       <h1 className="karta-stand-title">
-                        {listaKarata[kartaIndex].vaziDo
-                          ? new Date(
-                              listaKarata[kartaIndex].vaziDo,
-                            ).toLocaleString("sr-RS", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "-"}
+                        {formatDT(listaKarata[kartaIndex]?.vaziDo)}
                       </h1>
                     </label>
                     <label>
-                      Max Količina
+                      {t("ticketMaxQuantityLabel")}
                       <h1 className="karta-stand-title">
-                        {listaKarata[kartaIndex].maxKolicina}
+                        {listaKarata[kartaIndex]?.maxKolicina ?? "-"}
                       </h1>
                     </label>
                     <label>
-                      Cena
+                      {t("ticketPriceLabel")}
                       <h1 className="karta-stand-title">
-                        {listaKarata[kartaIndex].cena} RSD
+                        {listaKarata[kartaIndex]?.cena} {t("currencyRSD")}
                       </h1>
                     </label>
                   </div>
 
                   <label className="karta-opis-wrapper">
-                    Opis
+                    {t("ticketDescriptionLabel")}
                     <h1 className="karta-stand-title">
-                      {listaKarata[kartaIndex].opis || "-"}
+                      {listaKarata[kartaIndex]?.opis || "-"}
                     </h1>
                   </label>
                 </div>
@@ -317,7 +326,7 @@ const KartaPopup = ({
                   className="karta-edit-button"
                   onClick={() => setEditMode(true)}
                 >
-                  Izmeni
+                  {t("ticketEdit")}
                 </button>
               </>
             )}

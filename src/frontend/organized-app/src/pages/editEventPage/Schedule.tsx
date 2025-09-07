@@ -3,6 +3,7 @@ import AddButton from "../components/AddButton";
 import "./Schedule.css";
 import EmptyMessage from "./EmptyMessage";
 import { useFormContext } from "react-hook-form";
+import { useLang } from "../../context/LanguageContext";
 
 type ScheduleItem = {
   vreme: string;
@@ -18,6 +19,8 @@ type Day = {
 };
 
 const Schedule = () => {
+  const { t, lang } = useLang();
+
   const { watch, setValue } = useFormContext<FinalPayload>();
 
   const raspored: ScheduleItem[] = watch("form.raspored") || [];
@@ -31,6 +34,8 @@ const Schedule = () => {
   const [editDayId, setEditDayId] = useState<number | null>(null);
   const [editIndex, setEditIndex] = useState<number | null>(null);
 
+  const locale = lang === "sr" ? "sr-Latn-RS" : "en-GB";
+
   const generateDays = (start: Date, end: Date): Day[] => {
     const daysArray: Day[] = [];
     let current = new Date(start);
@@ -38,9 +43,14 @@ const Schedule = () => {
 
     while (current <= end) {
       const isoDate = current.toISOString().split("T")[0];
+      const labelDate = current.toLocaleDateString(locale, {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      });
       daysArray.push({
         id: idCounter++,
-        name: `Dan ${daysArray.length + 1} (${current.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })})`,
+        name: `${t("scheduleDayPrefix")} ${daysArray.length + 1} (${labelDate})`,
         schedule: [],
         date: isoDate,
       });
@@ -147,11 +157,11 @@ const Schedule = () => {
     return (
       <div className="schedule-container">
         <div className="topWrapperSadrzaj">
-          <h1>Raspored</h1>
+          <h1>{t("scheduleTitle")}</h1>
           <div className="error-message">&nbsp;</div>
         </div>
         <EmptyMessage svg="datum">
-          Morate uneti početni i završni datum da biste napravili raspored!
+          {t("scheduleNeedDates")}
         </EmptyMessage>
       </div>
     );
@@ -159,10 +169,10 @@ const Schedule = () => {
 
   return (
     <div className="schedule-container">
-      <h1>Raspored</h1>
+      <h1>{t("scheduleTitle")}</h1>
 
       {days.length === 0 ? (
-        <EmptyMessage svg="datum">Nema dana za prikaz.</EmptyMessage>
+        <EmptyMessage svg="datum">{t("scheduleNoDays")}</EmptyMessage>
       ) : (
         <div className="days-list">
           {days.map((day) => (
@@ -182,7 +192,7 @@ const Schedule = () => {
                   <ul className="schedule-list">
                     {day.schedule.length === 0 && (
                       <li className="empty-message">
-                        Nema aktivnosti za ovaj dan
+                        {t("scheduleNoActivities")}
                       </li>
                     )}
                     {day.schedule.map((item, idx) => (
@@ -224,7 +234,7 @@ const Schedule = () => {
                     />
                     <input
                       type="text"
-                      placeholder="Aktivnost"
+                      placeholder={t("scheduleActivityPlaceholder")}
                       value={newText}
                       onChange={(e) => setNewText(e.target.value)}
                     />

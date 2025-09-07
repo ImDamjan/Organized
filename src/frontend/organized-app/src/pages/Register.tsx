@@ -7,6 +7,7 @@ import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { registerUser } from "../services/api";
+import { useLang } from "../context/LanguageContext";
 
 // Lozinka: najmanje 8 karaktera i bar jedna cifra
 const PASS_REGEX = /^(?=.*\d).{8,}$/;
@@ -20,6 +21,7 @@ const sanitizeName = (v: string) =>
     .replace(/\s{2,}/g, " ");     // svedi višestruke razmake na jedan
 
 const Register: React.FC = () => {
+  const { t } = useLang();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     ime: "",
@@ -62,27 +64,25 @@ const Register: React.FC = () => {
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    // Ime / Prezime: samo slova, razmak i apostrof
     const imeTrim = (formData.ime || "").trim();
     const prezimeTrim = (formData.prezime || "").trim();
     if (!imeTrim || !NAME_REGEX.test(imeTrim)) {
-      imeError = "Dozvoljena su samo slova, razmak i apostrof.";
+      imeError = t("invalidName");
     }
     if (!prezimeTrim || !NAME_REGEX.test(prezimeTrim)) {
-      prezimeError = "Dozvoljena su samo slova, razmak i apostrof.";
+      prezimeError = t("invalidName");
     }
-
     if (!emailRegex.test(formData.email)) {
-      emailError = "Email adresa nije validna";
+      emailError = t("invalidEmail");
     }
     if (!PASS_REGEX.test(formData.lozinka)) {
-      lozinkaError = "Lozinka mora imati najmanje 8 karaktera i bar jednu cifru.";
+      lozinkaError = t("invalidPassword");
     }
     if (formData.potvrdiLozinku !== formData.lozinka) {
-      potvrdiLozinkuError = "Lozinke se ne poklapaju";
+      potvrdiLozinkuError = t("passwordsDontMatch");
     }
     if (!isValidPhoneNumber(formData.telefon || "")) {
-      telefonError = "Molimo unesite ispravan broj telefona.";
+      telefonError = t("invalidPhone");
     }
 
     setErrors({
@@ -95,12 +95,7 @@ const Register: React.FC = () => {
     });
 
     return !(
-      imeError ||
-      prezimeError ||
-      emailError ||
-      lozinkaError ||
-      potvrdiLozinkuError ||
-      telefonError
+      imeError || prezimeError || emailError || lozinkaError || potvrdiLozinkuError || telefonError
     );
   };
 
@@ -126,7 +121,7 @@ const Register: React.FC = () => {
     } catch (err: any) {
       setErrors((prev) => ({
         ...prev,
-        api: err.message || "Registracija nije uspela",
+        api: err.message || t("registerFail"),
       }));
     }
   };
@@ -135,11 +130,11 @@ const Register: React.FC = () => {
     <div className="register-container">
       <form className="register-form" onSubmit={handleSubmit}>
         <img src={logo} alt="Logo" className="logo" />
-        <h1>ORGANIZED</h1>
+        <h1>{t("registerTitle")}</h1>
 
         <div className="form-row">
           <div className="form-group">
-            <label>Ime</label>
+            <label>{t("firstNameLabel")}</label>
             <input
               type="text"
               name="ime"
@@ -157,7 +152,7 @@ const Register: React.FC = () => {
             {errors.ime && <span className="error">{errors.ime}</span>}
           </div>
           <div className="form-group">
-            <label>Prezime</label>
+            <label>{t("lastNameLabel")}</label>
             <input
               type="text"
               name="prezime"
@@ -177,7 +172,7 @@ const Register: React.FC = () => {
         </div>
 
         <div className="form-group">
-          <label>Broj telefona</label>
+          <label>{t("phoneLabel")}</label>
           <PhoneInput
             international
             defaultCountry="RS"
@@ -191,7 +186,7 @@ const Register: React.FC = () => {
         </div>
 
         <div className="form-group">
-          <label>Email adresa</label>
+          <label>{t("emailLabel")}</label>
           <input
             type="email"
             name="email"
@@ -204,7 +199,7 @@ const Register: React.FC = () => {
         </div>
 
         <div className="form-group password-group">
-          <label>Lozinka</label>
+          <label>{t("passwordLabel")}</label>
           <div className="password-wrapper">
             <input
               type={showPassword ? "text" : "password"}
@@ -214,14 +209,14 @@ const Register: React.FC = () => {
               onChange={handleChange}
               required
               pattern="(?=.*\d).{8,}"
-              title="Najmanje 8 karaktera i bar jednu cifru"
+              title={t("passwordRequirement")}
             />
 
             <button
               type="button"
               className="toggle-password"
               onClick={() => setShowPassword((prev) => !prev)}
-              aria-label="Toggle password visibility"
+              aria-label={t("togglePassword")}
             >
               {showPassword ? <FiEyeOff /> : <FiEye />}
             </button>
@@ -230,7 +225,7 @@ const Register: React.FC = () => {
         </div>
 
         <div className="form-group password-group">
-          <label>Potvrdi lozinku</label>
+          <label>{t("confirmPasswordLabel")}</label>
           <div className="password-wrapper">
             <input
               type={showPassword ? "text" : "password"}
@@ -248,11 +243,11 @@ const Register: React.FC = () => {
         {errors.api && <span className="error">{errors.api}</span>}
 
         <button type="submit" className="submit-btn">
-          Registruj me
+          {t("registerSubmit")}
         </button>
 
         <p className="login-link">
-          Imaš nalog? <Link to="/login">Prijavi se</Link>
+          {t("haveAccount")} <Link to="/login">{t("loginHere")}</Link>
         </p>
       </form>
     </div>

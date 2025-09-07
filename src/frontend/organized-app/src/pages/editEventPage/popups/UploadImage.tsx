@@ -3,6 +3,7 @@ import { useFormContext } from "react-hook-form";
 import Croppie from "croppie";
 import "croppie/croppie.css";
 import "./UploadImage.css";
+import { useLang } from "../../../context/LanguageContext";
 
 const MAX_FILE_SIZE_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -23,12 +24,12 @@ const UploadImage = ({
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
   const croppieInstance = useRef<Croppie | null>(null);
   const croppieContainerRef = useRef<HTMLDivElement>(null);
-
   const {
     setValue,
     formState: { errors },
     clearErrors,
   } = useFormContext<FinalPayload>();
+  const { t } = useLang();
 
   const handleClickWrapper = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).id === "uploadImageWrapper") {
@@ -46,12 +47,12 @@ const UploadImage = ({
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      alert("Dozvoljeni su samo formati slika (JPEG, PNG, WebP).");
+      alert(t("uploadImageInvalidType"));
       return;
     }
 
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      alert(`Maksimalna veličina slike je ${MAX_FILE_SIZE_MB}MB.`);
+      alert(t("uploadImageTooLarge"));
       return;
     }
 
@@ -121,7 +122,7 @@ const UploadImage = ({
       onDrop={dropHandler}
     >
       <div className="upload-content" onClick={(e) => e.stopPropagation()}>
-        <h2>Otpremite sliku</h2>
+        <h2>{t("uploadImageTitle")}</h2>
         <div
           className={`upload-drop-area ${
             errors.images?.eventImage ? "error-border" : ""
@@ -133,14 +134,11 @@ const UploadImage = ({
             <>
               <p
                 onClick={() => document.getElementById("fileInput")?.click()}
-                style={{
-                  cursor: "pointer",
-                  transition: "color 0.3s",
-                }}
+                style={{ cursor: "pointer", transition: "color 0.3s" }}
                 onMouseEnter={(e) => (e.currentTarget.style.color = "orange")}
                 onMouseLeave={(e) => (e.currentTarget.style.color = "inherit")}
               >
-                Dodirnite za odabir slike ili prevucite sliku ovde
+                {t("uploadImageDragHint")}
               </p>
               <input
                 id="fileInput"
@@ -177,7 +175,7 @@ const UploadImage = ({
         )}
         {droppedFiles.length > 0 && (
           <div className="upload-actions">
-            <button onClick={handleSave}>Save</button>
+            <button onClick={handleSave}>{t("ticketSave")}</button>
           </div>
         )}
       </div>

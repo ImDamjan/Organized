@@ -11,6 +11,7 @@ import {
   getEndMinTime,
   getStartMaxTime,
 } from "../../services/utilities";
+import { useLang } from "../../context/LanguageContext";
 
 const categoriesOptions = [
   { label: "Obrazovanje", value: "obrazovanje" },
@@ -29,6 +30,7 @@ type props = {
 };
 
 const EventForm = ({ isEditMode }: props) => {
+  const { t } = useLang();
   const {
     register,
     control,
@@ -106,11 +108,17 @@ const EventForm = ({ isEditMode }: props) => {
     setValue("form.grad", selectedOption?.city || "");
   };
 
+  const tr = (msg?: unknown) => {
+    if (!msg) return "";
+    const key = msg.toString();
+    return t(key);
+  };
+
   return (
     <div className="form-wrapper">
       <div className="form-group">
         <label>
-          Naziv događaja<span className="required">*</span>
+          {t("eventNameLabel")}<span className="required">*</span>
         </label>
         <input
           {...register("form.name", { required: "Naziv je obavezno polje" })}
@@ -121,14 +129,14 @@ const EventForm = ({ isEditMode }: props) => {
           }}
         />
         <div className="error-message">
-          {errors.form?.name ? errors.form.name.message : <>&nbsp;</>}
+          {errors.form?.name ? tr(errors.form.name.message) : <>&nbsp;</>}
         </div>
       </div>
 
       <div className="form-row">
         <div className="form-group">
           <label>
-            Organizator<span className="required">*</span>
+            {t("eventOrganizerLabel")}<span className="required">*</span>
           </label>
           <input
             {...register("form.organizator", {
@@ -145,16 +153,12 @@ const EventForm = ({ isEditMode }: props) => {
             disabled={isEditMode}
           />
           <div className="error-message">
-            {errors.form?.organizator ? (
-              errors.form.organizator.message
-            ) : (
-              <>&nbsp;</>
-            )}
+            {errors.form?.organizator ? tr(errors.form.organizator.message) : <>&nbsp;</>}
           </div>
         </div>
 
         <div className="form-group">
-          <label>Broj posetilaca</label>
+          <label>{t("eventMaxVisitorsLabel")}</label>
           <input
             type="number"
             {...register("form.maxPosetilaca", { valueAsNumber: true })}
@@ -165,7 +169,7 @@ const EventForm = ({ isEditMode }: props) => {
       <div className="form-row">
         <div className="form-group">
           <label>
-            Datum početka<span className="required">*</span>
+            {t("eventStartDateLabel")}<span className="required">*</span>
           </label>
           <Controller
             control={control}
@@ -178,6 +182,7 @@ const EventForm = ({ isEditMode }: props) => {
                 }
                 selected={field.value}
                 onChange={(date) => {
+                  const selectedEndDate = watch("form.datumZavrsetka");
                   if (selectedEndDate && date && date > selectedEndDate) {
                     field.onChange(selectedEndDate);
                   } else {
@@ -193,25 +198,21 @@ const EventForm = ({ isEditMode }: props) => {
                   errors.form?.datumPocetka ? "error" : ""
                 } ${isEditMode ? "gray-input" : ""}`}
                 minDate={new Date()}
-                maxDate={selectedEndDate ?? new Date(2099, 11, 31)}
-                maxTime={getStartMaxTime(field.value, selectedEndDate)}
+                maxDate={watch("form.datumZavrsetka") ?? new Date(2099, 11, 31)}
+                maxTime={getStartMaxTime(field.value, watch("form.datumZavrsetka"))}
                 minTime={new Date(0, 0, 0, 0)}
                 disabled={isEditMode}
               />
             )}
           />
           <div className="error-message">
-            {errors.form?.datumPocetka ? (
-              errors.form.datumPocetka.message
-            ) : (
-              <>&nbsp;</>
-            )}
+            {errors.form?.datumPocetka ? tr(errors.form.datumPocetka.message) : <>&nbsp;</>}
           </div>
         </div>
 
         <div className="form-group">
           <label>
-            Datum završetka<span className="required">*</span>
+            {t("eventEndDateLabel")}<span className="required">*</span>
           </label>
           <Controller
             control={control}
@@ -232,26 +233,22 @@ const EventForm = ({ isEditMode }: props) => {
                 className={`custom-datepicker-input ${
                   errors.form?.datumZavrsetka ? "error" : ""
                 } ${isEditMode ? "gray-input" : ""}`}
-                minDate={selectedStartDate || new Date()}
-                minTime={getEndMinTime(field.value, selectedStartDate)}
+                minDate={watch("form.datumPocetka") || new Date()}
+                minTime={getEndMinTime(field.value, watch("form.datumPocetka"))}
                 maxTime={new Date(new Date().setHours(23, 45, 0, 0))}
                 disabled={isEditMode}
               />
             )}
           />
           <div className="error-message">
-            {errors.form?.datumZavrsetka ? (
-              errors.form?.datumZavrsetka.message
-            ) : (
-              <>&nbsp;</>
-            )}
+            {errors.form?.datumZavrsetka ? tr(errors.form.datumZavrsetka.message) : <>&nbsp;</>}
           </div>
         </div>
       </div>
 
       <div className="form-group">
         <label>
-          Adresa<span className="required">*</span>
+          {t("eventAddressLabel")}<span className="required">*</span>
         </label>
         <Controller
           control={control}
@@ -292,25 +289,24 @@ const EventForm = ({ isEditMode }: props) => {
                 />
 
                 <div className="error-message">
-                  {fieldState.error ? fieldState.error.message : <>&nbsp;</>}
+                  {fieldState.error ? tr(fieldState.error.message) : <>&nbsp;</>}
                 </div>
               </>
             );
           }}
-        />{" "}
+        />
       </div>
 
       <div className="form-row">
         <div className="form-group">
-          <label>Grad</label>
-          <input type="text" value={selectedGrad || ""} readOnly />
-
+          <label>{t("eventCityLabel")}</label>
+          <input type="text" value={watch("form.grad") || ""} readOnly />
           <div className="error-message">
             <>&nbsp;</>
           </div>
         </div>
         <div className="form-group">
-          <label>Država</label>
+          <label>{t("eventCountryLabel")}</label>
           <input type="text" value="Srbija" disabled />
           <div className="error-message">
             <>&nbsp;</>
@@ -319,7 +315,7 @@ const EventForm = ({ isEditMode }: props) => {
       </div>
 
       <div className="form-group">
-        <label>Kategorije</label>
+        <label>{t("eventCategoriesLabel")}</label>
         <Controller
           control={control}
           name="form.kategorije"
@@ -328,14 +324,14 @@ const EventForm = ({ isEditMode }: props) => {
               options={categoriesOptions}
               isMulti
               value={categoriesOptions.filter((opt) =>
-                field.value?.includes(opt.value),
+                field.value?.includes(opt.value)
               )}
               onChange={(val) => field.onChange(val.map((v) => v.value))}
               placeholder="Izaberite kategorije"
               classNamePrefix="react-select"
             />
           )}
-        />{" "}
+        />
         <div className="error-message">
           <>&nbsp;</>
         </div>
@@ -343,35 +339,32 @@ const EventForm = ({ isEditMode }: props) => {
 
       <div data-color-mode="light" className="form-group opis-wrapper">
         <label>
-          Opis<span className="required">*</span>
+          {t("eventDescriptionLabel")}<span className="required">*</span>
         </label>
         <Controller
           control={control}
-          name="form.opis"
-          rules={{ required: "Opis je obavezan" }}
-          render={({ field, fieldState }) => (
-            <>
-              <div
-                style={{
-                  border: fieldState.error ? "1px solid red" : "1px solid #ccc",
-                  borderRadius: "6px",
-                }}
-              >
-                <MarkdownEditor
+            name="form.opis"
+            rules={{ required: "Opis je obavezan" }}
+            render={({ field, fieldState }) => (
+              <>
+                <div
                   style={{
-                    height: "140px",
-                    border: "none",
+                    border: fieldState.error ? "1px solid red" : "1px solid #ccc",
+                    borderRadius: "6px",
                   }}
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              </div>
-              <div className="error-message">
-                {fieldState.error ? fieldState.error.message : <>&nbsp;</>}
-              </div>
-            </>
-          )}
-        />{" "}
+                >
+                  <MarkdownEditor
+                    style={{ height: "140px", border: "none" }}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                </div>
+                <div className="error-message">
+                  {fieldState.error ? tr(fieldState.error.message) : <>&nbsp;</>}
+                </div>
+              </>
+            )}
+        />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useFormContext } from "react-hook-form";
 import Croppie from "croppie";
 import "croppie/croppie.css";
 import "./UploadImage.css";
+import { useLang } from "../../../context/LanguageContext";
 
 const MAX_FILE_SIZE_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -23,12 +24,8 @@ const UploadProfileImage = ({
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
   const croppieInstance = useRef<Croppie | null>(null);
   const croppieContainerRef = useRef<HTMLDivElement>(null);
-
-  const {
-    setValue,
-    formState: { errors },
-    clearErrors,
-  } = useFormContext();
+  const { setValue, formState: { errors }, clearErrors } = useFormContext();
+  const { t } = useLang();
 
   const handleClickWrapper = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).id === "uploadImageWrapper") {
@@ -46,12 +43,12 @@ const UploadProfileImage = ({
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      alert("Dozvoljeni su samo formati slika (JPEG, PNG, WebP).");
+      alert(t("uploadImageInvalidType"));
       return;
     }
 
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      alert(`Maksimalna veličina slike je ${MAX_FILE_SIZE_MB}MB.`);
+      alert(t("uploadImageTooLarge"));
       return;
     }
 
@@ -121,7 +118,7 @@ const UploadProfileImage = ({
       onDrop={dropHandler}
     >
       <div className="upload-content" onClick={(e) => e.stopPropagation()}>
-        <h2>Otpremite sliku</h2>
+        <h2>{t("uploadImageTitle")}</h2>
         <div className="upload-drop-area">
           <input
             id="fileInput"
@@ -132,11 +129,11 @@ const UploadProfileImage = ({
               const file = e.target.files?.[0];
               if (file) {
                 if (!ALLOWED_TYPES.includes(file.type)) {
-                  alert("Dozvoljeni su samo formati slika (JPEG, PNG, WebP).");
+                  alert(t("uploadImageInvalidType"));
                   return;
                 }
                 if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-                  alert(`Maksimalna veličina slike je ${MAX_FILE_SIZE_MB}MB.`);
+                  alert(t("uploadImageTooLarge"));
                   return;
                 }
                 setDroppedFiles([file]);
@@ -148,20 +145,17 @@ const UploadProfileImage = ({
           ) : (
             <p
               onClick={() => document.getElementById("fileInput")?.click()}
-              style={{
-                cursor: "pointer",
-                transition: "color 0.3s",
-              }}
+              style={{ cursor: "pointer", transition: "color 0.3s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "orange")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "inherit")}
             >
-              Dodirnite za odabir slike ili prevucite sliku ovde
+              {t("uploadImageDragHint")}
             </p>
           )}
         </div>
         {droppedFiles.length > 0 && (
           <div className="upload-actions">
-            <button onClick={handleSave}>Save</button>
+            <button onClick={handleSave}>{t("ticketSave")}</button>
           </div>
         )}
       </div>

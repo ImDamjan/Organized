@@ -6,8 +6,10 @@ import { Link } from "react-router-dom";
 import { getMyEvents, getUserTicketsForEvent } from "../services/api";
 import Footer from "./components/Footer";
 import QRPopup from "./editEventPage/popups/QRPopup";
+import { useLang } from "../context/LanguageContext";
 
 const MyEvents = () => {
+  const { t } = useLang();
   const [organizedEvents, setOrganizedEvents] = useState<MyEvent[]>([]);
   const [registeredEvents, setRegisteredEvents] = useState<MyEvent[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -27,13 +29,13 @@ const MyEvents = () => {
       .then((data) => {
         setOrganizedEvents(data.organized || []);
         setRegisteredEvents(data.registered || []);
-        console.log(data.organized);
         setLoading(false);
       })
       .catch(() => {
-        setError("Greška pri učitavanju događaja.");
+        setError(t("loadEventsError"));
         setLoading(false);
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -69,9 +71,9 @@ const MyEvents = () => {
       <Navbar />
       <div className="moji-dogadjaji-container-myevents">
         <div className="header-section-myevents">
-          <h1 className="page-title-myevents">Moji događaji</h1>
+          <h1 className="page-title-myevents">{t("myEvents")}</h1>
           <Link to="/createEvent" className="kreiraj-dogadjaj-btn-myevents">
-            Kreiraj događaj
+            {t("createEvent")}
           </Link>
         </div>
 
@@ -83,13 +85,13 @@ const MyEvents = () => {
               className={`toggle-label ${selectedView === "organized" ? "active" : ""}`}
               onClick={() => setSelectedView("organized")}
             >
-              Organizovani događaji
+              {t("organizedEvents")}
             </span>
             <span
               className={`toggle-label ${selectedView === "registered" ? "active" : ""}`}
               onClick={() => setSelectedView("registered")}
             >
-              Prijavljeni događaji
+              {t("registeredEvents")}
             </span>
           </div>
         </div>
@@ -98,7 +100,7 @@ const MyEvents = () => {
           <div className="search-bar-container-myevents">
             <input
               type="text"
-              placeholder="Pretraži događaje..."
+              placeholder={t("searchMyEventsPlaceholder")}
               className="search-input-myevents"
               value={searchTerm}
               onChange={handleSearchChange}
@@ -112,7 +114,7 @@ const MyEvents = () => {
         <div className="events-table-container-myevents">
           {loading ? (
             <div className="empty-state-myevents">
-              <p>Učitavanje...</p>
+              <p>{t("loading")}</p>
             </div>
           ) : error ? (
             <div className="empty-state-myevents">
@@ -120,7 +122,7 @@ const MyEvents = () => {
             </div>
           ) : displayedEvents.length === 0 ? (
             <div className="empty-state-myevents">
-              <p>Nema događaja za prikaz.</p>
+              <p>{t("noEvents")}</p>
             </div>
           ) : (
             <table className="events-table-myevents">
@@ -131,7 +133,7 @@ const MyEvents = () => {
                       <Link
                         to={`/event/${event.eventId}`}
                         className="event-name-link"
-                        title="Otvori detalje događaja"
+                        title={t("openEventDetails")}
                       >
                         {event.eventName}
                       </Link>
@@ -152,17 +154,17 @@ const MyEvents = () => {
                           event.isActive ? "active" : "expired"
                         }`}
                       >
-                        {event.isActive ? "Aktivan" : "Istekao"}
+                        {event.isActive ? t("active") : t("expired")}
                       </span>
                     </td>
 
                     {selectedView === "organized" ? (
                       <td className="attendees-count-myevents">
-                        {event.registeredCount} prijavljenih
+                        {event.registeredCount} {t("registeredCount")}
                       </td>
                     ) : (
                       <td className="attendees-count-myevents">
-                        {"\u00A0"} {/* nedjeljivi razmak da visina ostane ista */}
+                        {"\u00A0"}
                       </td>
                     )}
 
@@ -172,14 +174,14 @@ const MyEvents = () => {
                           to={`/editEvent/${event.eventId}`}
                           className="view-btn-myevents"
                         >
-                          Uredi
+                          {t("edit")}
                         </Link>
                       ) : (
                         <button
                           className="view-btn-myevents"
                           onClick={() => setQrPopupEventId(event.eventId)}
                         >
-                          Prikaži karte
+                          {t("showTickets")}
                         </button>
                       )}
                     </td>
@@ -191,7 +193,10 @@ const MyEvents = () => {
         </div>
 
         {qrPopupEventId && (
-          <QRPopup eventId={qrPopupEventId} onClose={() => setQrPopupEventId(null)} />
+          <QRPopup
+            eventId={qrPopupEventId}
+            onClose={() => setQrPopupEventId(null)}
+          />
         )}
       </div>
       <Footer />

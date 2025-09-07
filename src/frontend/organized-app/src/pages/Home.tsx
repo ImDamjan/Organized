@@ -12,6 +12,7 @@ import { debounce } from "../services/utilities";
 import Footer from "./components/Footer";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useLang } from "../context/LanguageContext";
 
 const url = import.meta.env.VITE_API_URL;
 
@@ -226,19 +227,21 @@ const Home = () => {
     return s.charAt(0).toUpperCase() + s.slice(1);
   };
 
+  const { t } = useLang();
+
   return (
     <div className="full-page">
       <div className="home-wrapper">
         <div className="main-content">
           <Navbar />
           <div className="main-wrapper">
-            <h1 className="title">Sva dešavanja</h1>
+            <h1 className="title">{t("allEventsTitle")}</h1>
             <div className="home-container">
               <div className="search-bar-wrapper">
                 <div className="search-bar-container">
                   <input
                     type="text"
-                    placeholder="Pretraži željeni događaj..."
+                    placeholder={t("searchPlaceholder")}
                     className="search-input"
                     value={searchValue}
                     onChange={(e) => setSearchValue(e.target.value)}
@@ -254,7 +257,7 @@ const Home = () => {
                   value={category}
                   isSearchable={false}
                   onChange={(selected) => setCategory(selected || [])}
-                  placeholder="Izaberite kategorije"
+                  placeholder={t("selectCategoriesPlaceholder")}
                   isClearable
                   isMulti
                   classNamePrefix="react-select"
@@ -266,7 +269,7 @@ const Home = () => {
                   value={selectedCities}
                   isSearchable={false}
                   onChange={(selected) => setSelectedCities(selected || [])}
-                  placeholder="Izaberite gradove"
+                  placeholder={t("selectCitiesPlaceholder")}
                   isClearable
                   isMulti
                   classNamePrefix="react-select"
@@ -276,7 +279,7 @@ const Home = () => {
                   selected={datumOd}
                   onChange={(date) => setDatumOd(date)}
                   dateFormat="yyyy-MM-dd"
-                  placeholderText="Datum od"
+                  placeholderText={t("dateFromPlaceholder")}
                   className="filter-date"
                   isClearable
                   portalId="root"
@@ -287,7 +290,7 @@ const Home = () => {
                   selected={datumDo}
                   onChange={(date) => setDatumDo(date)}
                   dateFormat="yyyy-MM-dd"
-                  placeholderText="Datum do"
+                  placeholderText={t("dateToPlaceholder")}
                   className="filter-date"
                   isClearable
                   portalId="root"
@@ -327,8 +330,7 @@ const Home = () => {
                             : event.name}
                         </h2>
                         <p className="event-location">
-                          {event.brojPrijavljenih} ljudi prijavljeno –{" "}
-                          {event.grad}
+                          {event.brojPrijavljenih} {t("peopleRegistered")} – {event.grad}
                         </p>
                         <div className="event-description md">
                           <ReactMarkdown
@@ -356,7 +358,6 @@ const Home = () => {
                             {event.opis || ""}
                           </ReactMarkdown>
                         </div>
-
                         <div>
                           {event.kategorije?.map((k, i) => (
                             <span key={i} className="category-button">
@@ -368,13 +369,12 @@ const Home = () => {
                     </div>
                   );
                 })}
-                {!isLoading && events.length === 0 && <p>Nema rezultata.</p>}
-                {isLoading && <p>Učitavanje...</p>}
+                {!isLoading && events.length === 0 && <p>{t("noResults")}</p>}
+                {isLoading && <p>{t("loading")}</p>}
               </div>
             </div>
           </div>
         </div>
-
         {showScrollTop && (
           <button className="scroll-to-top" onClick={scrollToTop}>
             ↑

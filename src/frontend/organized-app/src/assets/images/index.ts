@@ -4,7 +4,7 @@ import OrganizedLogoWhiteSvg from "./OrganizedLogo.svg";
 import PlusSignSvg from "./plusSign.svg";
 import TicketIconSvg from "./ticketIcon.svg";
 import AddImageIcon from "./addImageIcon.svg";
-import TipSmestajSvg from "./TipSmeštaj.svg";
+import TipSmestajSvg from "./TipSmestaj.svg";
 import TipPiceSvg from "./TipPiće.svg";
 import TipNewSvg from "./TipNew.svg";
 import TipHranaSvg from "./TipHrana.svg";

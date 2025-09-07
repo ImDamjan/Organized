@@ -1,0 +1,298 @@
+.lang-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid #ccc;
+  background: #222;
+  padding: 4px 8px;
+  border-radius: 22px;
+  cursor: pointer;
+  min-width: 74px;
+  height: 38px;
+  overflow: hidden;
+}
+
+.lang-toggle.minimal {
+  width: 46px;
+  height: 34px;
+  padding: 4px;
+  border: 1px solid #444;
+  background: linear-gradient(145deg,#2f2f2f,#1a1a1a);
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: box-shadow .25s, transform .25s;
+}
+
+.lang-toggle.minimal:hover {
+  box-shadow: 0 0 0 2px #ff980033, 0 0 6px #ff9800;
+}
+
+.lang-toggle.minimal:active {
+  transform: scale(.94);
+}
+
+.lang-toggle:focus-visible {
+  outline: 2px solid #ff9800;
+  outline-offset: 2px;
+}
+
+.lang-flag-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.lang-flag {
+  width: 30px;
+  height: 20px;
+  border-radius: 3px;
+  overflow: hidden;
+  opacity: 0.45;
+  transition: opacity 0.25s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lang-flag[data-active="true"] {
+  opacity: 1;
+}
+
+.lang-flag img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lang-flag-single {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 0 1px #000 inset;
+  animation: flagFade .28s ease;
+  user-select: none;
+  pointer-events: none;
+}
+
+.lang-knob {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 30px;
+  background: linear-gradient(145deg,#444,#111);
+  border-radius: 18px;
+  box-shadow: 0 2px 4px rgba(0,0,0,.35), inset 0 1px 2px rgba(255,255,255,.08);
+  transition: left 0.3s;
+  left: 2px;
+  pointer-events: none;
+}
+
+.lang-toggle[data-state="en"] .lang-knob {
+  left: calc(100% - 44px);
+}
+
+@keyframes flagFade {
+  from { opacity: 0; transform: scale(.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.lang-toggle.split {
+  --transition: 0.35s cubic-bezier(.4,.0,.2,1);
+  width: 88px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #444;
+  background: #161616;
+  border-radius: 14px;
+  display: flex;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+  isolation: isolate;
+}
+
+.lang-toggle.split:focus-visible .lang-focus-ring {
+  opacity: 1;
+  box-shadow: 0 0 0 2px #ff9800;
+}
+
+.lang-focus-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s;
+}
+
+.lang-toggle.split .flag-segment {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  overflow: hidden;
+  transition:
+    flex-basis var(--transition),
+    filter var(--transition),
+    opacity var(--transition),
+    transform var(--transition);
+  flex-basis: 44px;
+}
+
+.lang-toggle.split .flag-segment img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+
+.lang-toggle.split .flag-code {
+  position: relative;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: system-ui, sans-serif;
+  letter-spacing: 0.5px;
+  color: #fff;
+  background: rgba(0,0,0,.45);
+  padding: 2px 5px 3px;
+  border-radius: 6px;
+  margin: 4px;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.15);
+  transition: opacity var(--transition);
+  opacity: .9;
+}
+
+.lang-toggle.split .flag-segment.inactive .flag-code {
+  opacity: 0;
+}
+
+.lang-toggle.split .flag-segment.active {
+  flex-basis: 62px; /* VEĆI DEO dugmeta */
+  filter: none;
+  transform: scale(1);
+  z-index: 2;
+}
+
+.lang-toggle.split .flag-segment.inactive {
+  flex-basis: 26px; /* MANJI DEO zatamnjen */
+  filter: grayscale(85%) brightness(55%) contrast(90%);
+  transform: scale(.98);
+  z-index: 1;
+}
+
+.lang-toggle.split:hover .flag-segment.inactive {
+  filter: grayscale(75%) brightness(62%) contrast(95%);
+}
+
+.lang-toggle.split:active .flag-segment.active {
+  transform: scale(.97);
+}
+
+.lang-toggle.split:active .flag-segment.inactive {
+  transform: scale(.95);
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  margin: 0 5px;
+  font-size: 0;
+}
+
+/* Uklonjeni .switch > span jer više nema SR / EN teksta */
+
+.check-toggle {
+  position: absolute;
+  margin-left: -9999px;
+  visibility: hidden;
+}
+
+.check-toggle + label {
+  display: block;
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+input.check-toggle-round-flat + label {
+  padding: 2px;
+  width: 97px;
+  height: 35px;
+  background-color: white;
+  border-radius: 60px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 2px 6px rgba(0,0,0,.5);
+  transition: background-color .55s;
+}
+
+input.check-toggle-round-flat + label:before,
+input.check-toggle-round-flat + label:after {
+  content: "";
+  position: absolute;
+  display: block;
+}
+
+input.check-toggle-round-flat + label:before {
+  top: 2px;
+  left: 2px;
+  bottom: 2px;
+  right: 2px;
+  background:#974d0c;
+  border-radius: 60px;
+  transition: filter .55s;
+}
+
+/* Klizač sa zastavom */
+input.check-toggle-round-flat + label:after {
+  top: 4px;
+  left: 4px;
+  bottom: 4px;
+  width: 48px;
+  border-radius: 52px;
+  background-color: #fff;
+  background-image: url("../assets/flags/Serbia.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 130% 130%;
+  box-shadow: 0 2px 3px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.3) inset;
+  transition:
+    margin .55s cubic-bezier(.5,0,.25,1),
+    background-image .55s,
+    transform .55s,
+    filter .55s;
+  filter: brightness(.98) contrast(1.05);
+}
+
+input.check-toggle-round-flat:checked + label:after {
+  margin-left: 44px;
+  background-image: url("../assets/flags/us.svg");
+  background-size: 130% 130%;
+}
+
+.switch:hover input.check-toggle-round-flat + label:after {
+  filter: brightness(1.03) contrast(1.08);
+}
+
+.switch:active input.check-toggle-round-flat + label:after {
+  transform: scale(.95);
+}
+
+/* Optional: malo zatamniti dok je fokusirano tipkom */
+input.check-toggle-round-flat:focus-visible + label:before {
+  filter: brightness(.95);
+  box-shadow: 0 0 0 2px #ff980055 inset;
+}
