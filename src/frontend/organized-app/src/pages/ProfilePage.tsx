@@ -8,7 +8,6 @@ import { isValidPhoneNumber } from "react-phone-number-input";
 import "./ProfilePage.css";
 import Wallet from "./components/Wallet";
 import "./components/Wallet.css";
-import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import UploadProfileImage from "./editEventPage/popups/UploadProfileImage";
 import { zodResolver } from "@hookform/resolvers/zod";

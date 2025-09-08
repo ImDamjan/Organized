@@ -20,7 +20,6 @@ import "slick-carousel/slick/slick-theme.css";
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import { useRef } from "react";
-import Navbar from "./editEventPage/Navbar";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import TicketPurchaseModal from "./editEventPage/popups/TicketPurchaseModal";
 import { getEventById } from "../services/api";
@@ -153,20 +152,22 @@ const EventDetails = () => {
 
   const formatDateRange = (start: Date, end: Date) => {
     const locale = lang === "sr" ? "sr-Latn-RS" : "en-GB"; // DODATO
-    const d  = (x: Date) => x.getDate(); // samo broj dana, bez tačke
-    const mY = (x: Date) => x.toLocaleDateString(locale, { month: "long", year: "numeric" });
-    const m  = (x: Date) => x.toLocaleDateString(locale, { month: "long" });
+    const d = (x: Date) => x.getDate(); // samo broj dana, bez tačke
+    const mY = (x: Date) =>
+      x.toLocaleDateString(locale, { month: "long", year: "numeric" });
+    const m = (x: Date) => x.toLocaleDateString(locale, { month: "long" });
 
-    const sameDay   = start.toDateString() === end.toDateString();
-    const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-    const sameYear  = start.getFullYear() === end.getFullYear();
+    const sameDay = start.toDateString() === end.toDateString();
+    const sameMonth =
+      start.getMonth() === end.getMonth() &&
+      start.getFullYear() === end.getFullYear();
+    const sameYear = start.getFullYear() === end.getFullYear();
 
-    if (sameDay)  return `${d(start)}. ${mY(start)}`;                         // 29. avgust 2025
-    if (sameMonth) return `${d(start)}–${d(end)}. ${mY(start)}`;              // 29–30. avgust 2025
-    if (sameYear)  return `${d(start)}. ${m(start)} – ${d(end)}. ${mY(end)}`; // 29. avgust – 3. septembar 2025
-    return `${d(start)}. ${mY(start)} – ${d(end)}. ${mY(end)}`;               // 29. decembar 2025 – 3. januar 2026
+    if (sameDay) return `${d(start)}. ${mY(start)}`; // 29. avgust 2025
+    if (sameMonth) return `${d(start)}–${d(end)}. ${mY(start)}`; // 29–30. avgust 2025
+    if (sameYear) return `${d(start)}. ${m(start)} – ${d(end)}. ${mY(end)}`; // 29. avgust – 3. septembar 2025
+    return `${d(start)}. ${mY(start)} – ${d(end)}. ${mY(end)}`; // 29. decembar 2025 – 3. januar 2026
   };
-
 
   const sliderImages = [
     event.eventImage,
@@ -175,19 +176,24 @@ const EventDetails = () => {
       : []),
   ];
 
-  const hasSadrzaj =
-  Array.isArray(event.sadrzaj) && event.sadrzaj.length > 0;
+  const hasSadrzaj = Array.isArray(event.sadrzaj) && event.sadrzaj.length > 0;
 
   return (
     <>
-      <Navbar />
       <div className="event-container">
         <div className="header-section">
           <div className="leva-strana">
             <div className="info">
               <p className="date-time">
-                <img src={KalendarSvg} alt={t("calendarAlt")} className="calendar-icon" />
-                {formatDateRange(new Date(event.datumPocetka), new Date(event.datumZavrsetka))}
+                <img
+                  src={KalendarSvg}
+                  alt={t("calendarAlt")}
+                  className="calendar-icon"
+                />
+                {formatDateRange(
+                  new Date(event.datumPocetka),
+                  new Date(event.datumZavrsetka),
+                )}
               </p>
 
               <h1 className="event-title">{event.name}</h1>
@@ -195,7 +201,9 @@ const EventDetails = () => {
                 <div>
                   {t("registeredNumberLabel")}{" "}
                   <span className="highlight-brown">
-                    {event.brojPrijavljenih.toLocaleString(lang === "sr" ? "sr-Latn-RS" : "en-GB")}
+                    {event.brojPrijavljenih.toLocaleString(
+                      lang === "sr" ? "sr-Latn-RS" : "en-GB",
+                    )}
                   </span>
                 </div>
                 <div>
@@ -206,19 +214,24 @@ const EventDetails = () => {
                     <span className="highlight-red">0</span>
                   ) : (
                     <span className="highlight-brown">
-                      {(event.maxPosetilaca - event.brojPrijavljenih).toLocaleString(
-                        lang === "sr" ? "sr-Latn-RS" : "en-GB"
-                      )}
+                      {(
+                        event.maxPosetilaca - event.brojPrijavljenih
+                      ).toLocaleString(lang === "sr" ? "sr-Latn-RS" : "en-GB")}
                     </span>
                   )}
                 </div>
               </div>
             </div>
-            <div className={`description-wraper ${!hasSadrzaj ? 'no-limit' : ''}`}>
+            <div
+              className={`description-wraper ${!hasSadrzaj ? "no-limit" : ""}`}
+            >
               <div className="kategorije">
                 {event.kategorije.map((kategorija, index) => (
                   <span key={index} className="kategorija-tag">
-                    {kategorija.replace(/_/g, " ").toLowerCase().replace(/^\w/u, c => c.toUpperCase())}
+                    {kategorija
+                      .replace(/_/g, " ")
+                      .toLowerCase()
+                      .replace(/^\w/u, (c) => c.toUpperCase())}
                   </span>
                 ))}
               </div>
@@ -254,13 +267,17 @@ const EventDetails = () => {
                       />
                       {showLegenda && (
                         <div className="legend-popup">
-                          <div className="legenda-title">{t("legendTitle")}</div>
+                          <div className="legenda-title">
+                            {t("legendTitle")}
+                          </div>
                           <div className="legend-list">
                             {getUniqueTypes(event.sadrzaj).map((item, i) => (
                               <div key={i} className="legend-item">
                                 <span
                                   className="icon-bg"
-                                  style={{ backgroundColor: item.color || "#fffaf5" }}
+                                  style={{
+                                    backgroundColor: item.color || "#fffaf5",
+                                  }}
                                 >
                                   <img
                                     src={getIconForTip(item.tip)}
@@ -322,7 +339,8 @@ const EventDetails = () => {
                                   style={{ maxHeight: 230, overflowY: "auto" }}
                                 >
                                   <div className="dobavljac-ime">
-                                    {t("supplierPrefix")}: <b>{stand.dobavljac}</b>
+                                    {t("supplierPrefix")}:{" "}
+                                    <b>{stand.dobavljac}</b>
                                   </div>
                                   <div className="stavke-lista">
                                     {stand.stavke && stand.stavke.length > 0 ? (
@@ -357,7 +375,9 @@ const EventDetails = () => {
                           >
                             <span
                               className="icon-bg"
-                              style={{ backgroundColor: item.color || "#fffaf5" }}
+                              style={{
+                                backgroundColor: item.color || "#fffaf5",
+                              }}
                             >
                               <img
                                 src={getIconForTip(item.tip)}

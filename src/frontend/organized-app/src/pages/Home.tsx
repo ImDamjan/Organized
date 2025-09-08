@@ -2,7 +2,6 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "./Home.css";
 import { FaSearch, FaRegCalendarAlt } from "react-icons/fa";
-import Navbar from "./editEventPage/Navbar";
 import { getFilteredEvents, getCitiesFilter } from "../services/api";
 import { categories } from "../data/filterData";
 import Select from "react-select";
