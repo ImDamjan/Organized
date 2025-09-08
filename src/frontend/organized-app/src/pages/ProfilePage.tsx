@@ -172,20 +172,6 @@ const ProfilePage = () => {
     loadUserData();
   }, [reset, setValue]);
 
-  if (isLoading)
-    return (
-      <>
-        <Navbar />
-        <div className="profile-container">
-          <div className="profile-content" style={{ justifyContent: "center" }}>
-            <div style={{ padding: "48px", fontSize: 22 }}>
-              {t("loadingProfile")}
-            </div>
-          </div>
-        </div>
-      </>
-    );
-
   const handleEdit = () => setIsEditing(true);
   const handleCancel = () => {
     if (savedSnapshot) {
@@ -295,7 +281,6 @@ const ProfilePage = () => {
 
   return (
     <>
-      <Navbar />
       <div className="profile-container">
         <FormProvider {...profileForm}>
           <UploadProfileImage
