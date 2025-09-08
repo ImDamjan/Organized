@@ -12,6 +12,7 @@ import {
 } from "../../../assets/images";
 import { HexColorPicker } from "react-colorful";
 import { useLang } from "../../../context/LanguageContext";
+import { v4 as uuidv4 } from "uuid";
 
 type Props = {
   setIsSadrzajOpened: React.Dispatch<React.SetStateAction<boolean>>;
@@ -220,7 +221,7 @@ const SadrzajPopup = ({
     const catIndex = updated.findIndex((c) => c.tip === selectedSadrzajTab);
     if (catIndex === -1) return;
 
-    const newId = crypto.randomUUID();
+    const newId = uuidv4();
     const newStand = {
       id: newId,
       nazivStanda: "",
@@ -402,7 +403,10 @@ const SadrzajPopup = ({
                         }}
                       />
                       <div className="error-message">
-                        {tr(errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.nazivStanda?.message) || <>&nbsp;</>}
+                        {tr(
+                          errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]
+                            ?.nazivStanda?.message,
+                        ) || <>&nbsp;</>}
                       </div>
                     </>
                   ) : (
@@ -427,7 +431,10 @@ const SadrzajPopup = ({
                         }}
                       />
                       <div className="error-message">
-                        {tr(errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.dobavljac?.message) || <>&nbsp;</>}
+                        {tr(
+                          errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]
+                            ?.dobavljac?.message,
+                        ) || <>&nbsp;</>}
                       </div>
                     </>
                   ) : (
@@ -513,7 +520,9 @@ const SadrzajPopup = ({
                         </div>
                       </div>
                     ) : (
-                      stand.stavke.length != 0 && <label>{t("itemsLabel")}</label>
+                      stand.stavke.length != 0 && (
+                        <label>{t("itemsLabel")}</label>
+                      )
                     )}
                     <ul className="item-list">
                       {stand.stavke.map((s: any, idx: number) => (
@@ -555,7 +564,10 @@ const SadrzajPopup = ({
                   </div>
 
                   <div className="error-message">
-                    {tr(errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.isNew?.message) || <>&nbsp;</>}
+                    {tr(
+                      errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.isNew
+                        ?.message,
+                    ) || <>&nbsp;</>}
                   </div>
                 </div>
 
@@ -603,7 +615,9 @@ const SadrzajPopup = ({
                             const current = getValues("form.sadrzaj");
                             if (!stand.nazivStanda.trim()) {
                               // trigger da bi schema dala valStandNameMin ako fali
-                              trigger(`form.sadrzaj.${catIndex}.stand.${i}.nazivStanda`);
+                              trigger(
+                                `form.sadrzaj.${catIndex}.stand.${i}.nazivStanda`,
+                              );
                               return;
                             }
                             return;
@@ -626,14 +640,16 @@ const SadrzajPopup = ({
                         }}
                         disabled={
                           !stand.nazivStanda.trim() ||
-                          !!errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.nazivStanda?.message ||
+                          !!errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]
+                            ?.nazivStanda?.message ||
                           !!errors?.form?.organizator?.message
                         }
                         title={
                           !stand.nazivStanda.trim()
                             ? t("standNameBeforeSave")
                             : tr(
-                                errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]?.nazivStanda?.message ||
+                                errors?.form?.sadrzaj?.[catIndex]?.stand?.[i]
+                                  ?.nazivStanda?.message ||
                                   errors?.form?.organizator?.message,
                               )
                         }
