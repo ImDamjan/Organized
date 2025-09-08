@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "./MyEvents.css";
 import { FaSearch } from "react-icons/fa";
-import Navbar from "./editEventPage/Navbar";
 import { Link } from "react-router-dom";
 import { getMyEvents, getUserTicketsForEvent } from "../services/api";
 import Footer from "./components/Footer";
@@ -68,7 +67,6 @@ const MyEvents = () => {
 
   return (
     <div className="moji-dogadjaji-wrapper-myevents">
-      <Navbar />
       <div className="moji-dogadjaji-container-myevents">
         <div className="header-section-myevents">
           <h1 className="page-title-myevents">{t("myEvents")}</h1>
@@ -163,9 +161,7 @@ const MyEvents = () => {
                         {event.registeredCount} {t("registeredCount")}
                       </td>
                     ) : (
-                      <td className="attendees-count-myevents">
-                        {"\u00A0"}
-                      </td>
+                      <td className="attendees-count-myevents">{"\u00A0"}</td>
                     )}
 
                     <td className="actions-myevents">

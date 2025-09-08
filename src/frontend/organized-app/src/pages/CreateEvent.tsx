@@ -5,7 +5,6 @@ import { getEventById } from "../services/api";
 import "./CreateEvent.css";
 import EventForm from "./editEventPage/EventForm";
 import SpisakSadrzaja from "./editEventPage/spisakSadrzaja";
-import Navbar from "./editEventPage/Navbar";
 import SpisakKarata from "./editEventPage/spisakKarata";
 import { AddImageIcon, KorpaSvg } from "../assets/images";
 import Schedule from "./editEventPage/Schedule";
@@ -21,27 +20,33 @@ import LoadingWrapper from "./components/LoadingWrapper";
 import { useLang } from "../context/LanguageContext";
 
 const url = import.meta.env.VITE_API_URL;
-const standSchema = z.object({
-  isNew: z.boolean().optional(),
-  nazivStanda: z
-    .string()
-    .min(3, "valStandNameMin")
-    .max(100, "valStandNameMax"),
-  dobavljac: z
-    .string()
-    .refine(v => v.trim() === "" || v.length >= 3, { message: "valSupplierMin" })
-    .optional(),
-  stavke: z.array(z.object({
-    imeStavke: z
+const standSchema = z
+  .object({
+    isNew: z.boolean().optional(),
+    nazivStanda: z
       .string()
-      .min(3, "valItemNameMin")
-      .max(100, "valItemNameMax"),
-    kolicinaStavke: z
+      .min(3, "valStandNameMin")
+      .max(100, "valStandNameMax"),
+    dobavljac: z
       .string()
-      .min(1, "valItemQtyReq")
-      .max(100, "valItemNameMax"),
-  })),
-}).refine(d => !d.isNew, { message: "valStandUnsaved", path: ["isNew"] });
+      .refine((v) => v.trim() === "" || v.length >= 3, {
+        message: "valSupplierMin",
+      })
+      .optional(),
+    stavke: z.array(
+      z.object({
+        imeStavke: z
+          .string()
+          .min(3, "valItemNameMin")
+          .max(100, "valItemNameMax"),
+        kolicinaStavke: z
+          .string()
+          .min(1, "valItemQtyReq")
+          .max(100, "valItemNameMax"),
+      }),
+    ),
+  })
+  .refine((d) => !d.isNew, { message: "valStandUnsaved", path: ["isNew"] });
 
 const sadrzajItemSchema = z.object({
   tip: z.string().min(1, "valContentNameReq"),
@@ -51,15 +56,17 @@ const sadrzajItemSchema = z.object({
 
 export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
   form: z.object({
-    name: z.string()
+    name: z
+      .string()
       .min(3, "valNameMin")
       .max(50, "valNameMax")
-      .refine(v => v.trim().length > 0, { message: "valNameRequired" }),
-    organizator: z.string()
+      .refine((v) => v.trim().length > 0, { message: "valNameRequired" }),
+    organizator: z
+      .string()
       .min(3, "valOrganizerMin")
       .max(100, "valOrganizerMax")
       .optional(),
-    maxPosetilaca: z.preprocess(val => {
+    maxPosetilaca: z.preprocess((val) => {
       if (val === "" || val === null || val === undefined) return undefined;
       const parsed = Number(val);
       return isNaN(parsed) ? undefined : parsed;
@@ -68,40 +75,51 @@ export const dogadjajSchema: z.ZodType<FinalPayload> = z.object({
     // >>> DATUMI – NE DIRAMO LOGIKU, SAMO KASNIJE PREVOD KLJUČEVA <<>
     datumPocetka: z.date({
       error: (issue) =>
-        issue.input === undefined ? "valStartDateRequired" : "valStartDateInvalid",
+        issue.input === undefined
+          ? "valStartDateRequired"
+          : "valStartDateInvalid",
     }),
     datumZavrsetka: z.date({
       error: (issue) =>
         issue.input === undefined ? "valEndDateRequired" : "valEndDateInvalid",
     }),
 
-    adresa: z.array(z.object({
-      label: z.string(),
-      koordinateAdrese: z.object({ lat: z.number(), lng: z.number() })
-    })).nonempty({ message: "valAddressRequired" }),
+    adresa: z
+      .array(
+        z.object({
+          label: z.string(),
+          koordinateAdrese: z.object({ lat: z.number(), lng: z.number() }),
+        }),
+      )
+      .nonempty({ message: "valAddressRequired" }),
 
     grad: z.string(),
     kategorije: z.array(z.any()).optional(),
-    opis: z.string()
+    opis: z
+      .string()
       .min(10, "valDescMin")
       .max(1000, "valDescMax")
-      .refine(v => v.trim().length > 0, { message: "valDescRequired" }),
+      .refine((v) => v.trim().length > 0, { message: "valDescRequired" }),
 
-    sadrzaj: z.array(sadrzajItemSchema).refine(list => {
-      const seen = new Set();
-      for (const it of list) {
-        if (seen.has(it.tip)) return false;
-        seen.add(it.tip);
-      }
-      return true;
-    }, { message: "valContentDuplicate" }),
+    sadrzaj: z.array(sadrzajItemSchema).refine(
+      (list) => {
+        const seen = new Set();
+        for (const it of list) {
+          if (seen.has(it.tip)) return false;
+          seen.add(it.tip);
+        }
+        return true;
+      },
+      { message: "valContentDuplicate" },
+    ),
 
     karte: z.array(z.any()).min(1, "valAtLeastOneTicket"),
   }),
   images: z.object({
-    eventImage: z.instanceof(Blob, { message: "valImageRequired" })
+    eventImage: z
+      .instanceof(Blob, { message: "valImageRequired" })
       .nullable()
-      .refine(v => v instanceof Blob, { message: "valImageRequired" }),
+      .refine((v) => v instanceof Blob, { message: "valImageRequired" }),
     gallery: z.array(z.instanceof(Blob)).optional(),
   }),
 });
@@ -289,7 +307,6 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
         />
       )}
 
-      <Navbar />
       <div className="createPageWrapper">
         <form>
           <div className="headingWrapper">
@@ -371,7 +388,11 @@ const CreateEvent = ({ isEditMode }: { isEditMode?: boolean }) => {
                     )}
                   </div>
                   <div className="error-message">
-                    {errors.images?.eventImage ? tr(errors.images.eventImage.message) : <>&nbsp;</>}
+                    {errors.images?.eventImage ? (
+                      tr(errors.images.eventImage.message)
+                    ) : (
+                      <>&nbsp;</>
+                    )}
                   </div>{" "}
                 </div>
                 <button

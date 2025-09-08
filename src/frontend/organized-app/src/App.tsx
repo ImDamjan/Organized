@@ -16,6 +16,7 @@ import AboutPage from "./pages/ONama";
 import CalendarPage from "./pages/CalendarPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import Navbar from "./pages/editEventPage/Navbar";
 
 function App() {
   const [events, setEvents] = useState<EventType[]>(dummyEvents);
@@ -29,6 +30,7 @@ function App() {
   return (
     <UserProvider>
       <BrowserRouter>
+        <Navbar />
         <Routes>
           <Route path="/" element={<Home events={events} />} />
           <Route path="/add" element={<AddEvent addEvent={addEvent} />} />

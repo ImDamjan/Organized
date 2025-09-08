@@ -36,7 +36,9 @@ const Navbar = () => {
       const isBlobOrData = next.startsWith("blob:") || next.startsWith("data:");
       const finalSrc = isBlobOrData
         ? next
-        : (next.includes("?") ? `${next}&t=${Date.now()}` : `${next}?t=${Date.now()}`);
+        : next.includes("?")
+          ? `${next}&t=${Date.now()}`
+          : `${next}?t=${Date.now()}`;
 
       setProfilePic(finalSrc);
     };
@@ -44,8 +46,6 @@ const Navbar = () => {
     window.addEventListener("profile-image-updated", handler);
     return () => window.removeEventListener("profile-image-updated", handler);
   }, []);
-
-
 
   useEffect(() => {
     const checkLoginStatus = async () => {
@@ -62,7 +62,6 @@ const Navbar = () => {
       } else {
         setProfilePic(DefaultUserIcon);
       }
-
     };
     checkLoginStatus();
   }, []);
@@ -143,14 +142,18 @@ const Navbar = () => {
                 title="Kalendar"
                 aria-label="Kalendar"
               >
-                <img src={CalendarIcon} alt="Kalendar" className="calendar-icon" />
+                <img
+                  src={CalendarIcon}
+                  alt="Kalendar"
+                  className="calendar-icon"
+                />
               </NavLink>
 
-              {isLoggedIn && (
-                <NavLink to="/myEvents">{t("myEvents")}</NavLink>
-              )}
+              {isLoggedIn && <NavLink to="/myEvents">{t("myEvents")}</NavLink>}
 
-              <NavLink to="/" end>{t("home")}</NavLink>
+              <NavLink to="/" end>
+                {t("home")}
+              </NavLink>
               <NavLink to="/o-nama">{t("about")}</NavLink>
             </nav>
 
@@ -165,7 +168,12 @@ const Navbar = () => {
                 />
                 {showDropdown && (
                   <div className="dropdown-menu">
-                    <button onClick={() => navigate("/profil")}>
+                    <button
+                      onClick={() => {
+                        navigate("/profil");
+                        setShowDropdown(false);
+                      }}
+                    >
                       {t("profile")}
                     </button>
                     <button onClick={handleLogout}>{t("logout")}</button>
