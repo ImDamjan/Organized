@@ -12,7 +12,6 @@ const url = import.meta.env.VITE_API_URL;
 
 const Navbar = () => {
   const [showLogin, setShowLogin] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const [prevScrollPos, setPrevScrollPos] = useState(0);
   const [navbarVisible, setNavbarVisible] = useState(true);
@@ -22,7 +21,7 @@ const Navbar = () => {
   const data = useState();
 
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const { setRole } = useUserContext();
+  const { setRole, isLoggedIn, setIsLoggedIn } = useUserContext();
   const navigate = useNavigate();
   const { t } = useLang();
 
