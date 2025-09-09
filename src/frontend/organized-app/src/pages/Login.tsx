@@ -7,15 +7,16 @@ import { useNavigate } from "react-router-dom";
 import { useLang } from "../context/LanguageContext";
 
 type Props = {
-  setShowLogin: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowLogin?: React.Dispatch<React.SetStateAction<boolean>>;
   onLoginSuccess?: () => void;
 };
+
 
 const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
   const { t } = useLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { setRole } = useUserContext();
+  const { setRole, setIsLoggedIn } = useUserContext();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -25,6 +26,7 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
       const result = await login(email, password);
       // result.isPosetilac is expected from server
       setRole(result.isPosetilac ? "posetilac" : "organizator");
+      setIsLoggedIn(true);  
       onLoginSuccess?.();
       navigate("/"); // ← automatski vodi na home page
     } catch (err) {
@@ -38,7 +40,7 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
       className="login-container"
       onClick={(e) => {
         if ((e.target as HTMLElement).classList.contains("login-container")) {
-          setShowLogin(false);
+          setShowLogin?.(false);
         }
       }}
     >

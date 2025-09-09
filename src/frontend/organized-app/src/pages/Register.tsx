@@ -8,6 +8,7 @@ import "react-phone-number-input/style.css";
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { registerUser } from "../services/api";
 import { useLang } from "../context/LanguageContext";
+import { useUserContext } from "../UserContext";
 
 // Lozinka: najmanje 8 karaktera i bar jedna cifra
 const PASS_REGEX = /^(?=.*\d).{8,}$/;
@@ -43,7 +44,7 @@ const Register: React.FC = () => {
     potvrdiLozinku: "",
     telefon: "",
   });
-
+  const { setIsLoggedIn } = useUserContext();
   const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -117,6 +118,7 @@ const Register: React.FC = () => {
         telefon: "",
       });
       setShowPassword(false);
+      setIsLoggedIn(true);
       navigate("/");
     } catch (err: any) {
       setErrors((prev) => ({
