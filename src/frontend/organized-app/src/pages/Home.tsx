@@ -4,7 +4,7 @@ import "./Home.css";
 import { FaSearch, FaRegCalendarAlt } from "react-icons/fa";
 import { getFilteredEvents, getCitiesFilter } from "../services/api";
 import { categories } from "../data/filterData";
-import Select from "react-select";
+import Select, { components as RSComponents } from "react-select";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { debounce } from "../services/utilities";
@@ -228,6 +228,29 @@ const Home = () => {
 
   const { t } = useLang();
 
+  const MAX_TAGS_SHOWN = 1;
+
+  const MultiValueTruncated = (props: any) => {
+    const selected = props.selectProps.value || [];
+    const idx = selected.findIndex((v: any) => v?.value === props.data?.value);
+
+    if (idx < MAX_TAGS_SHOWN) {
+      return <RSComponents.MultiValue {...props} />;
+    }
+
+    if (idx === MAX_TAGS_SHOWN) {
+      const hidden = selected.length - MAX_TAGS_SHOWN;
+      return (
+        <span style={{ marginLeft: 4, fontSize: 12, opacity: 0.8 }}>
+          +{hidden}
+        </span>
+      );
+    }
+
+    return null; // ostale ne prikazuj
+  };
+
+
   return (
     <div className="full-page">
       <div className="home-wrapper">
@@ -250,7 +273,12 @@ const Home = () => {
 
               <div className="filters-wrapper">
                 <Select
-                  styles={{ control: (base) => ({ ...base, height: "100%" }) }}
+                  components={{ MultiValue: MultiValueTruncated }}
+                  styles={{
+                    control: (base) => ({ ...base, height: 45, minHeight: 45, borderRadius: 12 }),
+                    valueContainer: (base) => ({ ...base, flexWrap: "nowrap", overflow: "hidden" }),
+                  }}
+                  /* ...postojeći props ostaju... */
                   options={categoryOptions}
                   value={category}
                   isSearchable={false}
@@ -262,7 +290,12 @@ const Home = () => {
                 />
 
                 <Select
-                  styles={{ control: (base) => ({ ...base, height: "100%" }) }}
+                  components={{ MultiValue: MultiValueTruncated }}
+                  styles={{
+                    control: (base) => ({ ...base, height: 45, minHeight: 45, borderRadius: 12 }),
+                    valueContainer: (base) => ({ ...base, flexWrap: "nowrap", overflow: "hidden" }),
+                  }}
+                  /* ...postojeći props ostaju... */
                   options={cityOptions}
                   value={selectedCities}
                   isSearchable={false}

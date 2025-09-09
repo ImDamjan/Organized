@@ -480,3 +480,35 @@ body {
 .event-description.md *{
   text-align: left !important;
 }
+
+
+/* === React-Select fiksne dimenzije + elipsa === */
+.react-select__control{
+  width: 200px;              /* ista širina kao ostali filteri */
+  min-height: 45px;
+  height: 45px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+
+.react-select__value-container{
+  padding: 0 14px;
+  flex-wrap: nowrap;         /* ne prelamaj u više redova */
+  overflow: hidden;          /* sakrij višak */
+}
+
+.react-select__multi-value{
+  max-width: 100%;
+}
+
+.react-select__multi-value__label{
+  overflow: hidden;
+  text-overflow: ellipsis;   /* “tri tačke” po chipu */
+  white-space: nowrap;
+  max-width: 90px;           /* po potrebi podebljaj/smanji */
+}
+
+/* da meni ne upada ispod drugih elemenata */
+.filters-wrapper .react-select__menu{
+  z-index: 50;
+}
