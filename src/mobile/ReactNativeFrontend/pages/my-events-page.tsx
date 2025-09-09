@@ -1,4 +1,3 @@
-// src/pages/MyEventsPage.tsx
 import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
@@ -21,6 +20,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import EventsCalendar from "../components/my-events-page/EventsCalendar";
 import api from "../api/axios";
 import { jwtDecode } from "jwt-decode";
+import Navbar from "../components/util/Navbar";
 
 /** ——— tipovi ——— */
 export type FormattedEvent = {
@@ -33,15 +33,16 @@ export type FormattedEvent = {
 };
 
 type TicketRow = {
-  id: string;        // ticket.Id (kupljena karta)
-  typeName: string;  // TicketType.Naziv
-  eventName: string; // Event.Name
-  vaziOd?: string;   // TicketType.VaziOd (ISO)
-  vaziDo?: string;   // TicketType.VaziDo (ISO)
+  id: string;
+  eventId: string;      // <<< dodato: trebamo ga da bismo maskirali po eventu
+  typeName: string;
+  eventName: string;
+  vaziOd?: string;
+  vaziDo?: string;
 };
 
 type GroupedTicket = {
-  key: string;
+  key: string;          // sadrži eventId kao prvi segment
   typeName: string;
   eventName: string;
   vaziOd?: string;
@@ -49,7 +50,6 @@ type GroupedTicket = {
   count: number;
 };
 
-/** ——— mapiranje claim-a za userId ——— */
 const CLAIM_NAME_ID =
   "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
 
@@ -57,15 +57,8 @@ function extractUserIdFromJwt(token: string): string {
   try {
     const decoded: any = jwtDecode(token);
     const candidates = [
-      CLAIM_NAME_ID,
-      "nameidentifier",
-      "nameid",
-      "sub",
-      "uid",
-      "userId",
-      "UserId",
-      "id",
-      "Id",
+      CLAIM_NAME_ID, "nameidentifier", "nameid", "sub", "uid",
+      "userId", "UserId", "id", "Id",
     ];
     for (const k of candidates) {
       const val = decoded?.[k];
@@ -74,16 +67,15 @@ function extractUserIdFromJwt(token: string): string {
     if (Array.isArray(decoded?.claims)) {
       const hit = decoded.claims.find(
         (c: any) =>
-          c?.type === CLAIM_NAME_ID ||
-          /nameid(entifier)?$/i.test(String(c?.type || ""))
+          c?.type === CLAIM_NAME_ID || /nameid(entifier)?$/i.test(String(c?.type || ""))
       );
       if (hit?.value) return String(hit.value);
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
   return "";
 }
+
+const NAVBAR_BASE = 84; // mora da se poklapa sa BASE_HEIGHT iz Navbar-a
 
 const MyEventsPage = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -97,12 +89,14 @@ const MyEventsPage = () => {
   const [error, setError] = useState("");
   const [selectedTab, setSelectedTab] = useState<"organized" | "registered">("organized");
 
-  // sve kupljene karte (ravna lista)
   const [registeredTickets, setRegisteredTickets] = useState<TicketRow[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
 
-  const formatEvents = (items: any[], type: "organized" | "registered"): FormattedEvent[] => {
-    return (items || []).map((ev) => {
+  // lokalni spisak obrisanih događaja da "zamaskiramo" njihove karte u ovom ekranu
+  const [deletedEventIds, setDeletedEventIds] = useState<Set<string>>(new Set());
+
+  const formatEvents = (items: any[], type: "organized" | "registered"): FormattedEvent[] =>
+    (items || []).map((ev) => {
       const endDate = new Date(ev.endDate || ev.datumZavrsetka || ev.end_date || ev.kraj);
       const now = new Date();
       return {
@@ -114,7 +108,6 @@ const MyEventsPage = () => {
         type,
       };
     });
-  };
 
   const fetchMyEvents = async () => {
     try {
@@ -127,7 +120,6 @@ const MyEventsPage = () => {
         return;
       }
 
-      // 1) Moji događaji
       const res = await api.get("/events/my-events");
       const organized = Array.isArray(res?.data?.organized) ? res.data.organized : [];
       const registered = Array.isArray(res?.data?.registered) ? res.data.registered : [];
@@ -141,16 +133,13 @@ const MyEventsPage = () => {
         eventNameById[id] = name;
       });
 
-      // 2) Sve korisnikove karte
       setTicketsLoading(true);
-
       const userId = extractUserIdFromJwt(jwt);
       if (!userId) {
         setRegisteredTickets([]);
         return;
       }
 
-      // TicketsController => /api/Ticket/user/{userId}
       const ticketsResp = await api.get(`/api/Ticket/user/${userId}`);
       const ticketsList: Array<{ id: string; eventId: string; ticketTypeId: string }> =
         Array.isArray(ticketsResp.data) ? ticketsResp.data : [];
@@ -159,7 +148,6 @@ const MyEventsPage = () => {
         return;
       }
 
-      // 3) Svi tipovi karata (naziv + period važenja)
       const ttResp = await api.get(`/TicketTypes`);
       const allTypes: any[] = Array.isArray(ttResp.data) ? ttResp.data : [];
       const ttById = new Map(
@@ -174,13 +162,13 @@ const MyEventsPage = () => {
         ])
       );
 
-      // 4) Formiraj ravnu listu za prikaz
       const rows: TicketRow[] = ticketsList.map((tk) => {
         const tt = ttById.get(String(tk.ticketTypeId));
         const evId = String(tk.eventId);
         const evName = eventNameById[evId] ?? "Događaj";
         return {
           id: String(tk.id),
+          eventId: evId,                    // <<< dodela eventId
           typeName: tt?.naziv ?? "Karta",
           eventName: evName,
           vaziOd: tt?.vaziOd,
@@ -203,11 +191,8 @@ const MyEventsPage = () => {
     }
   };
 
-  useEffect(() => {
-    fetchMyEvents();
-  }, []);
+  useEffect(() => { fetchMyEvents(); }, []);
 
-  // filtriranje — ORGANIZED
   const filteredOrganized = useMemo(
     () =>
       events
@@ -216,15 +201,14 @@ const MyEventsPage = () => {
     [events, search]
   );
 
-  // grupisanje — REGISTERED
   const groupTickets = (rows: TicketRow[]): GroupedTicket[] => {
     const map = new Map<string, GroupedTicket>();
     rows.forEach((t) => {
-      const key = `${t.typeName}|${t.eventName}|${t.vaziOd || ""}|${t.vaziDo || ""}`;
+      // ključ počinje eventId-jem da bismo kasnije lako filtrirali grupe po obrisanim eventima
+      const key = `${t.eventId}|${t.typeName}|${t.eventName}|${t.vaziOd || ""}|${t.vaziDo || ""}`;
       const existing = map.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
+      if (existing) existing.count += 1;
+      else
         map.set(key, {
           key,
           typeName: t.typeName,
@@ -233,25 +217,27 @@ const MyEventsPage = () => {
           vaziDo: t.vaziDo,
           count: 1,
         });
-      }
     });
     return Array.from(map.values());
   };
 
-  const groupedTickets = useMemo(
-    () => groupTickets(registeredTickets),
-    [registeredTickets]
-  );
+  const groupedTickets = useMemo(() => groupTickets(registeredTickets), [registeredTickets]);
 
-  const filteredGroupedTickets = useMemo(
-    () =>
-      groupedTickets.filter(
+  const filteredGroupedTickets = useMemo(() => {
+    const q = search.toLowerCase();
+    return groupedTickets
+      // sakrij sve grupe karata čiji je event obrisan lokalno
+      .filter((t) => {
+        const eventIdFromKey = t.key.split("|")[0];
+        return !deletedEventIds.has(eventIdFromKey);
+      })
+      // primeni tekstualni filter
+      .filter(
         (t) =>
-          t.typeName.toLowerCase().includes(search.toLowerCase()) ||
-          t.eventName.toLowerCase().includes(search.toLowerCase())
-      ),
-    [groupedTickets, search]
-  );
+          t.typeName.toLowerCase().includes(q) ||
+          t.eventName.toLowerCase().includes(q)
+      );
+  }, [groupedTickets, search, deletedEventIds]);
 
   const formatInterval = (od?: string, doo?: string) => {
     if (!od && !doo) return "-";
@@ -260,6 +246,9 @@ const MyEventsPage = () => {
     if (doo) parts.push(new Date(doo).toLocaleDateString("sr-RS"));
     return parts.join(" – ");
   };
+
+  // dynamic padding zbog Navbar + safe area dna
+  const bottomPad = NAVBAR_BASE + insets.bottom;
 
   if (loading) {
     return (
@@ -286,7 +275,7 @@ const MyEventsPage = () => {
 
   return (
     <SafeAreaView style={styles.wrapper} edges={["top", "bottom"]}>
-      <View style={[styles.container, { paddingBottom: 16 + insets.bottom }]}>
+      <View style={[styles.container, { paddingBottom: 16 }]}>
         <View style={styles.header}>
           <Text style={styles.heading}>Moji događaji</Text>
           <TouchableOpacity style={styles.calendarButton} onPress={() => setIsCalendarVisible(true)}>
@@ -319,8 +308,18 @@ const MyEventsPage = () => {
           <FlatList
             data={filteredOrganized}
             keyExtractor={(item) => item.id}
-            renderItem={({ item }) => <EventCard event={item} />}
-            contentContainerStyle={{ gap: 12 }}
+            renderItem={({ item }) => (
+              <EventCard
+                event={item}
+                onDeleted={(id) => {
+                  // skini iz liste organizovanih odmah
+                  setEvents((prev) => prev.filter((e) => e.id !== id));
+                  // zapamti da sakrijemo karte za ovaj event u "Prijavljeni" tabu
+                  setDeletedEventIds((prev) => new Set(prev).add(id));
+                }}
+              />
+            )}
+            contentContainerStyle={{ gap: 12, paddingBottom: bottomPad }}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={<Text style={styles.emptyText}>Nemate organizovanih događaja</Text>}
           />
@@ -330,11 +329,7 @@ const MyEventsPage = () => {
             keyExtractor={(item) => item.key}
             renderItem={({ item }) => (
               <View style={styles.ticketCard}>
-                {/* količina — isti izgled kao naslov, ali Rubik-Light; pozicija gore desno */}
-                {item.count > 1 && (
-                  <Text style={styles.quantityText}>Količina: {item.count}</Text>
-                )}
-
+                {item.count > 1 && <Text style={styles.quantityText}>Količina: {item.count}</Text>}
                 <Text style={styles.ticketTitle}>{item.typeName}</Text>
                 <Text style={styles.ticketLine}>
                   <Text style={styles.ticketLabel}>Događaj: </Text>
@@ -346,7 +341,7 @@ const MyEventsPage = () => {
                 </Text>
               </View>
             )}
-            contentContainerStyle={{ gap: 12 }}
+            contentContainerStyle={{ gap: 12, paddingBottom: bottomPad }}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               ticketsLoading ? (
@@ -369,7 +364,15 @@ const MyEventsPage = () => {
           </SafeAreaView>
         </Modal>
 
-        <CreateEventButton />
+        {/* podigni dugme iznad bara */}
+        <View style={{ marginBottom: bottomPad }}>
+          <CreateEventButton />
+        </View>
+      </View>
+
+      {/* fiksiran Navbar */}
+      <View style={styles.navbarContainer} pointerEvents="box-none">
+        <Navbar />
       </View>
     </SafeAreaView>
   );
@@ -435,7 +438,6 @@ const styles = StyleSheet.create({
   },
   closeButtonText: { color: "white", fontSize: 24, lineHeight: 24 },
 
-  // —— kartica kupljene karte ——
   ticketCard: {
     borderWidth: 1,
     borderColor: "#E8D9C8",
@@ -454,21 +456,9 @@ const styles = StyleSheet.create({
     color: "#B8651B",
     marginBottom: 6,
   },
-  ticketLine: {
-    fontFamily: "Rubik",
-    color: "#333333",
-    marginTop: 2,
-  },
-  ticketLabel: {
-    fontFamily: "Rubik",
-    color: "#707070",
-  },
-  ticketValue: {
-    fontFamily: "Rubik-Medium",
-    color: "#333333",
-  },
-
-  
+  ticketLine: { fontFamily: "Rubik", color: "#333333", marginTop: 2 },
+  ticketLabel: { fontFamily: "Rubik", color: "#707070" },
+  ticketValue: { fontFamily: "Rubik-Medium", color: "#333333" },
   quantityText: {
     position: "absolute",
     top: 75,
@@ -476,6 +466,14 @@ const styles = StyleSheet.create({
     fontFamily: "Rubik",
     fontSize: 12,
     color: "#B8651B",
+  },
+
+  navbarContainer: {
+    position: "absolute",
+    left: 0, right: 0, bottom: 0,
+    zIndex: 9999,
+    elevation: 20,
+    backgroundColor: "transparent",
   },
 });
 

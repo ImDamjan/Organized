@@ -19,6 +19,31 @@ type FormState = {
   ime: string; prezime: string; telefon: string; email: string; lozinka: string; potvrdaLozinke: string;
 };
 
+function titleCaseWords(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/(^|\s|-)(\p{L})/gu, (m, p1, p2) => p1 + p2.toUpperCase());
+}
+function sanitizeNameInput(s: string) {
+  // dozvoli slova (unicode), razmake i crticu; izbaci ostalo; normalizuj razmake
+  const cleaned = s.replace(/[^\p{L}\s-]/gu, "").replace(/\s{2,}/g, " ");
+  return titleCaseWords(cleaned.trimStart());
+}
+function isNameValid(s: string) {
+  // prvo slovo veliko, samo slova + space + -
+  if (!s) return false;
+  if (!/^[\p{Lu}]/u.test(s)) return false; // prvo slovo veliko
+  return /^[\p{L}]+(?:[ -][\p{L}]+)*$/u.test(s);
+}
+function isEmailValid(s: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+function isPhoneValid(s: string) {
+  // dozvoli + na početku, razmake i crtice; zahtevaj 6-15 cifara ukupno
+  const digits = s.replace(/[^\d]/g, "");
+  return digits.length >= 6 && digits.length <= 15 && /^[+]?[\d\s-]+$/.test(s);
+}
+
 function RegisterPage() {
   const navigation = useNavigation<NavigationProp>();
   const [loading, setLoading] = useState(false);
@@ -26,9 +51,21 @@ function RegisterPage() {
     ime: "", prezime: "", telefon: "", email: "", lozinka: "", potvrdaLozinke: "",
   });
 
-  const handleChange = (key: keyof FormState, value: string) => setForm((p) => ({ ...p, [key]: value }));
+  const handleChange = (key: keyof FormState, value: string) => {
+    if (key === "ime" || key === "prezime") {
+      setForm((p) => ({ ...p, [key]: sanitizeNameInput(value) }));
+      return;
+    }
+    if (key === "telefon") {
+      // ograniči na +, cifre, razmake i crtice
+      const v = value.replace(/[^+\d -]/g, "");
+      setForm((p) => ({ ...p, [key]: v }));
+      return;
+    }
+    setForm((p) => ({ ...p, [key]: value }));
+  };
 
-  // Pravila lozinke
+  // Pravila lozinke (postojeća)
   const longEnough   = form.lozinka.length >= 7;            // > 6
   const hasLetter    = /[A-Za-z]/.test(form.lozinka);
   const hasNumber    = /\d/.test(form.lozinka);
@@ -37,12 +74,24 @@ function RegisterPage() {
 
   const passwordsMatch = form.lozinka === form.potvrdaLozinke;
 
+  // Nova polja validacije
+  const imeValid = isNameValid(form.ime);
+  const prezimeValid = isNameValid(form.prezime);
+  const emailValid = isEmailValid(form.email);
+  const telefonValid = isPhoneValid(form.telefon);
+
   const requiredKeys: (keyof FormState)[] = ["ime","prezime","telefon","email","lozinka","potvrdaLozinke"];
   const allFieldsFilled = requiredKeys.every((k) => form[k].trim() !== "");
-  const canSubmit = passwordsMatch && passwordValid && allFieldsFilled;
+  const canSubmit =
+    allFieldsFilled &&
+    imeValid && prezimeValid && emailValid && telefonValid &&
+    passwordsMatch && passwordValid;
 
   const handleSubmit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit) {
+      Alert.alert("Greška", "Proverite unos — neka polja nisu ispravno popunjena.");
+      return;
+    }
     setLoading(true);
     try {
       const registerDto = {
@@ -99,19 +148,50 @@ function RegisterPage() {
         <Header />
         <Text style={styles.heading}>Dobro nam došao, registruj se...</Text>
 
-        {(Object.keys(labelMap) as Array<keyof typeof labelMap>).map((field) => (
-          <LabeledInput
-            key={field}
-            label={labelMap[field]}
-            value={form[field]}
-            onChangeText={(v) => handleChange(field, v)}
-            keyboardType={field === "telefon" ? "phone-pad" : field === "email" ? "email-address" : "default"}
-          />
-        ))}
+        {/* Ime */}
+        <LabeledInput
+          label={labelMap.ime}
+          value={form.ime}
+          onChangeText={(v) => handleChange("ime", v)}
+        />
+        {form.ime.length > 0 && !imeValid && (
+          <Text style={styles.errorText}>Samo slova, prvo slovo veliko (dozvoljen razmak i -).</Text>
+        )}
 
+        {/* Prezime */}
+        <LabeledInput
+          label={labelMap.prezime}
+          value={form.prezime}
+          onChangeText={(v) => handleChange("prezime", v)}
+        />
+        {form.prezime.length > 0 && !prezimeValid && (
+          <Text style={styles.errorText}>Samo slova, prvo slovo veliko (dozvoljen razmak i -).</Text>
+        )}
+
+        {/* Telefon */}
+        <LabeledInput
+          label={labelMap.telefon}
+          value={form.telefon}
+          onChangeText={(v) => handleChange("telefon", v)}
+          keyboardType="phone-pad"
+        />
+        {form.telefon.length > 0 && !telefonValid && (
+          <Text style={styles.errorText}>Dozvoljeni su +, cifre, razmaci i crtice (6–15 cifara).</Text>
+        )}
+
+        {/* Email */}
+        <LabeledInput
+          label={labelMap.email}
+          value={form.email}
+          onChangeText={(v) => handleChange("email", v)}
+          keyboardType="email-address"
+        />
+        {form.email.length > 0 && !emailValid && (
+          <Text style={styles.errorText}>Unesite validan email (npr. ime@domen.com).</Text>
+        )}
+
+        {/* Lozinka + checklist (postojeće pravilo) */}
         <PasswordInput label="Lozinka*" value={form.lozinka} onChangeText={(v) => handleChange("lozinka", v)} />
-
-        {/* Čeklista – prikazuje se tek kada korisnik krene da kuca lozinku */}
         {form.lozinka.length > 0 && (
           <View style={{ marginTop: 6, marginLeft: 12, marginBottom: 16 }}>
             <Text style={[styles.reqItem, longEnough ? styles.reqOk : styles.reqBad]}>• najmanje 7 karaktera</Text>
@@ -152,7 +232,6 @@ const styles = StyleSheet.create({
   footerText: { fontSize: 14, color: "#555", fontFamily: "Rubik-Regular" },
   link: { color: "#B8651B", textDecorationLine: "underline", fontFamily: "Rubik-Medium" },
   errorText: { color: "red", fontSize: 12, fontFamily: "Rubik", marginTop: -10, marginBottom: 10, marginLeft: 12 },
-  // stilovi za checklist
   reqItem: { fontSize: 12, fontFamily: "Rubik", marginTop: 2 },
   reqOk: { color: "green" },
   reqBad: { color: "#999" },
