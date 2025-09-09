@@ -1,17 +1,15 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   Image,
   Modal,
   ScrollView
 } from "react-native";
 import LocationPicker from "../util/LocationPicker";
-import { useState } from "react";
 import Slider from '@react-native-community/slider';
 
 type Stavka = {
@@ -26,7 +24,7 @@ type Stand = {
   stavke: Stavka[];
 };
 
-type SadrzajItem = {
+export type SadrzajItem = {
   tip: string;
   color: string;
   stand: Stand[];
@@ -44,6 +42,9 @@ const COLORS = [
   '#33FFF5', '#FF33A8', '#8A33FF', '#FFC733', '#33FFBD'
 ];
 
+// Uniformna boja placeholdera (kao u ostatku app-a)
+const PLACEHOLDER_COLOR = "#8A8A8A";
+
 const ContentSection: React.FC<ContentSectionProps> = ({
   sadrzaj,
   setSadrzaj,
@@ -53,78 +54,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [currentColorIndex, setCurrentColorIndex] = useState<number | null>(null);
 
-  const validateContent = () => {
-    if (sadrzaj.length === 0) {
-      Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
-      return false;
-    }
-
-    for (const item of sadrzaj) {
-      if (!item.tip.trim()) {
-        Alert.alert("Greška", "Molimo unesite tip za sve sadržaje");
-        return false;
-      }
-
-      if (!item.color) {
-        Alert.alert("Greška", "Molimo odaberite boju za sve sadržaje");
-        return false;
-      }
-
-      if (item.stand.length === 0) {
-        Alert.alert(
-          "Greška",
-          `Molimo dodajte barem jedan stand za sadržaj: ${
-            item.tip || "Nepoznat tip"
-          }`
-        );
-        return false;
-      }
-
-      for (const stand of item.stand) {
-        if (!stand.nazivStanda.trim()) {
-          Alert.alert("Greška", "Molimo unesite naziv za sve standove");
-          return false;
-        }
-
-        if (!stand.dobavljac.trim()) {
-          Alert.alert("Greška", "Molimo unesite dobavljača za sve standove");
-          return false;
-        }
-
-        if (stand.lokacija.lat === 0 && stand.lokacija.lng === 0) {
-          Alert.alert(
-            "Greška",
-            "Molimo unesite validnu lokaciju za sve standove"
-          );
-          return false;
-        }
-
-        if (stand.stavke.length === 0) {
-          Alert.alert(
-            "Greška",
-            `Molimo dodajte barem jednu stavku za stand: ${
-              stand.dobavljac || "Nepoznat dobavljač"
-            }`
-          );
-          return false;
-        }
-
-        for (const stavka of stand.stavke) {
-          if (!stavka.imeStavke.trim()) {
-            Alert.alert("Greška", "Molimo unesite ime za sve stavke");
-            return false;
-          }
-          if (!stavka.kolicinaStavke.trim()) {
-            Alert.alert("Greška", "Molimo unesite količinu za sve stavke");
-            return false;
-          }
-        }
-      }
-    }
-
-    return true;
-  };
-
+  // ——— MUTATORI ———
   const addSadrzaj = () => {
     setSadrzaj([...sadrzaj, { tip: "", color: "#B8651B", stand: [] }]);
   };
@@ -187,7 +117,9 @@ const ContentSection: React.FC<ContentSectionProps> = ({
     value: string
   ) => {
     const copy = [...sadrzaj];
-    copy[sIndex].stand[standIndex].stavke[stavkaIndex][key] = value;
+    // Čišćenje unosa za količinu: samo cifre
+    const cleaned = key === "kolicinaStavke" ? value.replace(/[^\d]/g, "") : value;
+    copy[sIndex].stand[standIndex].stavke[stavkaIndex][key] = cleaned;
     setSadrzaj(copy);
   };
 
@@ -204,6 +136,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
                 value={s.tip}
                 onChangeText={(v) => updateSadrzajTip(i, v)}
                 style={styles.input}
+                placeholderTextColor={PLACEHOLDER_COLOR}
               />
             </View>
             <TouchableOpacity
@@ -232,12 +165,14 @@ const ContentSection: React.FC<ContentSectionProps> = ({
                 value={stand.nazivStanda}
                 onChangeText={(v) => updateStandNaziv(i, si, v)}
                 style={styles.input}
+                placeholderTextColor={PLACEHOLDER_COLOR}
               />
               <TextInput
                 placeholder="Dobavljač*"
                 value={stand.dobavljac}
                 onChangeText={(v) => updateStandDobavljac(i, si, v)}
                 style={styles.input}
+                placeholderTextColor={PLACEHOLDER_COLOR}
               />
               <LocationPicker
                 initialLocation={
@@ -255,17 +190,19 @@ const ContentSection: React.FC<ContentSectionProps> = ({
               {stand.stavke.map((stavka, svi) => (
                 <View key={svi} style={styles.stavkaRow}>
                   <TextInput
-                    placeholder="Ime stavke*"
+                    placeholder="Ime stavke* (samo slova)"
                     value={stavka.imeStavke}
                     onChangeText={(v) => updateStavka(i, si, svi, "imeStavke", v)}
                     style={[styles.input, { flex: 1 }]}
+                    placeholderTextColor={PLACEHOLDER_COLOR}
                   />
                   <TextInput
-                    placeholder="Količina*"
+                    placeholder="Količina* (samo cifre)"
                     value={stavka.kolicinaStavke}
                     keyboardType="numeric"
                     onChangeText={(v) => updateStavka(i, si, svi, "kolicinaStavke", v)}
-                    style={[styles.input, { width: 80 }]}
+                    style={[styles.input, { width: 100 }]}
+                    placeholderTextColor={PLACEHOLDER_COLOR}
                   />
                   {stand.stavke.length > 1 && (
                     <TouchableOpacity
@@ -299,7 +236,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
             </View>
           ))}
 
-          {/* UVEK prikaži opciju da dodaš još jedan štand za ovaj sadržaj */}
+          {/* Uvek prikaži opciju da dodaš još jedan štand za ovaj sadržaj */}
           <TouchableOpacity
             onPress={() => addStand(i)}
             style={{ marginVertical: 6 }}
@@ -311,6 +248,7 @@ const ContentSection: React.FC<ContentSectionProps> = ({
         </View>
       ))}
 
+      {/* Color picker modal */}
       <Modal
         visible={showColorPicker}
         transparent={true}
@@ -346,8 +284,13 @@ const ContentSection: React.FC<ContentSectionProps> = ({
                 maximumTrackTintColor="#000000"
                 onValueChange={(value) => {
                   if (currentColorIndex !== null) {
-                    const currentColor = sadrzaj[currentColorIndex].color;
-                    const newColor = `${currentColor}${Math.floor(value * 255).toString(16).padStart(2, '0')}`;
+                    const currentColor = sadrzaj[currentColorIndex].color || "#B8651B";
+                    const alpha = Math.floor(value * 255).toString(16).padStart(2, '0');
+                    // #RRGGBB + AA (React Native podržava #RRGGBBAA)
+                    const newColor =
+                      currentColor.length === 7
+                        ? `${currentColor}${alpha}`
+                        : `${currentColor.slice(0, 7)}${alpha}`;
                     updateSadrzajColor(currentColorIndex, newColor);
                   }
                 }}

@@ -8,6 +8,8 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Platform,
+  useColorScheme,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RouteProp, useRoute, useNavigation } from "@react-navigation/native";
@@ -29,7 +31,7 @@ import { API_URL } from "../config";
 import api from "../api/axios";
 import categories from "../data/searchCategories.json";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
+
 const PLACEHOLDER_COLOR = "#8A8A8A";
 
 type EditEventRoute = RouteProp<RootStackParamList, "EditEvent">;
@@ -144,6 +146,109 @@ const mimeFromExt = (ext: string) => {
   return "image/jpeg";
 };
 
+// ========== VALIDACIJE (kao na Create) ==========
+const RE_SAMO_SLOVA = /^[\p{L}\s]+$/u; // tip, ime stavke
+const RE_NAZIV_ILI_DOBAVLJAC = /^[\p{L}\p{N}\s.,\-_\/&()#+!?:;'"@%]*$/u; // naziv štanda/dobavljač
+const RE_SAMO_CIFRE = /^\d+$/; // količina (samo cifre)
+
+type SadrzajVM = SadrzajItem;
+
+function validateSadrzajForSubmit(
+  sadrzaj: SadrzajVM[]
+): { ok: true } | { ok: false; message: string } {
+  if (!sadrzaj || sadrzaj.length === 0) {
+    return { ok: false, message: "Molimo dodajte barem jedan sadržaj." };
+  }
+
+  for (let si = 0; si < sadrzaj.length; si++) {
+    const item = sadrzaj[si];
+
+    if (!item.tip || !item.tip.trim()) {
+      return { ok: false, message: `Polje "Tip sadržaja" je obavezno (sadržaj #${si + 1}).` };
+    }
+    if (!RE_SAMO_SLOVA.test(item.tip.trim())) {
+      return { ok: false, message: `U polju "Tip sadržaja" dozvoljena su samo slova (sadržaj #${si + 1}).` };
+    }
+
+    if (!item.color) {
+      return { ok: false, message: `Molimo odaberite boju za sadržaj #${si + 1}.` };
+    }
+
+    if (!item.stand || item.stand.length === 0) {
+      return { ok: false, message: `Dodajte barem jedan štand za sadržaj: ${item.tip || "(bez naziva)"}.` };
+    }
+
+    for (let ti = 0; ti < item.stand.length; ti++) {
+      const stand = item.stand[ti];
+
+      if (!stand.nazivStanda || !stand.nazivStanda.trim()) {
+        return { ok: false, message: `Polje "Naziv štanda" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}).` };
+      }
+      if (!RE_NAZIV_ILI_DOBAVLJAC.test(stand.nazivStanda.trim())) {
+        return {
+          ok: false,
+          message: `U "Naziv štanda" su dozvoljeni slova, brojevi i standardni znakovi (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      if (!stand.dobavljac || !stand.dobavljac.trim()) {
+        return { ok: false, message: `Polje "Dobavljač" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}).` };
+      }
+      if (!RE_NAZIV_ILI_DOBAVLJAC.test(stand.dobavljac.trim())) {
+        return {
+          ok: false,
+          message: `U "Dobavljač" su dozvoljeni slova, brojevi i standardni znakovi (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      if (!stand.lokacija || (stand.lokacija.lat === 0 && stand.lokacija.lng === 0)) {
+        return {
+          ok: false,
+          message: `Molimo odaberite validnu lokaciju na mapi za štand (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      if (!stand.stavke || stand.stavke.length === 0) {
+        return {
+          ok: false,
+          message: `Dodajte barem jednu stavku za štand "${stand.nazivStanda}" (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      for (let k = 0; k < stand.stavke.length; k++) {
+        const st = stand.stavke[k];
+
+        if (!st.imeStavke || !st.imeStavke.trim()) {
+          return {
+            ok: false,
+            message: `Polje "Ime stavke" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+        if (!RE_SAMO_SLOVA.test(st.imeStavke.trim())) {
+          return {
+            ok: false,
+            message: `U polju "Ime stavke" dozvoljena su samo slova (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+
+        if (!st.kolicinaStavke || !st.kolicinaStavke.trim()) {
+          return {
+            ok: false,
+            message: `Polje "Količina" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+        if (!RE_SAMO_CIFRE.test(st.kolicinaStavke.trim())) {
+          return {
+            ok: false,
+            message: `Polje "Količina" mora sadržati samo cifre (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+      }
+    }
+  }
+  return { ok: true };
+}
+
 const EditEventPage: React.FC = () => {
   const route = useRoute<EditEventRoute>();
   const navigation = useNavigation<Navigation>();
@@ -152,7 +257,7 @@ const EditEventPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [mapInteracting, setMapInteracting] = useState(false);
-  const [locationInteracting, setLocationInteracting] = useState(false); // NEW
+  const [locationInteracting, setLocationInteracting] = useState(false);
 
   const [form, setForm] = useState({
     naziv: "",
@@ -181,6 +286,21 @@ const EditEventPage: React.FC = () => {
   // [IMG] postojeća slika i eventualno nova koju korisnik izabere
   const [eventImageUrl, setEventImageUrl] = useState<string | null>(null);
   const [imageUri, setImageUri] = useState<string>("");
+
+  // >>> Inverzni Picker kao na Create stranici
+  const scheme = useColorScheme();
+  const isDark = scheme === "dark";
+  const inv = {
+    text: isDark ? "#111111" : "#FFFFFF",
+    placeholder: isDark ? "#444444" : "#DDDDDD",
+    containerBg: isDark ? "#FFFFFF" : "#111111",
+    border: isDark ? "#CCCCCC" : "#555555",
+    icon: isDark ? "#111111" : "#FFFFFF",
+    itemFontSize: 16,
+    itemLineHeight: 20,
+    pickerHeight: Platform.OS === "android" ? 52 : 50,
+  };
+  // <<<
 
   const handleChange = (key: string, value: string | null) => {
     setForm((prev) => ({ ...prev, [key]: value ?? "" }));
@@ -262,7 +382,6 @@ const EditEventPage: React.FC = () => {
         if (ev.datumPocetka) setTempStartDate(new Date(ev.datumPocetka));
         if (ev.datumZavrsetka) setTempEndDate(new Date(ev.datumZavrsetka));
 
-        // [IMG] zapamti postojeću sliku (apsolutni URL)
         const abs = toAbsolute(ev.eventImage || (ev as any).image || null);
         setEventImageUrl(abs);
       } catch (e: any) {
@@ -274,12 +393,174 @@ const EditEventPage: React.FC = () => {
     load();
   }, [eventId, navigation]);
 
+
+  function validateSadrzajForSubmit(
+  sadrzaj: SadrzajVM[]
+): { ok: true } | { ok: false; message: string } {
+  if (!sadrzaj) {
+    return { ok: false, message: "Molimo dodajte barem jedan sadržaj." };
+  }
+
+  // helperi
+  const isEmptyStr = (s?: string) => !s || !s.trim();
+  const lokacijaIsZero = (lok?: { lat: number; lng: number }) =>
+    !lok || (lok.lat === 0 && lok.lng === 0);
+
+  const stavkaTouched = (st?: { imeStavke: string; kolicinaStavke: string }) =>
+    !!(st && (!isEmptyStr(st.imeStavke) || !isEmptyStr(st.kolicinaStavke)));
+
+  const standTouched = (stand: SadrzajVM["stand"][number]) => {
+    // Ako je štand uopšte prisutan u listi, smatramo da je "započet".
+    // Dodatno, gledamo i polja za svaki slučaj.
+    if (stand == null) return false;
+    if (!isEmptyStr(stand.nazivStanda)) return true;
+    if (!isEmptyStr(stand.dobavljac)) return true;
+    if (!lokacijaIsZero(stand.lokacija)) return true;
+    if (stand.stavke && stand.stavke.length > 0) return true;
+    return false;
+  };
+
+  let imaValidnoPopunjenSadrzaj = false;
+
+  for (let si = 0; si < sadrzaj.length; si++) {
+    const item = sadrzaj[si];
+    const tipSet = !isEmptyStr(item.tip);
+    const imaStandova = !!item.stand && item.stand.length > 0;
+    const imaBoju = !isEmptyStr(item.color);
+
+    // potpuno prazan red (nema tipa, boje ni štandova) — ignorišemo
+    if (!tipSet && !imaStandova && !imaBoju) continue;
+
+    // ako ima štandova ili boje, a nema tipa → tražimo tip
+    if (!tipSet && (imaStandova || imaBoju)) {
+      return { ok: false, message: `Unesite "Tip sadržaja" (sadržaj #${si + 1}).` };
+    }
+
+    // odavde: TIP JE POSTAVLJEN → bar jedan štand obavezno
+    if (tipSet) {
+      if (!imaStandova) {
+        return {
+          ok: false,
+          message: `Dodajte barem jedan štand (sadržaj #${si + 1}).`,
+        };
+      }
+    }
+
+    // imamo tip → ovaj sadržaj računamo kao "popunjen" (pod uslovom da prođe štand validacija)
+    imaValidnoPopunjenSadrzaj = true;
+
+    // štandovi: ako je ijedan "započet", mora sve da bude popunjeno + validno
+    for (let ti = 0; ti < item.stand.length; ti++) {
+      const stand = item.stand[ti];
+
+      if (!standTouched(stand)) {
+        // Ako iz nekog razloga "prazan" štand postoji (teorijski), tražimo da se popuni ili ukloni.
+        return {
+          ok: false,
+          message: `Popunite ili uklonite prazan štand (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      // naziv štanda
+      if (isEmptyStr(stand.nazivStanda)) {
+        return {
+          ok: false,
+          message: `Polje "Naziv štanda" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+      if (!RE_NAZIV_ILI_DOBAVLJAC.test(stand.nazivStanda!.trim())) {
+        return {
+          ok: false,
+          message: `U "Naziv štanda" su dozvoljeni slova, brojevi i standardni znakovi (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      // dobavljač
+      if (isEmptyStr(stand.dobavljac)) {
+        return {
+          ok: false,
+          message: `Polje "Dobavljač" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+      if (!RE_NAZIV_ILI_DOBAVLJAC.test(stand.dobavljac!.trim())) {
+        return {
+          ok: false,
+          message: `U "Dobavljač" su dozvoljeni slova, brojevi i standardni znakovi (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      // lokacija
+      if (lokacijaIsZero(stand.lokacija)) {
+        return {
+          ok: false,
+          message: `Odaberite lokaciju na mapi (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      // stavke: bar jedna, i svaka kompletna
+      if (!stand.stavke || stand.stavke.length === 0) {
+        return {
+          ok: false,
+          message: `Dodajte barem jednu stavku (sadržaj #${si + 1}, štand #${ti + 1}).`,
+        };
+      }
+
+      for (let k = 0; k < stand.stavke.length; k++) {
+        const st = stand.stavke[k];
+        const touched = stavkaTouched(st);
+
+        if (!touched) {
+          return {
+            ok: false,
+            message: `Popunite ili uklonite praznu stavku (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+
+        if (isEmptyStr(st.imeStavke)) {
+          return {
+            ok: false,
+            message: `Polje "Ime stavke" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+        if (!RE_SAMO_SLOVA.test(st.imeStavke!.trim())) {
+          return {
+            ok: false,
+            message: `U "Ime stavke" dozvoljena su samo slova (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+
+        if (isEmptyStr(st.kolicinaStavke)) {
+          return {
+            ok: false,
+            message: `Polje "Količina" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+        if (!RE_SAMO_CIFRE.test(st.kolicinaStavke!.trim())) {
+          return {
+            ok: false,
+            message: `Polje "Količina" mora sadržati samo cifre (sadržaj #${si + 1}, štand #${ti + 1}, stavka #${k + 1}).`,
+          };
+        }
+      }
+    }
+  }
+
+  // ako ni jedan sadržaj sa unetim tipom ne postoji
+  if (!imaValidnoPopunjenSadrzaj) {
+    return { ok: false, message: "Molimo dodajte i popunite barem jedan sadržaj." };
+  }
+
+  return { ok: true };
+}
+
+
+
   const handleSubmit = async () => {
     if (isSubmitting || isGeocoding) return;
     setIsSubmitting(true);
 
     try {
-      // --- Validacije ---
+      // --- Validacije glavne forme (obavezna polja) ---
       const requiredFields = [
         { field: form.naziv, message: "Molimo unesite naziv događaja." },
         { field: form.organizator, message: "Molimo unesite organizatora događaja." },
@@ -296,24 +577,35 @@ const EditEventPage: React.FC = () => {
         setIsSubmitting(false);
         return;
       }
+
       const titleLen = (form.naziv || "").trim().length;
       if (titleLen < 3 || titleLen > 50) {
         Alert.alert("Greška", "Naziv događaja mora imati između 3 i 50 karaktera.");
         setIsSubmitting(false);
         return;
       }
+
       if (!form.koordinate || (form.koordinate.lat === 0 && form.koordinate.lng === 0)) {
         Alert.alert("Greška", "Molimo potvrdite lokaciju pomoću pretrage adrese.");
         setIsSubmitting(false);
         return;
       }
+
       if (!Array.isArray(karte) || karte.length === 0) {
         Alert.alert("Greška", "Molimo dodajte barem jednu vrstu karte.");
         setIsSubmitting(false);
         return;
       }
+
+      // --- Validacije sadržaja (regex + obavezna polja) ---
       if (!Array.isArray(sadrzaj) || sadrzaj.length === 0) {
         Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj.");
+        setIsSubmitting(false);
+        return;
+      }
+      const val = validateSadrzajForSubmit(sadrzaj as any);
+      if (!val.ok) {
+        Alert.alert("Greška", val.message);
         setIsSubmitting(false);
         return;
       }
@@ -379,10 +671,7 @@ const EditEventPage: React.FC = () => {
         if (imageUri) {
           const rawExt = (imageUri.split("?")[0].split(".").pop() || "jpg").toLowerCase();
           const ext = rawExt === "jpeg" ? "jpg" : rawExt;
-          const type =
-            ext === "jpg" ? "image/jpeg" :
-            ext === "heic" ? "image/heic" :
-            `image/${ext}`;
+          const type = ext === "jpg" ? "image/jpeg" : ext === "heic" ? "image/heic" : `image/${ext}`;
           formData.append("Image", { uri: imageUri, name: `cover.${ext}`, type } as any);
         } else if (eventImageUrl) {
           const ext = extFromUrl(eventImageUrl);
@@ -412,7 +701,7 @@ const EditEventPage: React.FC = () => {
       if (token) headers.Authorization = `Bearer ${token}`;
 
       try {
-        const res = await api.put(endpoint, formData, { headers });
+        await api.put(endpoint, formData, { headers });
         Alert.alert("Uspeh", "Događaj je uspešno izmenjen.");
         navigation.goBack();
         return;
@@ -450,7 +739,7 @@ const EditEventPage: React.FC = () => {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView
         style={styles.container}
-        scrollEnabled={!(mapInteracting || locationInteracting)} // NEW
+        scrollEnabled={!(mapInteracting || locationInteracting)}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
       >
@@ -553,7 +842,7 @@ const EditEventPage: React.FC = () => {
           value={form.adresa}
           onChangeText={(text) => handleChange("adresa", text)}
           onLocationFound={onLocationFound}
-          onInteractChange={setLocationInteracting} // NEW
+          onInteractChange={setLocationInteracting}
         />
 
         {form.koordinate.lat !== 0 && form.koordinate.lng !== 0 && (
@@ -588,9 +877,14 @@ const EditEventPage: React.FC = () => {
           placeholderTextColor={PLACEHOLDER_COLOR}
         />
 
-        {/* Kategorije */}
+        {/* Kategorije (inverzni Picker — identičan Create stranici) */}
         <Text style={styles.label}>Kategorije</Text>
-        <View style={styles.pickerContainer}>
+        <View
+          style={[
+            styles.pickerContainer,
+            { backgroundColor: inv.containerBg, borderColor: inv.border },
+          ]}
+        >
           <Picker
             selectedValue={kategorijaInput}
             onValueChange={(itemValue) => {
@@ -600,15 +894,21 @@ const EditEventPage: React.FC = () => {
                 setKategorijaInput("");
               }
             }}
-            style={styles.picker}
-            itemStyle={styles.pickerItem} 
+            style={[
+              styles.picker,
+              { height: inv.pickerHeight, backgroundColor: inv.containerBg },
+            ]}
+            itemStyle={{ fontSize: inv.itemFontSize, lineHeight: inv.itemLineHeight }}
             mode="dropdown"
+            dropdownIconColor={inv.icon}
+            dropdownIconRippleColor="#AAA"
+            prompt="Dodaj kategoriju"
           >
-            <Picker.Item label="Dodaj kategoriju" value="" color="#8A8A8A" />
+            <Picker.Item label="Dodaj kategoriju" value="" color={inv.placeholder} />
             {categories
               .filter((category) => !kategorijeList.includes(category))
               .map((category, index) => (
-                <Picker.Item key={index} label={category} value={category} color="#333333" />
+                <Picker.Item key={index} label={category} value={category} color={inv.text} />
               ))}
           </Picker>
         </View>
@@ -678,7 +978,6 @@ const EditEventPage: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  // ——— identično CreateEventPage ———
   container: { flex: 1, padding: 20, backgroundColor: "#fff" },
   label: { fontWeight: "600", marginBottom: 6, fontFamily: "Rubik" },
   heading: { fontSize: 28, fontFamily: "Rubik-Semibold", color: "#333333", marginVertical: 24, textAlign: "left" },
@@ -705,8 +1004,16 @@ const styles = StyleSheet.create({
     position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.7)", zIndex: 1000,
   },
-  pickerContainer: { borderWidth: 1, borderColor: "#aaa", borderRadius: 6, marginBottom: 12, overflow: "hidden" },
-  picker: { height: Platform.OS === "android" ? 52 : 50, width: "100%" }, 
+  // Picker — isto kao na Create (kontejner renderujemo uz "inv" override)
+  pickerContainer: {
+    borderWidth: 1,
+    borderColor: "#aaa",
+    borderRadius: 6,
+    marginBottom: 12,
+    overflow: "hidden",
+    backgroundColor: "#fff",
+  },
+  picker: { height: Platform.OS === "android" ? 52 : 50, width: "100%" },
   pickerItem: { fontSize: 14 },
   pickerPlaceholder: { color: PLACEHOLDER_COLOR, fontSize: 15 },
   cancelBtn: { backgroundColor: "#333333", paddingVertical: 14, borderRadius: 10, alignItems: "center", marginBottom: 40 },

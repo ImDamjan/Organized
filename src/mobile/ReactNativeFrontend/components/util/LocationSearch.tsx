@@ -19,7 +19,6 @@ type LocationSearchProps = {
   value: string;
   onChangeText: (text: string) => void;
   onLocationFound: (location: { address: string; lat: number; lng: number; city: string }) => void;
-  /** NEW: obavesti roditelja da treba da ugasi skrol dok je korisnik u interakciji sa listom */
   onInteractChange?: (interacting: boolean) => void;
 };
 
@@ -49,7 +48,7 @@ type Suggestion = {
   address: AddressDetails;
 };
 
-const PLACEHOLDER_COLOR = "#8A8A8A"; // fiksna boja placeholdera (uvek ista, nezavisno od teme)
+const PLACEHOLDER_COLOR = "#8A8A8A"; 
 
 const debounce = <T extends (...args: any[]) => void>(func: T, wait: number) => {
   let timeout: ReturnType<typeof setTimeout> | null = null;
@@ -72,7 +71,7 @@ const pickStreet = (addr: AddressDetails, fallbackFromDisplay?: string) =>
   addr.path ||
   (fallbackFromDisplay || "");
 
-/** Da li tekst u inputu izgleda kao „Ulica 10, Grad“ */
+
 const isFullAddressInput = (text: string) => {
   const parts = (text || "").split(",");
   if (parts.length < 2) return false;
@@ -188,7 +187,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
     onChangeText(full);
     setSuggestions([]);
     setShowSuggestions(false);
-    setInteracting(false); // izlazak iz interakcije
+    setInteracting(false); 
     Keyboard.dismiss();
 
     onLocationFound({
@@ -255,15 +254,14 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
   const canSelect = isFullAddressInput(value);
 
   const onScrollBegin = (_e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    // čim krene da skroluje listu – zaključa parent
+    
     setInteracting(true);
   };
   const onScrollEndDrag = () => {
-    // pusti prst — možda još ima momentum-a
-    // ne gasimo odmah, sačekaćemo momentumEnd
+   
   };
   const onMomentumEnd = () => {
-    // definitivno završio skrol
+    
     setInteracting(false);
   };
 
@@ -284,7 +282,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
           if (value) fetchSuggestions(value);
         }}
         onBlur={() => {
-          // da dozvoli tap na stavku posle blur-a, kratko odloži hide
+          
           setTimeout(() => {
             setShowSuggestions(false);
             setInteracting(false);
@@ -296,8 +294,8 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
         <ScrollView
           style={styles.suggestionsContainer}
           keyboardShouldPersistTaps="handled"
-          onTouchStart={() => setInteracting(true)}          // čim dotakne listu — lock
-          onTouchEnd={() => setInteracting(false)}           // pusti — unlock (ako nema daljeg skrola)
+          onTouchStart={() => setInteracting(true)}          
+          onTouchEnd={() => setInteracting(false)}           
           onScrollBeginDrag={onScrollBegin}
           onScrollEndDrag={onScrollEndDrag}
           onMomentumScrollEnd={onMomentumEnd}
@@ -318,8 +316,8 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
                 style={[styles.suggestionItem, !canSelect && styles.suggestionItemDisabled]}
                 onPress={() => handleSelectSuggestion(item)}
                 disabled={!canSelect}
-                onPressIn={() => setInteracting(true)}       // drži lock dok prst stoji
-                onPressOut={() => setInteracting(false)}      // pusti — unlock
+                onPressIn={() => setInteracting(true)}       
+                onPressOut={() => setInteracting(false)}      
               >
                 <Text style={styles.suggestionText}>{full}</Text>
               </TouchableOpacity>
@@ -328,13 +326,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
         </ScrollView>
       )}
 
-      <TouchableOpacity style={styles.button} onPress={searchAddress} disabled={isSearching}>
-        {isSearching ? (
-          <ActivityIndicator color="white" />
-        ) : (
-          <Text style={styles.buttonText}>Pronađi lokaciju</Text>
-        )}
-      </TouchableOpacity>
+      
     </View>
   );
 };

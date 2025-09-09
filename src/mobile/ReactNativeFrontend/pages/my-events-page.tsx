@@ -312,9 +312,9 @@ const MyEventsPage = () => {
               <EventCard
                 event={item}
                 onDeleted={(id) => {
-                  // skini iz liste organizovanih odmah
+                  
                   setEvents((prev) => prev.filter((e) => e.id !== id));
-                  // zapamti da sakrijemo karte za ovaj event u "Prijavljeni" tabu
+                  
                   setDeletedEventIds((prev) => new Set(prev).add(id));
                 }}
               />

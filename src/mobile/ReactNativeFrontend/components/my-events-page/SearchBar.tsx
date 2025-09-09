@@ -6,7 +6,7 @@ export type SearchBarProps = {
   onChangeText: (text: string) => void;
 };
 
-const PLACEHOLDER_COLOR = "#8A8A8A"; // uvek ista boja placeholdera
+const PLACEHOLDER_COLOR = "#8A8A8A"; 
 
 const SearchBar: React.FC<SearchBarProps> = ({ value, onChangeText }) => {
   return (
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: "Rubik",
     fontSize: 14,
-    color: "#333", // uvek ista boja teksta
+    color: "#333", 
   },
 });
 
