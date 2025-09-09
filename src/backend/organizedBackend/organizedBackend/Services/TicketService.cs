@@ -15,11 +15,13 @@ namespace organizedBackend.Services
     {
         private readonly IMongoCollection<Ticket> _tickets;
         private readonly IMongoCollection<TicketType> _ticketTypes;
+        private readonly IMongoCollection<Event> _events;
 
         public TicketService(IMongoDatabase db)
         {
             _tickets = db.GetCollection<Ticket>(Environment.GetEnvironmentVariable("MONGO_TICKETS_COLLECTION"));
             _ticketTypes = db.GetCollection<TicketType>(Environment.GetEnvironmentVariable("MONGO_TICKETTYPE_COLLECTION"));
+            _events = db.GetCollection<Event>(Environment.GetEnvironmentVariable("MONGO_EVENTS_COLLECTION"));
         }
 
         public async Task<string> RegisterUserForEventAsync(string userId, string eventId, string ticketTypeId)
@@ -52,10 +54,41 @@ namespace organizedBackend.Services
                 QrCode = GenerateQrCodeBase64(ticketTypeId) // ili ticket.Id ako želiš unique
             };
 
+            // Insert ticket and update counts. If event update fails, rollback ticketType and delete ticket.
             await _tickets.InsertOneAsync(newTicket);
 
-            var update = Builders<TicketType>.Update.Inc(t => t.TrenutnoRezervisano, 1);
-            await _ticketTypes.UpdateOneAsync(t => t.Id == ticketTypeId, update);
+            var updateTicketType = Builders<TicketType>.Update.Inc(t => t.TrenutnoRezervisano, 1);
+            var ttResult = await _ticketTypes.UpdateOneAsync(t => t.Id == ticketTypeId, updateTicketType);
+
+            try
+            {
+                var updateEvent = Builders<Event>.Update.Inc(e => e.BrojPrijavljenih, 1);
+                var evFilter = Builders<Event>.Filter.Eq("_id", new ObjectId(eventId));
+                var evResult = await _events.UpdateOneAsync(evFilter, updateEvent);
+
+                if (evResult.ModifiedCount == 0)
+                {
+                    // Could be event not found; rollback
+                    var rollbackTt = Builders<TicketType>.Update.Inc(t => t.TrenutnoRezervisano, -1);
+                    await _ticketTypes.UpdateOneAsync(t => t.Id == ticketTypeId, rollbackTt);
+
+                    var delFilter = Builders<Ticket>.Filter.Eq(t => t.Id, newTicket.Id);
+                    await _tickets.DeleteOneAsync(delFilter);
+
+                    throw new Exception("Dogadjaj nije pronađen ili nije moguće ažurirati broj prijavljenih.");
+                }
+            }
+            catch
+            {
+                // ensure rollback if event update throws
+                var rollbackTt = Builders<TicketType>.Update.Inc(t => t.TrenutnoRezervisano, -1);
+                await _ticketTypes.UpdateOneAsync(t => t.Id == ticketTypeId, rollbackTt);
+
+                var delFilter = Builders<Ticket>.Filter.Eq(t => t.Id, newTicket.Id);
+                await _tickets.DeleteOneAsync(delFilter);
+
+                throw;
+            }
 
             return newTicket.Id;
         }
@@ -97,6 +130,7 @@ namespace organizedBackend.Services
 
             var reserved = new List<(string TicketTypeId, int Quantity)>();
             var ticketsToInsert = new List<Ticket>();
+            var eventIncrements = new List<(string EventId, int Quantity)>();
 
             try
             {
@@ -175,6 +209,25 @@ namespace organizedBackend.Services
                 if (ticketsToInsert.Count > 0)
                 {
                     await _tickets.InsertManyAsync(ticketsToInsert);
+
+                    // After successful insert, increment BrojPrijavljenih on events.
+                    var eventGroups = ticketsToInsert.GroupBy(t => t.EventId)
+                                                     .Select(g => new { EventId = g.Key, Quantity = g.Count() });
+
+                    foreach (var eg in eventGroups)
+                    {
+                        var updateEvent = Builders<Event>.Update.Inc(e => e.BrojPrijavljenih, eg.Quantity);
+                        var evFilter = Builders<Event>.Filter.Eq("_id", new ObjectId(eg.EventId));
+                        var result = await _events.UpdateOneAsync(evFilter, updateEvent);
+
+                        if (result.ModifiedCount == 0)
+                        {
+                            // If event update failed, throw to trigger rollback below.
+                            throw new Exception($"Neuspešno ažuriranje broja prijavljenih za događaj {eg.EventId}.");
+                        }
+
+                        eventIncrements.Add((eg.EventId, eg.Quantity));
+                    }
                 }
 
                 return ticketsToInsert.Select(t => t.Id).ToList();
@@ -204,6 +257,21 @@ namespace organizedBackend.Services
                     }
                 }
                 catch { }
+
+                // rollback event increments if they were applied
+                if (eventIncrements.Count > 0)
+                {
+                    foreach (var ei in eventIncrements)
+                    {
+                        try
+                        {
+                            var decEvent = Builders<Event>.Update.Inc(e => e.BrojPrijavljenih, -ei.Quantity);
+                            var evFilter = Builders<Event>.Filter.Eq("_id", new ObjectId(ei.EventId));
+                            await _events.UpdateOneAsync(evFilter, decEvent);
+                        }
+                        catch { }
+                    }
+                }
 
                 throw;
             }
