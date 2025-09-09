@@ -12,6 +12,7 @@ import { getFilteredEvents } from "../services/api";
 import Footer from "./components/Footer";
 import chevronSvg from "../assets/images/dropdown-icon.svg";
 import { getMyEvents } from "../services/api";
+import { useLang } from "../context/LanguageContext";
 
 import "./CalendarPage.css";
 
@@ -31,21 +32,23 @@ type EventDto = {
   colorHex?: string; // opciono, ako imaš boje po kategoriji
 };
 
-// -------------------- Locale (latinica) --------------------
-// FullCalendar-ov "sr" najčešće ide ćirilicom. Ovako pravimo jednostavan latin locale.
+// -------------------- Locale (dinamički prema jeziku) --------------------
+/* FullCalendar custom locales for SR (latinica) i EN (ponedeljak kao prvi dan) */
 const srLatnLocale = {
   code: "sr-Latn",
   week: { dow: 1, doy: 4 },
-  buttonText: {
-    today: "Danas",
-    month: "Mesec",
-    week: "Nedelja",
-    day: "Dan",
-    list: "Lista",
-  },
+  buttonText: { today: "Danas", month: "Mesec", week: "Nedelja", day: "Dan", list: "Lista" },
   allDayText: "Ceo dan",
   moreLinkText: (n: number) => `još ${n}`,
   noEventsText: "Nema događaja za prikaz",
+};
+const enLocale = {
+  code: "en-GB",
+  week: { dow: 1, doy: 4 },
+  buttonText: { today: "Today", month: "Month", week: "Week", day: "Day", list: "List" },
+  allDayText: "All-day",
+  moreLinkText: (n: number) => `more ${n}`,
+  noEventsText: "No events to display",
 };
 
 // -------------------- Helpers --------------------
@@ -66,13 +69,15 @@ function isSameDay(d: Date, target: Date) {
 // -------------------- Komponenta --------------------
 export default function CalendarPage() {
   const nav = useNavigate();
+  const { t, lang } = useLang(); // DODATO
+
   const calRef = useRef<FullCalendar | null>(null);
   const goto = (year: number, monthIndex: number) => {
     const api = calRef.current?.getApi();
     if (!api) return;
     const d = new Date(year, monthIndex, 1);
     api.gotoDate(d);
-    setViewDate(d); // ako koristiš viewDate za naslov
+    setViewDate(d);
   };
 
   // Modal state: odabrani datum i lista događaja tog dana
@@ -90,29 +95,20 @@ export default function CalendarPage() {
   );
   const [pickerMonth, setPickerMonth] = useState<number>(new Date().getMonth()); // 0-11
 
+  // Dinamički meseci prema jeziku (Intl)
+  const localeStr = lang === "sr" ? "sr-Latn" : "en-GB"; // DODATO
+
   const years = useMemo(() => {
     const y = new Date().getFullYear();
-    // raspon (-3, +3) slobodno prilagodi
     return Array.from({ length: 12 }, (_, i) => y - 3 + i);
   }, []);
 
-  const months = useMemo(
-    () => [
-      "Januar",
-      "Februar",
-      "Mart",
-      "April",
-      "Maj",
-      "Jun",
-      "Jul",
-      "Avgust",
-      "Septembar",
-      "Oktobar",
-      "Novembar",
-      "Decembar",
-    ],
-    [],
-  );
+  const months = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(localeStr, { month: "long" });
+    return Array.from({ length: 12 }, (_, m) =>
+      fmt.format(new Date(2025, m, 1)),
+    );
+  }, [localeStr]);
 
   useEffect(() => {
     getMyEvents()
@@ -335,7 +331,7 @@ export default function CalendarPage() {
 
   const [viewDate, setViewDate] = useState<Date>(new Date());
   const fmtMonthYear = (d: Date) =>
-    new Intl.DateTimeFormat("sr-Latn", {
+    new Intl.DateTimeFormat(localeStr, {
       month: "long",
       year: "numeric",
     }).format(d);
@@ -351,13 +347,13 @@ export default function CalendarPage() {
               onChange={(e) => {
                 const m = Number(e.target.value);
                 setPickerMonth(m);
-                goto(pickerYear, m); // ⬅ odmah promeni mesec
+                goto(pickerYear, m);
               }}
               className="picker-select"
-              aria-label="Mesec"
+              aria-label={t("calendarMonthLabel")}
             >
               {months.map((mName, idx) => (
-                <option key={mName} value={idx}>
+                <option key={`${mName}-${idx}`} value={idx}>
                   {mName}
                 </option>
               ))}
@@ -368,10 +364,10 @@ export default function CalendarPage() {
               onChange={(e) => {
                 const y = Number(e.target.value);
                 setPickerYear(y);
-                goto(y, pickerMonth); // ⬅ odmah promeni godinu
+                goto(y, pickerMonth);
               }}
               className="picker-select"
-              aria-label="Godina"
+              aria-label={t("calendarYearLabel")}
             >
               {years.map((y) => (
                 <option key={y} value={y}>
@@ -384,11 +380,11 @@ export default function CalendarPage() {
           <div className="nav-buttons">
             {!isGuest && (
               <button onClick={toggleMine}>
-                {showMineOnly ? "Svi događaji" : "Moji događaji"}
+                {showMineOnly ? t("calendarShowAllBtn") : t("calendarShowMineBtn")}
               </button>
             )}
             <button onClick={() => calRef.current?.getApi().today()}>
-              Danas
+              {t("calendarTodayBtn")}
             </button>
           </div>
         </div>
@@ -398,11 +394,11 @@ export default function CalendarPage() {
             <div className="legend-left">
               <div className="legend-row">
                 <span className="legend-dot org" />
-                <span>- Organizovani događaji</span>
+                <span>- {t("calendarLegendOrganized")}</span>
               </div>
               <div className="legend-row">
                 <span className="legend-dot reg" />
-                <span>- Prijavljeni događaji</span>
+                <span>- {t("calendarLegendRegistered")}</span>
               </div>
             </div>
           )}
@@ -410,8 +406,8 @@ export default function CalendarPage() {
             <button
               className="chev chev-left"
               onClick={() => calRef.current?.getApi().prev()}
-              aria-label="Prethodni mesec"
-              title="Prethodni mesec"
+              aria-label={t("calendarPrevMonth")}
+              title={t("calendarPrevMonth")}
             >
               <img src={chevronSvg} alt="" />
             </button>
@@ -421,8 +417,8 @@ export default function CalendarPage() {
             <button
               className="chev chev-right"
               onClick={() => calRef.current?.getApi().next()}
-              aria-label="Sledeći mesec"
-              title="Sledeći mesec"
+              aria-label={t("calendarNextMonth")}
+              title={t("calendarNextMonth")}
             >
               <img src={chevronSvg} alt="" />
             </button>
@@ -435,22 +431,17 @@ export default function CalendarPage() {
           initialView="dayGridMonth"
           height="auto"
           expandRows={true}
-          firstDay={1} // ponedeljak
-          locale={srLatnLocale as any} // latinica
-          dayMaxEventRows={3} // "+N" popover
+          firstDay={1}
+          locale={lang === "sr" ? srLatnLocale : enLocale} // DODATO
+          dayMaxEventRows={3}
           events={fetchEvents}
           selectable={true}
           selectMirror={true}
           select={(arg) => handleDateClick(arg)}
           dateClick={(arg) => handleDateClick(arg)}
-          eventTimeFormat={{
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          }}
+          eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
           eventClassNames={(arg) => {
             const ep = (arg.event.extendedProps || {}) as any;
-            // u “Moji događaji” oboji dot preko CSS klasa; u “Svi događaji” ne diraj
             if (showMineOnly && !isGuest) {
               if (ep.reg) return ["evt-reg"];
               if (ep.org) return ["evt-org"];
@@ -480,7 +471,7 @@ export default function CalendarPage() {
           // Naslov tipa "avgust 2025" — Intl sa 'sr-Latn'
           titleFormat={(arg) => {
             const d = arg.date.marker;
-            const fmt = new Intl.DateTimeFormat("sr-Latn", {
+            const fmt = new Intl.DateTimeFormat(localeStr, {
               month: "long",
               year: "numeric",
             });
@@ -497,7 +488,7 @@ export default function CalendarPage() {
           }}
           // Prikaz skraćenih naziva dana velikim slovima (latinica)
           dayHeaderContent={(arg) => {
-            const s = new Intl.DateTimeFormat("sr-Latn", {
+            const s = new Intl.DateTimeFormat(localeStr, {
               weekday: "short",
             }).format(arg.date);
             return s.charAt(0).toUpperCase() + s.slice(1);
@@ -520,10 +511,7 @@ export default function CalendarPage() {
 
         {/* Modal sa događajima za kliknuti dan */}
         {dayModalOpen && (
-          <div
-            className="modal-backdrop"
-            onClick={() => setDayModalOpen(false)}
-          >
+          <div className="modal-backdrop" onClick={() => setDayModalOpen(false)}>
             <div
               className={`modal ${showMineOnly && !isGuest ? "mine-mode" : ""}`}
               onClick={(e) => e.stopPropagation()}
@@ -531,7 +519,7 @@ export default function CalendarPage() {
               <div className="modal-header">
                 <div className="modal-title">
                   {dayModalDate
-                    ? new Intl.DateTimeFormat("sr-Latn", {
+                    ? new Intl.DateTimeFormat(localeStr, {
                         day: "2-digit",
                         month: "long",
                         year: "numeric",
@@ -541,14 +529,14 @@ export default function CalendarPage() {
                 <button
                   className="modal-close"
                   onClick={() => setDayModalOpen(false)}
-                  aria-label="Zatvori"
+                  aria-label={t("close")}
                 >
                   ×
                 </button>
               </div>
 
               {dayEvents.length === 0 ? (
-                <div className="empty">Nema događaja</div>
+                <div className="empty">{t("calendarNoEventsText")}</div>
               ) : (
                 <ul className="event-list">
                   {dayEvents.map((ev) => {
@@ -556,7 +544,7 @@ export default function CalendarPage() {
                     const s = ev.start!;
                     const hh = String(s.getHours()).padStart(2, "0");
                     const mm = String(s.getMinutes()).padStart(2, "0");
-                    const time = isAllDay ? "00:00" : `${hh}:${mm}`; // ako želiš "Ceo dan", promeni ovde
+                    const time = isAllDay ? "00:00" : `${hh}:${mm}`;
                     const ep = (ev.extendedProps || {}) as any;
                     const btnCls = `event-link ${ep?.reg ? "reg" : ep?.org ? "org" : ""}`;
 
@@ -565,11 +553,9 @@ export default function CalendarPage() {
                         <button
                           className={btnCls}
                           onClick={() =>
-                            nav(
-                              `/event/${(ev.extendedProps as any)?.masterId ?? ev.id}`,
-                            )
+                            nav(`/event/${(ev.extendedProps as any)?.masterId ?? ev.id}`)
                           }
-                          title="Otvori detalje događaja"
+                          title={t("openEventDetails")}
                         >
                           <span className="dot" />
                           <span className="evt-title">{ev.title}</span>
