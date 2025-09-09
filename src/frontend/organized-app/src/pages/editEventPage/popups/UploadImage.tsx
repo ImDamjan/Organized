@@ -149,15 +149,11 @@ const UploadImage = ({
                   const file = e.target.files?.[0];
                   if (file) {
                     if (!ALLOWED_TYPES.includes(file.type)) {
-                      alert(
-                        "Dozvoljeni su samo formati slika (JPEG, PNG, WebP).",
-                      );
+                      alert(t("uploadImageInvalidType"));
                       return;
                     }
                     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-                      alert(
-                        `Maksimalna veličina slike je ${MAX_FILE_SIZE_MB}MB.`,
-                      );
+                      alert(t("uploadImageTooLarge"));
                       return;
                     }
                     setDroppedFiles([file]);
@@ -170,7 +166,7 @@ const UploadImage = ({
         </div>
         {errors.images?.eventImage && (
           <div className="error-message">
-            {errors.images?.eventImage.message}
+            {t(errors.images?.eventImage?.message?.toString() || "")}
           </div>
         )}
         {droppedFiles.length > 0 && (
