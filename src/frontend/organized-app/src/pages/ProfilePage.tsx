@@ -8,7 +8,6 @@ import { isValidPhoneNumber } from "react-phone-number-input";
 import "./ProfilePage.css";
 import Wallet from "./components/Wallet";
 import "./components/Wallet.css";
-import Navbar from "./editEventPage/Navbar";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import UploadProfileImage from "./editEventPage/popups/UploadProfileImage";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -172,20 +171,6 @@ const ProfilePage = () => {
     loadUserData();
   }, [reset, setValue]);
 
-  if (isLoading)
-    return (
-      <>
-        <Navbar />
-        <div className="profile-container">
-          <div className="profile-content" style={{ justifyContent: "center" }}>
-            <div style={{ padding: "48px", fontSize: 22 }}>
-              {t("loadingProfile")}
-            </div>
-          </div>
-        </div>
-      </>
-    );
-
   const handleEdit = () => setIsEditing(true);
   const handleCancel = () => {
     if (savedSnapshot) {
@@ -295,7 +280,6 @@ const ProfilePage = () => {
 
   return (
     <>
-      <Navbar />
       <div className="profile-container">
         <FormProvider {...profileForm}>
           <UploadProfileImage

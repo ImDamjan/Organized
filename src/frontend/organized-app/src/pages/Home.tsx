@@ -2,7 +2,6 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "./Home.css";
 import { FaSearch, FaRegCalendarAlt } from "react-icons/fa";
-import Navbar from "./editEventPage/Navbar";
 import { getFilteredEvents, getCitiesFilter } from "../services/api";
 import { categories } from "../data/filterData";
 import Select from "react-select";
@@ -233,7 +232,6 @@ const Home = () => {
     <div className="full-page">
       <div className="home-wrapper">
         <div className="main-content">
-          <Navbar />
           <div className="main-wrapper">
             <h1 className="title">{t("allEventsTitle")}</h1>
             <div className="home-container">
@@ -330,7 +328,8 @@ const Home = () => {
                             : event.name}
                         </h2>
                         <p className="event-location">
-                          {event.brojPrijavljenih} {t("peopleRegistered")} – {event.grad}
+                          {event.brojPrijavljenih} {t("peopleRegistered")} –{" "}
+                          {event.grad}
                         </p>
                         <div className="event-description md">
                           <ReactMarkdown

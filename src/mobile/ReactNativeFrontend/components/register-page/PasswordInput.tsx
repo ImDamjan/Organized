@@ -8,6 +8,8 @@ import {
   StyleSheet,
 } from "react-native";
 
+const PLACEHOLDER_COLOR = "#8A8A8A"; // fiksna, svetlija od #333
+
 type Props = {
   value: string;
   onChangeText: (value: string) => void;
@@ -15,11 +17,11 @@ type Props = {
   placeholder?: string;
 };
 
-function PasswordInput({ 
-  value, 
-  onChangeText, 
-  label = "Lozinka", 
-  placeholder 
+function PasswordInput({
+  value,
+  onChangeText,
+  label = "Lozinka",
+  placeholder,
 }: Props) {
   const [showPassword, setShowPassword] = useState(false);
 
@@ -33,9 +35,9 @@ function PasswordInput({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor="#888"
+          placeholderTextColor={PLACEHOLDER_COLOR} // ⬅️ fiksna placeholder boja
         />
-        <TouchableOpacity 
+        <TouchableOpacity
           onPress={() => setShowPassword(!showPassword)}
           style={styles.eyeButton}
         >
@@ -70,6 +72,7 @@ const styles = StyleSheet.create({
     borderColor: "#888",
     borderRadius: 6,
     paddingHorizontal: 10,
+    backgroundColor: "#FFF",
   },
   input: {
     fontFamily: "Rubik",

@@ -20,14 +20,23 @@ function ResetPasswordPage() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
+  // === Pravila lozinke (ista kao na RegisterPage) ===
+  const longEnough   = newPassword.length >= 7;            // > 6
+  const hasLetter    = /[A-Za-z]/.test(newPassword);
+  const hasNumber    = /\d/.test(newPassword);
+  const hasSymbol    = /[^A-Za-z0-9]/.test(newPassword);   // spec. znak
+  const passwordValid = longEnough && hasLetter && hasNumber && hasSymbol;
+
   const handleSubmit = async () => {
-    // minimalna validacija – bez promene UI-a
     if (!token.trim()) {
       Alert.alert("Greška", "Unesite token koji ste dobili na email.");
       return;
     }
-    if (newPassword.length < 6) {
-      Alert.alert("Greška", "Nova lozinka mora imati najmanje 6 karaktera.");
+    if (!passwordValid) {
+      Alert.alert(
+        "Greška",
+        "Lozinka mora imati najmanje 7 karaktera, bar jedno slovo, bar jedan broj i bar jedan specijalan znak."
+      );
       return;
     }
 
@@ -60,13 +69,34 @@ function ResetPasswordPage() {
     <View style={styles.container}>
       <Header />
       <Text style={styles.heading}>Promena lozinke</Text>
+
       <LabeledInput label="Token" value={token} onChangeText={setToken} />
+
       <LabeledInput
         label="Nova lozinka"
         value={newPassword}
         onChangeText={setNewPassword}
         secureTextEntry
       />
+
+      {/* Checklist – isto ponašanje kao na RegisterPage */}
+      {newPassword.length > 0 && (
+        <View style={{ marginTop: 6, marginLeft: 12, marginBottom: 16 }}>
+          <Text style={[styles.reqItem, longEnough ? styles.reqOk : styles.reqBad]}>
+            • najmanje 7 karaktera
+          </Text>
+          <Text style={[styles.reqItem, hasLetter ? styles.reqOk : styles.reqBad]}>
+            • bar jedno slovo (A–Z, a–z)
+          </Text>
+          <Text style={[styles.reqItem, hasNumber ? styles.reqOk : styles.reqBad]}>
+            • bar jedan broj (0–9)
+          </Text>
+          <Text style={[styles.reqItem, hasSymbol ? styles.reqOk : styles.reqBad]}>
+            • bar jedan spec. znak (!@#$…)
+          </Text>
+        </View>
+      )}
+
       <TouchableOpacity style={styles.button} onPress={handleSubmit}>
         <Text style={styles.buttonText}>Promeni lozinku</Text>
       </TouchableOpacity>
@@ -99,6 +129,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Rubik-Medium",
   },
+ 
+  reqItem: { fontSize: 12, fontFamily: "Rubik", marginTop: 2 },
+  reqOk: { color: "green" },
+  reqBad: { color: "#999" },
 });
 
 export default ResetPasswordPage;

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useUserContext } from "../UserContext";
 import "./Login.css";
 import { login } from "../services/api";
-import logo from '../assets/images/OrganizedLogo.png';
+import logo from "../assets/images/OrganizedLogo.png";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../context/LanguageContext";
 
@@ -67,7 +67,8 @@ const Login = ({ setShowLogin, onLoginSuccess }: Props) => {
           </button>
         </form>
         <p className="forgot-password-link">
-          {t("forgotPassword")} <a href="/forgot-password">{t("resetPassword")}</a>
+          {t("forgotPassword")}{" "}
+          <a href="/forgot-password">{t("resetPassword")}</a>
         </p>
         <p className="register-link">
           {t("noAccount")} <a href="/register">{t("registerHere")}</a>

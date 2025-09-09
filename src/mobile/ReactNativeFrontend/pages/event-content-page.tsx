@@ -8,7 +8,7 @@ import EventSchedule from "../components/event-content-page/EventSchedule";
 import EventCategories from "../components/event-content-page/EventCategories";
 import ParticipateButton from "../components/event-content-page/ParticipateButton";
 import { RouteProp } from "@react-navigation/native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL } from "../config";
 import Navbar from "../components/util/Navbar";
 import StaticMapView from "./../components/util/StaticMapView";
@@ -25,7 +25,6 @@ type Marker = {
 };
 
 type EventContentRouteProp = RouteProp<RootStackParamList, "EventContent">;
-
 type Props = { route: EventContentRouteProp };
 
 type EventData = {
@@ -55,7 +54,6 @@ type EventData = {
   }>;
 };
 
-// HTTPS→HTTP za lokalne IP/localhost (da RN <Image> ne puca na self-signed TLS)
 const toImageFriendly = (url: string) =>
   /^https:\/\//i.test(url) &&
   /(?:localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/i.test(url)
@@ -69,8 +67,12 @@ const toAbsolute = (path?: string) => {
   return toImageFriendly(`${API_URL}/${normalized}`);
 };
 
+const NAVBAR_BASE = 84;
+
 const EventContentPage: React.FC<Props> = ({ route }) => {
+  const insets = useSafeAreaInsets();
   const { eventId } = route.params;
+
   const [event, setEvent] = useState<EventData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +93,7 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
           const ticketsResponse = await api.get<any[]>(`/TicketTypes`);
           tickets = (ticketsResponse.data || []).filter((t) => t.eventId === eventId);
           setTicketsError(null);
-        } catch (te: any) {
+        } catch {
           setTicketsError("Greška pri učitavanju karata");
         } finally {
           setTicketsLoading(false);
@@ -99,7 +101,7 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
 
         setEvent({ ...eventResponse.data, karte: tickets });
         setError(null);
-      } catch (err: any) {
+      } catch {
         setError("Greška pri učitavanju događaja");
       } finally {
         setLoading(false);
@@ -109,7 +111,6 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
     fetchData();
   }, [eventId]);
 
-  // Izračun uvek (pre ranih return-ova)
   const { prijavljenih, preostalo } = useMemo(() => {
     const k = event?.karte || [];
     const prij = k.reduce((sum, t) => sum + (t.trenutnoRezervisano || 0), 0);
@@ -144,7 +145,6 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
   const eventLocation = event.adresa?.[0]?.koordinateAdrese;
   const addressLabel = event.adresa?.[0]?.label || "";
 
-  // Markeri iz sadržaja (isto kao ranije)
   const getStandMarkers = () => {
     if (!event?.sadrzaj) return [];
     const markers: Marker[] = [];
@@ -169,25 +169,17 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
 
   const standMarkers = getStandMarkers();
 
-  // LEGENDA ispod mape (uključuje fiksni crni "Centar događaja")
   const renderContentLegend = () => {
-    // Skupi unikatne tipove sadržaja
     const unique: { tip: string; color: string }[] = [];
     const seen = new Set<string>();
-
-    // 1) fiksno dodaj centar
     unique.push({ tip: "Centar događaja", color: "#000000" });
-
-    // 2) dodaj sve tipove iz sadržaja
     (event?.sadrzaj || []).forEach((s) => {
       if (!seen.has(s.tip)) {
         seen.add(s.tip);
         unique.push({ tip: s.tip, color: s.color });
       }
     });
-
     if (unique.length === 0) return null;
-
     return (
       <View style={styles.legendContainer}>
         {unique.map((content, idx) => (
@@ -200,18 +192,19 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
     );
   };
 
+  const bottomPad = NAVBAR_BASE + insets.bottom;
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.contentContainer}
+        contentContainerStyle={[styles.contentContainer, { paddingBottom: bottomPad }]}
         scrollEnabled={!mapInteracting}
         nestedScrollEnabled
       >
         <View style={styles.paddedContainer}>
           <SmallHeader />
 
-          {/* Header koristi prijavljenih i soldOut, bez "preostalo mesta" */}
           <EventHeader
             event={{
               id: event.id,
@@ -248,20 +241,18 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
                 onInteractChange={setMapInteracting}
               />
               <Text style={styles.mapAddressText}>{addressLabel}</Text>
-
-              {/* <-- VRAĆENA LEGENDA + "Centar događaja" */}
               {renderContentLegend()}
             </View>
           )}
 
           {(event.raspored?.length ?? 0) > 0 && (
-          <EventSchedule
-            schedule={event.raspored.map((item) => ({
-              time: item.vreme,
-              activity: item.aktivnost,
-              date: item.datum,
-            }))}
-          />
+            <EventSchedule
+              schedule={event.raspored.map((item) => ({
+                time: item.vreme,
+                activity: item.aktivnost,
+                date: item.datum,
+              }))}
+            />
           )}
 
           <ParticipateButton
@@ -281,7 +272,7 @@ const EventContentPage: React.FC<Props> = ({ route }) => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FAF4EF" },
   scrollView: { flex: 1 },
-  contentContainer: { paddingBottom: 80 },
+  contentContainer: { /* paddingBottom dinamički */ },
   paddedContainer: { paddingHorizontal: 16 },
   navbar: { position: "absolute", bottom: 0, left: 0, right: 0 },
   loaderContainer: {
@@ -291,24 +282,12 @@ const styles = StyleSheet.create({
   map: { height: 200, width: "100%" },
   mapAddressText: { marginTop: 8, fontFamily: "Rubik", color: "#333", fontSize: 14, textAlign: "center" },
 
-  // --- legenda ---
   legendContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    marginTop: 10,
-    marginBottom: 16,
+    flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: 10, marginBottom: 16,
   },
   legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    margin: 5,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: "#f5f5f5",
-    borderRadius: 10,
+    flexDirection: "row", alignItems: "center", margin: 5, borderWidth: 1,
+    borderColor: "#ccc", paddingHorizontal: 10, paddingVertical: 5, backgroundColor: "#f5f5f5", borderRadius: 10,
   },
   legendColor: { width: 16, height: 16, borderRadius: 8, marginRight: 5 },
   legendText: { fontSize: 12, fontFamily: "Rubik" },
