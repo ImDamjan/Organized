@@ -21,7 +21,6 @@ const CreateEventButton = () => {
 const styles = StyleSheet.create({
   button: {
     marginTop: 20,
-    marginBottom: -40,
     backgroundColor: "#B8651B",
     paddingVertical: 14,
     alignItems: "center",

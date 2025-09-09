@@ -29,6 +29,8 @@ interface TicketModalProps {
   initialTicket?: TicketType | null;
 }
 
+const PLACEHOLDER_COLOR = "#8A8A8A";
+
 const TicketModal = ({
   visible,
   onClose,
@@ -78,15 +80,12 @@ const TicketModal = ({
 
   // --- helperi za bezbedno parsiranje brojeva ---
   const parsePrice = (val: string) => {
-    // dozvoli unos sa zarezom (npr. "123,45")
     const normalized = val.replace(",", ".");
     const n = Number(normalized);
     return Number.isFinite(n) ? n : NaN;
   };
   const parseQty = (val: string) => {
-    // samo ceo broj
     const n = Number(val);
-    // odbacujemo decimalnu količinu; parseInt bi trpeo "12abc"
     return Number.isInteger(n) ? n : NaN;
   };
 
@@ -100,7 +99,6 @@ const TicketModal = ({
       return;
     }
 
-    // >>> NOVO: validacija cene i količine (moraju biti ≥ 0)
     const cenaNum = parsePrice(cena);
     const kolicinaNum = parseQty(maxKolicina);
 
@@ -125,7 +123,6 @@ const TicketModal = ({
       setIsSaving(false);
       return;
     }
-    // <<< KRAJ validacije
 
     if (vaziDo < vaziOd) {
       Alert.alert("Greška", "Datum završetka mora biti nakon datuma početka");
@@ -188,6 +185,7 @@ const TicketModal = ({
             value={naziv}
             onChangeText={setNaziv}
             placeholder="Unesite naziv"
+            placeholderTextColor={PLACEHOLDER_COLOR}
           />
 
           <Text style={styles.label}>Cena (RSD)*</Text>
@@ -197,6 +195,7 @@ const TicketModal = ({
             onChangeText={setCena}
             keyboardType="numeric"
             placeholder="Unesite cenu"
+            placeholderTextColor={PLACEHOLDER_COLOR}
           />
 
           <Text style={styles.label}>Opis*</Text>
@@ -206,6 +205,7 @@ const TicketModal = ({
             onChangeText={setOpis}
             multiline
             placeholder="Unesite opis"
+            placeholderTextColor={PLACEHOLDER_COLOR}
           />
 
           <View style={styles.rowContainer}>
@@ -257,6 +257,7 @@ const TicketModal = ({
             onChangeText={setMaxKolicina}
             keyboardType="numeric"
             placeholder="Unesite količinu"
+            placeholderTextColor={PLACEHOLDER_COLOR}
           />
 
           <View style={styles.buttonRow}>
