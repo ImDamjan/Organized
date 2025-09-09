@@ -286,7 +286,7 @@ const Home = () => {
                   placeholder={t("selectCategoriesPlaceholder")}
                   isClearable
                   isMulti
-                  classNamePrefix="react-select"
+                  classNamePrefix="react-select-home"
                 />
 
                 <Select
@@ -303,7 +303,7 @@ const Home = () => {
                   placeholder={t("selectCitiesPlaceholder")}
                   isClearable
                   isMulti
-                  classNamePrefix="react-select"
+                  classNamePrefix="react-select-home"
                 />
 
                 <DatePicker

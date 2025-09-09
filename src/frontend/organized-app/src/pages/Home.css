@@ -482,8 +482,8 @@ body {
 }
 
 
-/* === React-Select fiksne dimenzije + elipsa === */
-.react-select__control{
+/* === react-select-home fiksne dimenzije + elipsa === */
+.react-select-home__control{
   width: 200px;              /* ista širina kao ostali filteri */
   min-height: 45px;
   height: 45px;
@@ -491,17 +491,17 @@ body {
   box-shadow: 0 1px 3px rgba(0,0,0,.04);
 }
 
-.react-select__value-container{
+.react-select-home__value-container{
   padding: 0 14px;
   flex-wrap: nowrap;         /* ne prelamaj u više redova */
   overflow: hidden;          /* sakrij višak */
 }
 
-.react-select__multi-value{
+.react-select-home__multi-value{
   max-width: 100%;
 }
 
-.react-select__multi-value__label{
+.react-select-home__multi-value__label{
   overflow: hidden;
   text-overflow: ellipsis;   /* “tri tačke” po chipu */
   white-space: nowrap;
@@ -509,6 +509,19 @@ body {
 }
 
 /* da meni ne upada ispod drugih elemenata */
-.filters-wrapper .react-select__menu{
+.filters-wrapper .react-select-home__menu{
   z-index: 50;
+}
+
+
+/* Visina dropdown menija pre nego što se pojavi scroll */
+.react-select-home__menu,
+.react-select-home__menu-list{
+  max-height: 400px !important;   /* uskladi sa maxMenuHeight iz TSX */
+  overscroll-behavior: contain;
+}
+
+/* (Opcionalno) Širina menija – ako želiš da bude malo širi od kontrole */
+.react-select-home__menu{
+  min-width: 220px;    /* ili width: 200px; da prati kontrolu 1:1 */
 }
