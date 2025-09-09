@@ -221,9 +221,11 @@ const dictionaries: Record<Lang, Record<string,string>> = {
   registerFail: "Registracija nije uspela.",
   haveAccount: "Već imaš nalog?",
   loginHere: "Prijavi se ovde",
+  qrYourTickets: "Vaše karte",
   },
   en: {
     supplierPrefix:"Supplier",
+    qrYourTickets: "Your tickets",
     legendTitle:"Legend",
     myEvents: "My Events",
     organizedEvents: "Organized Events",

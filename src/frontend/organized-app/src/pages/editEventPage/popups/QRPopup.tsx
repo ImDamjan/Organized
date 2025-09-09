@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { getUserTicketsForEvent, getTicketTypeNamesByIds } from "../../../services/api";
+import { useLang } from "../../../context/LanguageContext";
 import "./QRPopup.css";
 
 type QRPopupProps = {
@@ -18,6 +19,7 @@ const QRPopup: React.FC<QRPopupProps> = ({ eventId, onClose }) => {
   const [page, setPage] = useState(0);
 
   const loader = useRef<HTMLDivElement | null>(null);
+  const { t } = useLang(); // DODATO
 
   // Fetch tickets for event with pagination
   const fetchTickets = useCallback(async () => {
@@ -95,10 +97,8 @@ const QRPopup: React.FC<QRPopupProps> = ({ eventId, onClose }) => {
   return (
     <div className="qr-popup-overlay" onClick={onClose}>
       <div className="qr-popup-modal" onClick={(e) => e.stopPropagation()}>
-        <button className="qr-popup-close" onClick={onClose}>
-          &times;
-        </button>
-        <h3 className="Naslov">Vaše karte</h3>
+        <button className="qr-popup-close" onClick={onClose}>&times;</button>
+        <h3 className="Naslov">{t("qrYourTickets")}</h3>
         <div className="qr-popup-list">
           {tickets.map((t, idx) => (
             <div key={t.ticketId + idx} className="qr-popup-item">
