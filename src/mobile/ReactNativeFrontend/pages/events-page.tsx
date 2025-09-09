@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootStackParamList } from "../navigation/types";
 import api from "../api/axios";
 import { API_URL } from "../config";
@@ -36,14 +37,17 @@ type Event = {
   owner?: { id?: string; userId?: string } | null;
 };
 
+const NAVBAR_BASE = 84;
+
 const EventsPage = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
+
   const [events, setEvents] = useState<Event[]>([]);
   const [filteredEvents, setFilteredEvents] = useState<Event[]>([]);
   const [searchText, setSearchText] = useState("");
   const [filterModalVisible, setFilterModalVisible] = useState(false);
 
-  // persist filtera (ostaju dok ne klikneš Resetuj)
   const [filters, setFilters] = useState<FiltersShape>({
     category: "",
     location: "",
@@ -56,7 +60,6 @@ const EventsPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [cacheBust, setCacheBust] = useState<number>(Date.now());
 
-  // helpers
   const toImageFriendly = (url: string) => {
     if (!url) return "";
     if (
@@ -80,15 +83,13 @@ const EventsPage = () => {
     const d = new Date(iso);
     d.setHours(23, 59, 59, 999);
     return d.getTime() >= Date.now();
-  };
+    };
 
-  // fetch
   const fetchData = useCallback(async () => {
     try {
       setError(null);
       const res = await api.get<Event[]>("/events");
       let all = res.data || [];
-      // samo nezavršeni
       all = all.filter(e => endOfDayNotPassed(e.datumZavrsetka));
       setEvents(all);
       setFilteredEvents(all);
@@ -122,11 +123,9 @@ const EventsPage = () => {
     }, [fetchData])
   );
 
-  // opseg helperi
   const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
   const endOfDay = (d: Date) => { const x = new Date(d); x.setHours(23,59,59,999); return x; };
 
-  // lokalni filteri
   const handleSearch = useCallback(() => {
     let filtered = [...events];
 
@@ -148,7 +147,6 @@ const EventsPage = () => {
       );
     }
 
-    // opseg datuma — presek intervala
     if (filters.startDate || filters.endDate) {
       const rangeStart = filters.startDate ? startOfDay(filters.startDate) : null;
       const rangeEnd   = filters.endDate   ? endOfDay(filters.endDate)     : null;
@@ -165,16 +163,11 @@ const EventsPage = () => {
     setFilteredEvents(filtered);
   }, [events, searchText, filters]);
 
-  useEffect(() => {
-    handleSearch();
-  }, [searchText, filters, events, handleSearch]);
+  useEffect(() => { handleSearch(); }, [searchText, filters, events, handleSearch]);
 
   const formatDate = (dateString: string) =>
     new Intl.DateTimeFormat("sr-Latn-RS", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
+      weekday: "long", day: "numeric", month: "long", year: "numeric",
     }).format(new Date(dateString));
 
   const onRefresh = useCallback(async () => {
@@ -183,12 +176,13 @@ const EventsPage = () => {
     setRefreshing(false);
   }, [fetchData]);
 
+  const bottomPad = NAVBAR_BASE + insets.bottom;
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.paddedContainer}>
         <SmallHeader />
 
-        {/* SearchBar sa “inline” filter dugmetom desno */}
         <View style={styles.searchWrap}>
           <SearchBar
             searchText={searchText}
@@ -203,7 +197,7 @@ const EventsPage = () => {
             hitSlop={{ top: 6, right: 6, bottom: 6, left: 6 }}
           >
             <Image
-              source={require("../assets/images/filter.png")} // ← zameni svojom putanjom
+              source={require("../assets/images/filter.png")}
               style={styles.filterIcon}
               resizeMode="contain"
             />
@@ -234,7 +228,7 @@ const EventsPage = () => {
         <FlatList
           data={filteredEvents}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.contentContainer}
+          contentContainerStyle={[styles.contentContainer, { paddingBottom: bottomPad }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#B8651B"]} />
@@ -265,31 +259,23 @@ const EventsPage = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FAF4EF" },
   paddedContainer: { paddingHorizontal: 16 },
-  contentContainer: { paddingBottom: 80 },
+  contentContainer: { /* paddingBottom dodajemo dinamički */ },
   navbar: { position: "absolute", bottom: 0, left: 0, right: 0 },
   loaderContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 16 },
   errorText: { color: "#FF0000", fontSize: 16 },
   noResults: { fontSize: 16, color: "#666" },
 
-  
-  searchWrap: {
-    position: "relative",
-    marginBottom: 8,
-  },
-  
+  searchWrap: { position: "relative", marginBottom: 8 },
   inlineFilterBtn: {
     position: "absolute",
-    right: 10,   
+    right: 10,
     top: 0,
     bottom: 0,
     width: 40,
     justifyContent: "center",
     alignItems: "center",
   },
-  filterIcon: {
-    width: 22,
-    height: 22,
-  },
+  filterIcon: { width: 22, height: 22 },
 });
 
 export default EventsPage;

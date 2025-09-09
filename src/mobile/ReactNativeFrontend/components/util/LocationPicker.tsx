@@ -13,7 +13,8 @@ type LocationPickerProps = {
   onLocationSelect: (location: { lat: number; lng: number }) => void;
   markerColor?: string;
   tipSadrzaja?: string;  
-  stand?: Stand;        
+  stand?: Stand;
+  onInteractChange?: (interacting: boolean) => void; // NEW: bubble up
 };
 
 const LocationPicker: React.FC<LocationPickerProps> = ({
@@ -23,11 +24,11 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
   markerColor = '#B8651B',
   tipSadrzaja,
   stand,
+  onInteractChange, // NEW
 }) => {
   const [location, setLocation] = React.useState(initialLocation);
 
   const markers = [];
-  
   if (eventLocation) {
     markers.push({
       lat: eventLocation.lat,
@@ -36,15 +37,14 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
       color: '#000000'
     });
   }
-  
   if (location) {
     markers.push({
       lat: location.lat,
       lng: location.lng,
       title: 'Lokacija štanda',
       color: markerColor,
-      ...(tipSadrzaja && { tip: tipSadrzaja }),         
-      ...(stand && { stands: [stand] }),              
+      ...(tipSadrzaja && { tip: tipSadrzaja }),
+      ...(stand && { stands: [stand] }),
     });
   }
 
@@ -65,6 +65,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
           setLocation(newLocation);
           onLocationSelect(newLocation);
         }}
+        onInteractChange={onInteractChange} // NEW: prosleđivanje
       />
     </View>
   );

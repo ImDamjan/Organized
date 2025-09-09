@@ -3,16 +3,28 @@ import { View, TouchableOpacity, StyleSheet, Image, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+const BASE_HEIGHT = 84; // osnovna visina bara bez safe area dna
 
 const Navbar = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
 
   const handleNavigation = (routeName: 'Events' | 'MyEvents' | 'Account') => {
     navigation.navigate(routeName);
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        {
+          paddingBottom: insets.bottom,
+          height: BASE_HEIGHT + insets.bottom,
+        },
+      ]}
+    >
       {/* Početna */}
       <TouchableOpacity
         style={styles.iconContainer}
@@ -71,7 +83,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    height: 84,
+    // height se dodaje dinamčki (BASE_HEIGHT + insets.bottom)
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#E0E0E0',
@@ -80,20 +92,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,                // mali razmak između ikonice i teksta
+    gap: 4,
   },
-  icon: {
-    width: 28,
-    height: 28,
-  },
-  iconMid: {
-    width: 34,
-    height: 34,
-  },
+  icon: { width: 28, height: 28 },
+  iconMid: { width: 34, height: 34 },
   label: {
-    fontSize: 11,          // sitna labela
-    color: '#333',      // diskretna braon nijansa
-    fontFamily: 'Rubik',   // ili 'Rubik-Regular' ako tako učitavaš
+    fontSize: 11,
+    color: '#333',
+    fontFamily: 'Rubik',
   },
 });
 

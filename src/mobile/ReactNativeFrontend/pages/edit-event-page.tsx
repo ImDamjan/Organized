@@ -1,4 +1,3 @@
-// src/pages/edit-event-page.tsx
 import React, { useEffect, useState } from "react";
 import {
   ScrollView,
@@ -9,7 +8,6 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RouteProp, useRoute, useNavigation } from "@react-navigation/native";
@@ -31,6 +29,8 @@ import { API_URL } from "../config";
 import api from "../api/axios";
 import categories from "../data/searchCategories.json";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
+const PLACEHOLDER_COLOR = "#8A8A8A";
 
 type EditEventRoute = RouteProp<RootStackParamList, "EditEvent">;
 type Navigation = NativeStackNavigationProp<RootStackParamList, "EditEvent">;
@@ -140,6 +140,7 @@ const mimeFromExt = (ext: string) => {
   if (ext === ".png") return "image/png";
   if (ext === ".webp") return "image/webp";
   if (ext === ".gif") return "image/gif";
+  if (ext === ".heic") return "image/heic";
   return "image/jpeg";
 };
 
@@ -151,6 +152,7 @@ const EditEventPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [mapInteracting, setMapInteracting] = useState(false);
+  const [locationInteracting, setLocationInteracting] = useState(false); // NEW
 
   const [form, setForm] = useState({
     naziv: "",
@@ -263,7 +265,6 @@ const EditEventPage: React.FC = () => {
         // [IMG] zapamti postojeću sliku (apsolutni URL)
         const abs = toAbsolute(ev.eventImage || (ev as any).image || null);
         setEventImageUrl(abs);
-        console.log("[EditEvent][IMG] existing image url =", abs);
       } catch (e: any) {
         console.error("Greška pri učitavanju događaja:", e?.message || e);
         Alert.alert("Greška", "Neuspešno učitavanje događaja.");
@@ -278,7 +279,7 @@ const EditEventPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      // --- Validacije (isti pristup kao do sada) ---
+      // --- Validacije ---
       const requiredFields = [
         { field: form.naziv, message: "Molimo unesite naziv događaja." },
         { field: form.organizator, message: "Molimo unesite organizatora događaja." },
@@ -317,7 +318,7 @@ const EditEventPage: React.FC = () => {
         return;
       }
 
-      // --- Priprema payload-a (format kao na backendu) ---
+      // --- Priprema payload-a ---
       const rasporedZaSlanje = (schedule || []).map((item) => ({
         datum: formatYMD(item.datum),
         vreme: formatHM(item.vreme),
@@ -373,31 +374,24 @@ const EditEventPage: React.FC = () => {
       const jsonStr = JSON.stringify(finalPayload);
       const formData = new FormData();
 
-      // [IMG] — uvek pošalji Image: nova iz pickera ili postojeća (download + append)
+      // [IMG] — nova iz pickera ili postojeća (download + append)
       try {
         if (imageUri) {
-  // robustno MIME mapiranje (uklj. heic)
-  const rawExt = (imageUri.split("?")[0].split(".").pop() || "jpg").toLowerCase();
-  const ext = rawExt === "jpeg" ? "jpg" : rawExt;
-  const type =
-    ext === "jpg" ? "image/jpeg" :
-    ext === "heic" ? "image/heic" :
-    `image/${ext}`;
-  formData.append("Image", { uri: imageUri, name: `cover.${ext}`, type } as any);
-  console.log("[EditEvent][IMG] using NEW picked image:", imageUri, "type:", type);
-} else if (eventImageUrl) {
-  // fallback: preuzmi postojeću (http → fajl) i pošalji je kao blob
-  const ext = extFromUrl(eventImageUrl);
-  const type = mimeFromExt(ext);
-  const name = `cover${ext}`;
-  const dest = FileSystem.cacheDirectory + name;
-  console.log("[EditEvent][IMG] downloading EXISTING image:", eventImageUrl, "->", dest, "type:", type);
-  const dl = await FileSystem.downloadAsync(eventImageUrl, dest);
-  console.log("[EditEvent][IMG] download status:", dl.status, "uri:", dl.uri);
-  formData.append("Image", { uri: dl.uri, name, type } as any);
-} else {
-  console.log("[EditEvent][IMG] WARNING: no image available to send");
-}
+          const rawExt = (imageUri.split("?")[0].split(".").pop() || "jpg").toLowerCase();
+          const ext = rawExt === "jpeg" ? "jpg" : rawExt;
+          const type =
+            ext === "jpg" ? "image/jpeg" :
+            ext === "heic" ? "image/heic" :
+            `image/${ext}`;
+          formData.append("Image", { uri: imageUri, name: `cover.${ext}`, type } as any);
+        } else if (eventImageUrl) {
+          const ext = extFromUrl(eventImageUrl);
+          const type = mimeFromExt(ext);
+          const name = `cover${ext}`;
+          const dest = FileSystem.cacheDirectory + name;
+          const dl = await FileSystem.downloadAsync(eventImageUrl, dest);
+          formData.append("Image", { uri: dl.uri, name, type } as any);
+        }
       } catch (imgErr: any) {
         console.log("[EditEvent][IMG] error while preparing Image:", imgErr?.message || imgErr);
       }
@@ -405,23 +399,8 @@ const EditEventPage: React.FC = () => {
       // Uvek EventData JSON
       formData.append("EventData", jsonStr);
 
-      // --- Logovi za dijagnostiku ---
       const base = (api as any)?.defaults?.baseURL || (typeof API_URL === "string" ? API_URL : "");
       const endpoint = `/Events/${eventId}`;
-      console.log("[EditEvent] eventId =", eventId);
-      console.log("[EditEvent] baseURL =", base);
-      console.log("[EditEvent] PUT endpoint =", endpoint, "=>", `${base}${endpoint}`);
-      console.log("[EditEvent] EventData length =", jsonStr.length);
-      console.log(
-        "[EditEvent] Counts => kategorije:",
-        kategorijeList.length,
-        "raspored:",
-        rasporedZaSlanje.length,
-        "karte:",
-        karteZaSlanje.length,
-        "sadrzaj:",
-        sadrzajArray.length
-      );
 
       const token =
         (await AsyncStorage.getItem("jwt")) ||
@@ -431,64 +410,31 @@ const EditEventPage: React.FC = () => {
 
       const headers: Record<string, string> = { Accept: "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
-      console.log("[EditEvent] Headers keys =", Object.keys(headers));
-      console.log("[AXIOS][REQ] PUT", `${base}${endpoint}`, "Auth:", token ? "Bearer ✓" : "none");
 
-      // — Primarni pokušaj: axios (ne setovati Content-Type ručno!)
       try {
         const res = await api.put(endpoint, formData, { headers });
-        console.log("[EditEvent] Axios PUT status =", res.status);
-        try {
-          const preview =
-            typeof res.data === "string" ? res.data.slice(0, 800) : JSON.stringify(res.data).slice(0, 800);
-          console.log("[EditEvent] Axios response preview =", preview);
-        } catch {}
         Alert.alert("Uspeh", "Događaj je uspešno izmenjen.");
         navigation.goBack();
         return;
       } catch (axErr: any) {
-        console.log("[EditEvent] Axios PUT error:", axErr?.message || axErr);
-        if (axErr?.response) {
-          console.log("[EditEvent] Axios error status =", axErr.response.status);
-          try {
-            const preview =
-              typeof axErr.response.data === "string"
-                ? axErr.response.data.slice(0, 800)
-                : JSON.stringify(axErr.response.data).slice(0, 800);
-            console.log("[EditEvent] Axios error data preview =", preview);
-          } catch {}
-        }
-
-        // — Fallback na fetch ako je "Network Error"
         const isNetworkErr =
           !axErr?.response || String(axErr?.message || "").toLowerCase().includes("network error");
         if (isNetworkErr) {
-          console.log("[EditEvent] Falling back to fetch PUT...");
           const fullUrl = `${base}${endpoint}`;
-          try {
-            const resp = await fetch(fullUrl, {
-              method: "PUT",
-              headers: headers as any, // samo Accept (+ Authorization)
-              body: formData as any, // RN doda boundary automatski
-            });
-            console.log("[EditEvent] fetch status =", resp.status);
-            const text = await resp.text();
-            console.log("[EditEvent] fetch body preview =", text.slice(0, 1200));
-            if (!resp.ok) {
-              throw new Error(`Fetch HTTP ${resp.status}: ${text}`);
-            }
-            Alert.alert("Uspeh", "Događaj je uspešno izmenjen.");
-            navigation.goBack();
-            return;
-          } catch (fErr: any) {
-            console.log("[EditEvent] Fetch fallback error:", fErr?.message || fErr);
-          }
+          const resp = await fetch(fullUrl, {
+            method: "PUT",
+            headers: headers as any,
+            body: formData as any,
+          });
+          const text = await resp.text();
+          if (!resp.ok) throw new Error(`Fetch HTTP ${resp.status}: ${text}`);
+          Alert.alert("Uspeh", "Događaj je uspešno izmenjen.");
+          navigation.goBack();
+          return;
         }
-
         throw axErr;
       }
     } catch (err: any) {
-      console.log("[EditEvent] Final error updating event ->", err?.message || err);
       Alert.alert("Greška", err?.message || "Došlo je do greške");
     } finally {
       setIsSubmitting(false);
@@ -502,31 +448,38 @@ const EditEventPage: React.FC = () => {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      <ScrollView style={styles.container} scrollEnabled={!mapInteracting}>
+      <ScrollView
+        style={styles.container}
+        scrollEnabled={!(mapInteracting || locationInteracting)} // NEW
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
+      >
         <Text style={styles.heading}>Uredite događaj</Text>
 
-        
-       
         <PhotoPicker imageUri={imageUri || eventImageUrl || ""} onPickImage={setImageUri} />
 
-        {/* ——— identičan raspored kao CreateEventPage ——— */}
+        {/* Naziv */}
         <Text style={styles.label}>Naziv događaja*</Text>
         <TextInput
           style={styles.input}
           value={form.naziv}
           onChangeText={(v) => handleChange("naziv", v)}
           placeholder="Unesite naziv"
+          placeholderTextColor={PLACEHOLDER_COLOR}
           maxLength={50}
         />
 
+        {/* Organizator */}
         <Text style={styles.label}>Organizator događaja*</Text>
         <TextInput
           style={styles.input}
           value={form.organizator}
           onChangeText={(v) => handleChange("organizator", v)}
           placeholder="Unesite organizatora događaja"
+          placeholderTextColor={PLACEHOLDER_COLOR}
         />
 
+        {/* Opis */}
         <Text style={styles.label}>Opis*</Text>
         <TextInput
           style={[styles.input, { textAlignVertical: "top", height: 120 }]}
@@ -535,6 +488,7 @@ const EditEventPage: React.FC = () => {
           onChangeText={(v) => handleChange("opis", v)}
           maxLength={2000}
           placeholder="Podržava **bold**, _italic_, liste, linkove i emotikone 🙂"
+          placeholderTextColor={PLACEHOLDER_COLOR}
         />
 
         <View style={styles.mdPreviewBox}>
@@ -544,6 +498,7 @@ const EditEventPage: React.FC = () => {
           </Markdown>
         </View>
 
+        {/* Datumi */}
         <Text style={styles.label}>Datum početka*</Text>
         <TouchableOpacity style={styles.dateInput} onPress={() => setShowStartDatePicker(true)}>
           <Text style={!form.datumPocetka ? styles.placeholderText : {}}>
@@ -592,11 +547,13 @@ const EditEventPage: React.FC = () => {
           />
         )}
 
+        {/* Lokacija */}
         <Text style={styles.label}>Adresa*</Text>
         <LocationSearch
           value={form.adresa}
           onChangeText={(text) => handleChange("adresa", text)}
           onLocationFound={onLocationFound}
+          onInteractChange={setLocationInteracting} // NEW
         />
 
         {form.koordinate.lat !== 0 && form.koordinate.lng !== 0 && (
@@ -612,12 +569,14 @@ const EditEventPage: React.FC = () => {
           </View>
         )}
 
+        {/* Grad/Država (read-only) */}
         <Text style={styles.label}>Grad*</Text>
         <TextInput
           style={[styles.input, { backgroundColor: "#f0f0f0", color: "#666" }]}
           value={form.grad}
           editable={false}
           placeholder={isGeocoding ? "Pronalazim grad..." : "Grad će biti automatski određen"}
+          placeholderTextColor={PLACEHOLDER_COLOR}
         />
 
         <Text style={styles.label}>Država*</Text>
@@ -626,8 +585,10 @@ const EditEventPage: React.FC = () => {
           value={form.drzava}
           editable={false}
           placeholder="Srbija"
+          placeholderTextColor={PLACEHOLDER_COLOR}
         />
 
+        {/* Kategorije */}
         <Text style={styles.label}>Kategorije</Text>
         <View style={styles.pickerContainer}>
           <Picker
@@ -640,12 +601,14 @@ const EditEventPage: React.FC = () => {
               }
             }}
             style={styles.picker}
+            itemStyle={styles.pickerItem} 
+            mode="dropdown"
           >
-            <Picker.Item label="Dodaj kategoriju" value="" style={styles.pickerPlaceholder} />
+            <Picker.Item label="Dodaj kategoriju" value="" color="#8A8A8A" />
             {categories
               .filter((category) => !kategorijeList.includes(category))
               .map((category, index) => (
-                <Picker.Item key={index} label={category} value={category} />
+                <Picker.Item key={index} label={category} value={category} color="#333333" />
               ))}
           </Picker>
         </View>
@@ -725,7 +688,7 @@ const styles = StyleSheet.create({
   dateInput: {
     borderWidth: 1, borderColor: "#aaa", borderRadius: 6, padding: 10, marginBottom: 12, justifyContent: "center", height: 40,
   },
-  placeholderText: { color: "#707070ff" },
+  placeholderText: { color: PLACEHOLDER_COLOR },
   invalidInput: { borderColor: "#ff0000", backgroundColor: "#fff0f0" },
   errorText: { color: "#ff0000", fontSize: 12, marginTop: -8, marginBottom: 12 },
   kategorijeContainer: { flexDirection: "row", flexWrap: "wrap", marginTop: 5 },
@@ -743,8 +706,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.7)", zIndex: 1000,
   },
   pickerContainer: { borderWidth: 1, borderColor: "#aaa", borderRadius: 6, marginBottom: 12, overflow: "hidden" },
-  picker: { height: 50, width: "100%" },
-  pickerPlaceholder: { color: "#707070ff", fontSize: 15 },
+  picker: { height: Platform.OS === "android" ? 52 : 50, width: "100%" }, 
+  pickerItem: { fontSize: 14 },
+  pickerPlaceholder: { color: PLACEHOLDER_COLOR, fontSize: 15 },
   cancelBtn: { backgroundColor: "#333333", paddingVertical: 14, borderRadius: 10, alignItems: "center", marginBottom: 40 },
   cancelBtnText: { color: "#fff", fontWeight: "bold", fontSize: 16, fontFamily: "Rubik" },
   mdPreviewBox: {

@@ -17,7 +17,7 @@ type StaticMapViewProps = {
   zoom?: number;
   style?: any;
   onPress?: (e: { nativeEvent: { latitude: number; longitude: number } }) => void;
-  onInteractChange?: (interacting: boolean) => void;
+  onInteractChange?: (interacting: boolean) => void; // NEW: roditelj može da gasi ScrollView
 };
 
 const buildMarkersForHtml = (markers: Marker[]) => {
@@ -58,7 +58,7 @@ const StaticMapView: React.FC<StaticMapViewProps> = ({
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     html, body { margin:0; padding:0; height:100%; width:100%; }
-    #map { height:100%; width:100%; }
+    #map { height:100%; width:100%; touch-action:none; }
     .leaflet-tooltip {
       font-size:14px;
       background:rgba(255,255,255,0.9);
@@ -66,12 +66,37 @@ const StaticMapView: React.FC<StaticMapViewProps> = ({
       border-radius:4px;
       padding:8px;
     }
-    /* Fallback sakrivanje attribution-a ako se nekako pojavi */
     .leaflet-control-attribution { display:none !important; }
+    .lockOverlay {
+      position:absolute;
+      inset:8px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    }
+    .badge {
+      background:rgba(0,0,0,0.65);
+      color:#fff;
+      padding:8px 12px;
+      border-radius:999px;
+      font-size:12px;
+      letter-spacing:0.2px;
+    }
+    .active .badge { display:none; }
+    .modeChip {
+      position:absolute; bottom:10px; right:10px;
+      background:rgba(0,0,0,0.75); color:#fff; padding:6px 10px; border-radius:999px; 
+      font-size:12px; display:none;
+    }
+    .active .modeChip { display:block; }
   </style>
 </head>
 <body>
   <div id="map"></div>
+  <div class="lockOverlay"><div class="badge">Zadrži prst da pomeraš mapu</div></div>
+  <div class="modeChip">Režim pomeranja — pusti da izađeš</div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const post = (type, value) => {
@@ -84,19 +109,89 @@ const StaticMapView: React.FC<StaticMapViewProps> = ({
     const MAP_ZOOM = ${zoom};
     const MARKERS = ${JSON.stringify(markersPayload)};
 
-    // attributionControl: false uklanja watermark/attribution
-    const map = L.map('map', { zoomControl: true, attributionControl: false })
-      .setView([MAP_CENTER.lat, MAP_CENTER.lng], MAP_ZOOM);
+    const map = L.map('map', { 
+      zoomControl: true, 
+      attributionControl: false, 
+      inertia: true,
+      inertiaDeceleration: 3000, // glatkije
+      tap: false // spreči dvostruki tap/pogrešne tapove
+    }).setView([MAP_CENTER.lat, MAP_CENTER.lng], MAP_ZOOM);
 
-    // Bez 'attribution' opcije – ništa se ne prikazuje u uglu
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {}).addTo(map);
 
-    // Interakcije za gašenje/paljenje parent ScrollView-a
-    ['mousedown','touchstart','dragstart','zoomstart'].forEach(evt => map.on(evt, () => post('INTERACT', true)));
-    ['mouseup','touchend','dragend','zoomend'].forEach(evt => map.on(evt, () => post('INTERACT', false)));
+    // --- Kontrola modova: dragging je default OFF, pali se na long-press ---
+    let active = false;
+    let pressed = false;
+    let pressTimer = null;
+    let didDrag = false;
 
-    ${onPress ? `map.on('click', function(e){ post('CLICK', { latitude: e.latlng.lat, longitude: e.latlng.lng }); });` : ""}
+    map.dragging.disable();
+    map.scrollWheelZoom.disable();
+    map.doubleClickZoom.disable();
+    map.boxZoom.disable();
+    // map.tap je već false gore
 
+    const enterActive = () => {
+      if (active) return;
+      active = true;
+      map.dragging.enable();
+      document.body.classList.add('active');
+      post('INTERACT', true); // obavesti RN da ugasi parent skrol
+    };
+
+    const exitActive = () => {
+      if (!active) return;
+      active = false;
+      map.dragging.disable();
+      document.body.classList.remove('active');
+      post('INTERACT', false); // dozvoli parent skrol
+    };
+
+    const LONG_PRESS_MS = 220;
+
+    const clearPressTimer = () => {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    };
+
+    // Detekcija draga radi sprečavanja lažnog 'click' nakon pomeranja
+    map.on('dragstart', () => { didDrag = true; });
+    map.on('dragend', () => { setTimeout(()=> didDrag = false, 50); });
+
+    const startPress = () => {
+      pressed = true;
+      clearPressTimer();
+      pressTimer = setTimeout(() => {
+        if (pressed) enterActive();
+      }, LONG_PRESS_MS);
+    };
+
+    const endPress = () => {
+      pressed = false;
+      clearPressTimer();
+      // ako je aktivan mod, izlazak čim korisnik pusti prst
+      if (active) {
+        // mali delay da se ne iseče inercija neprijatno
+        setTimeout(exitActive, 60);
+      }
+    };
+
+    // Pointer/touch/mouse događaji
+    const el = document.getElementById('map');
+    el.addEventListener('touchstart', startPress, { passive: true });
+    el.addEventListener('mousedown', startPress);
+    el.addEventListener('touchend', endPress);
+    el.addEventListener('mouseup', endPress);
+    el.addEventListener('mouseleave', endPress);
+
+    // Klik za biranje lokacije (samo ako nije bilo draga)
+    ${onPress ? `
+    map.on('click', function(e){
+      if (didDrag) return; // ne tretiraj završetak draga kao klik
+      post('CLICK', { latitude: e.latlng.lat, longitude: e.latlng.lng });
+    });
+    ` : ""}
+
+    // Markeri
     for (var i = 0; i < MARKERS.length; i++) {
       var m = MARKERS[i];
       var html = '<div style="background-color:' + m.color + ';width:24px;height:24px;border-radius:50%;border:2px solid white;display:flex;justify-content:center;align-items:center;font-weight:bold;color:white">' + (m.isCenter ? 'C' : m.initial) + '</div>';
@@ -137,7 +232,7 @@ const StaticMapView: React.FC<StaticMapViewProps> = ({
           style={styles.webview}
           javaScriptEnabled
           domStorageEnabled
-          scrollEnabled={false}
+          scrollEnabled={false}       // mapu pomeramo unutar Leaflet-a, ne WebView skrol
           onMessage={handleMessage}
         />
       </View>

@@ -90,7 +90,7 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
     try {
       console.log('[Participate] GET /users/me');
       const res = await api.get('/users/me');
-      const w = res?.data?.wallet ?? res?.data?.Wallet;
+      const w = (res?.data as any)?.wallet ?? (res?.data as any)?.Wallet;
       console.log('[Participate] wallet from /users/me =', w);
       if (typeof w === 'number') setWallet(w);
       else if (typeof w === 'string') setWallet(parseFloat(w));
@@ -99,7 +99,7 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
       console.log('[Participate] /users/me failed, try /users/wallet', e);
       try {
         const r = await api.get('/users/wallet');
-        const w = r?.data?.wallet ?? r?.data;
+        const w = (r?.data as any)?.wallet ?? (r?.data as any);
         console.log('[Participate] wallet from /users/wallet =', w);
         if (typeof w === 'number') setWallet(w);
         else if (typeof w === 'string') setWallet(parseFloat(w));
@@ -117,6 +117,7 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
   };
 
   const addWallet = async (amount: number) => {
+    if (amount <= 0) return; // nema potrebe za refund-om ako nije skidano
     console.log('[Participate] REFUND /users/wallet/add amount =', amount);
     try {
       await api.post('/users/wallet/add', { amount });
@@ -136,9 +137,12 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
     setModalVisible(true);
   };
 
-  // kupovina — subtract → purchase → (refund on fail)
+  // kupovina — (opciono) subtract → purchase → (refund on fail)
   const purchase = async () => {
-    if (Object.keys(qty).length === 0 || total <= 0) {
+    const selectedCount = Object.values(qty).reduce((a, b) => a + b, 0);
+
+    // ✅ "Korpa prazna" = ništa nije izabrano, ne "ukupno <= 0"
+    if (selectedCount === 0) {
       Alert.alert('Korpa je prazna', 'Dodajte bar jednu kartu.');
       return;
     }
@@ -158,9 +162,11 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
 
     setPurchasing(true);
     try {
-      // 1) server-side skidanje sredstava
+      // 1) server-side skidanje sredstava (samo ako ukupno > 0)
       try {
-        await subtractWallet(total);
+        if (total > 0) {
+          await subtractWallet(total);
+        }
       } catch (e: any) {
         console.log('[Participate] subtract error:', e?.response?.status, e?.response?.data || e?.message);
         const msg =
@@ -189,24 +195,24 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
         const tt = tickets.find((x) => x.id === id);
         if (tt) tt.trenutnoRezervisano = (tt.trenutnoRezervisano || 0) + q;
       });
-      if (wallet != null) setWallet(Math.max(0, wallet - total));
+      if (wallet != null && total > 0) setWallet(Math.max(0, wallet - total));
 
-      const purchasedIds: string[] = res?.data?.ticketIds || [];
+      const purchasedIds: string[] = (res?.data as any)?.ticketIds || [];
       const count = purchasedIds.length;
       Alert.alert('Uspešno', `Kupljeno ${count} karata za „${eventName}”.`);
 
-     
+      // e-mail sa kartama (best-effort)
       try {
         const me = await api.get('/users/me');
-        const toEmail = me?.data?.email || me?.data?.Email;
+        const toEmail = (me?.data as any)?.email || (me?.data as any)?.Email;
 
         if (toEmail && purchasedIds.length > 0) {
           await api.post('/api/email/send-ticket', {
-  toEmail,                                       // SendTicketEmailDto.ToEmail
-  subject: `Vaše karte za ${eventName}`,         // ...Subject
-  body: `Zdravo,\n\nu prilogu su vaši QR kodovi ...`, // ...Body
-  ticketIds: purchasedIds,                       // ...TicketIds
-});
+            toEmail,                                       // SendTicketEmailDto.ToEmail
+            subject: `Vaše karte za ${eventName}`,         // ...Subject
+            body: `Zdravo,\n\nu prilogu su vaši QR kodovi ...`, // ...Body
+            ticketIds: purchasedIds,                       // ...TicketIds
+          });
           Alert.alert('OK', 'Karte su poslate na vaš mejl.');
         } else {
           Alert.alert('Info', 'Karte kupljene. E-mail poslat neće biti jer nedostaje adresa.');
@@ -215,13 +221,12 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
         console.log('[Participate] send-tickets error:', mailErr?.response?.status, mailErr?.response?.data || mailErr?.message);
         Alert.alert('Info', 'Karte su kupljene. Slanje mejla trenutno nije uspelo.');
       }
-      // ————————————————————————————————————————————————————————————————
 
       resetCart();
       setModalVisible(false);
     } catch (e: any) {
       console.log('[Participate] purchase error:', e?.response?.status, e?.response?.data || e?.message);
-      // refund (best-effort)
+      // refund (best-effort) — samo ako je bilo skidanja
       await addWallet(total);
       const msg =
         e?.response?.data?.message ||
@@ -334,10 +339,10 @@ const ParticipateButton: React.FC<ParticipateButtonProps> = ({
                     <TouchableOpacity
                       style={[
                         styles.primaryBtn,
-                        (purchasing || total <= 0) && styles.primaryBtnDisabled,
+                        (purchasing || selectedCount === 0) && styles.primaryBtnDisabled,
                       ]}
                       onPress={purchase}
-                      disabled={purchasing || total <= 0}
+                      disabled={purchasing || selectedCount === 0}
                     >
                       {purchasing ? (
                         <ActivityIndicator color="white" />
