@@ -232,7 +232,11 @@ const dictionaries: Record<Lang, Record<string,string>> = {
   registerFail: "Registracija nije uspela.",
   haveAccount: "Već imaš nalog?",
   loginHere: "Prijavi se ovde",
-  qrYourTickets: "Vaše karte",
+  resetPasswordTokenLabel: "Token",
+  resetPasswordTokenPlaceholder: "Unesi token iz emaila",
+  resetPasswordTokenInvalid: "Unesi validan token.",
+  resetPasswordChanging: "Menjam...",
+  resetPasswordChangeButton: "Promeni lozinku",
   },
   en: {
     calendarMonthLabel: "Month",
@@ -457,6 +461,11 @@ const dictionaries: Record<Lang, Record<string,string>> = {
     registerFail: "Registration failed.",
     haveAccount: "Already have an account?",
     loginHere: "Log in here",
+    resetPasswordTokenLabel: "Token",
+    resetPasswordTokenPlaceholder: "Enter the token from the email",
+    resetPasswordTokenInvalid: "Enter a valid token.",
+    resetPasswordChanging: "Changing...",
+    resetPasswordChangeButton: "Change password",
   }
 };
 
