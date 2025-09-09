@@ -14,15 +14,15 @@ import {
 import { useLang } from "../../context/LanguageContext";
 
 const categoriesOptions = [
-  { label: "Obrazovanje", value: "obrazovanje" },
-  { label: "Na otvorenom", value: "na_otvorenom" },
-  { label: "Muzika", value: "muzika" },
-  { label: "Sport", value: "sport" },
-  { label: "Zabava", value: "zabava" },
-  { label: "Hrana", value: "hrana" },
-  { label: "Piće", value: "pice" },
-  { label: "Smeštaj", value: "smestaj" },
-  { label: "Ostalo", value: "ostalo" },
+  { label: "Obrazovanje", value: "Obrazovanje" },
+  { label: "Na otvorenom", value: "Na otvorenom" },
+  { label: "Zdravlje", value: "Zdravlje" },
+  { label: "Tehnologija", value: "Tehnologija" },
+  { label: "Putovanja", value: "Putovanja" },
+  { label: "Finansije", value: "Finansije" },
+  { label: "Zabava", value: "Zabava" },
+  { label: "Sport", value: "Sport" },
+  
 ];
 
 type props = {

@@ -213,18 +213,13 @@ const Home = () => {
 
   const categoryOptions = categories.map((cat) => ({
     label: cat,
-    value: cat.toLowerCase().replace(/\s+/g, "_"),
+    value: cat,
   }));
 
   const cityOptions = availableCities.map((city) => ({
     label: city,
     value: city.replace(/\s+/g, "_"),
   }));
-
-  const formatirajKategoriju = (tekst: string) => {
-    const s = tekst.replace(/_/g, " ").toLowerCase();
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  };
 
   const { t } = useLang();
 
@@ -393,7 +388,7 @@ const Home = () => {
                         <div>
                           {event.kategorije?.map((k, i) => (
                             <span key={i} className="category-button">
-                              {formatirajKategoriju(k)}
+                              {k}
                             </span>
                           ))}
                         </div>
