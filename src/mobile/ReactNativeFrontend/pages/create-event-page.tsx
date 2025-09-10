@@ -10,7 +10,6 @@ import {
   Modal,
   ActivityIndicator,
   Platform,
-  useColorScheme,
 } from "react-native";
 import api from "../api/axios";
 import { API_URL } from "../config";
@@ -34,16 +33,6 @@ import Markdown from "react-native-markdown-display";
 // Uniformna boja placeholdera (fiksna, ne zavisi od teme)
 const PLACEHOLDER_COLOR = "#8A8A8A";
 
-/* =========================
-   VALIDACIJA SADRŽAJA
-   ========================= */
-// samo slova (uklj. dijakritike) i razmaci
-const RE_SAMO_SLOVA = /^[\p{L}\s]+$/u;
-// slova, brojevi, razmaci i uobičajeni znakovi (escape-ovana kosa crta)
-const RE_NAZIV_ILI_DOBAVLJAC = /^[\p{L}\p{N}\s.,\-_\/&()#+!?:;'"@%]*$/u;
-// samo cifre (ceo broj >= 0)
-const RE_SAMO_CIFRE = /^\d+$/;
-
 type SadrzajVM = {
   tip: string;
   color: string;
@@ -54,6 +43,13 @@ type SadrzajVM = {
     stavke: { imeStavke: string; kolicinaStavke: string }[];
   }[];
 };
+
+// samo slova (uklj. dijakritike) i razmaci
+const RE_SAMO_SLOVA = /^[\p{L}\s]+$/u;
+// slova, brojevi, razmaci i uobičajeni znakovi (escape-ovana kosa crta)
+const RE_NAZIV_ILI_DOBAVLJAC = /^[\p{L}\p{N}\s.,\-_\/&()#+!?:;'"@%]*$/u;
+// samo cifre (ceo broj >= 0)
+const RE_SAMO_CIFRE = /^\d+$/;
 
 function validateSadrzajForSubmit(
   sadrzaj: SadrzajVM[]
@@ -71,8 +67,6 @@ function validateSadrzajForSubmit(
     !!(st && (!isEmptyStr(st.imeStavke) || !isEmptyStr(st.kolicinaStavke)));
 
   const standTouched = (stand: SadrzajVM["stand"][number]) => {
-    // Ako je štand uopšte prisutan u listi, smatramo da je "započet".
-    // Dodatno, gledamo i polja za svaki slučaj.
     if (stand == null) return false;
     if (!isEmptyStr(stand.nazivStanda)) return true;
     if (!isEmptyStr(stand.dobavljac)) return true;
@@ -89,45 +83,29 @@ function validateSadrzajForSubmit(
     const imaStandova = !!item.stand && item.stand.length > 0;
     const imaBoju = !isEmptyStr(item.color);
 
-    // potpuno prazan red (nema tipa, boje ni štandova) — ignorišemo
     if (!tipSet && !imaStandova && !imaBoju) continue;
 
-    // ako ima štandova ili boje, a nema tipa → tražimo tip
     if (!tipSet && (imaStandova || imaBoju)) {
       return { ok: false, message: `Unesite "Tip sadržaja" (sadržaj #${si + 1}).` };
     }
 
-    // odavde: TIP JE POSTAVLJEN → bar jedan štand obavezno
     if (tipSet) {
       if (!imaStandova) {
-        return {
-          ok: false,
-          message: `Dodajte barem jedan štand (sadržaj #${si + 1}).`,
-        };
+        return { ok: false, message: `Dodajte barem jedan štand (sadržaj #${si + 1}).` };
       }
     }
 
-    // imamo tip → ovaj sadržaj računamo kao "popunjen" (pod uslovom da prođe štand validacija)
     imaValidnoPopunjenSadrzaj = true;
 
-    // štandovi: ako je ijedan "započet", mora sve da bude popunjeno + validno
     for (let ti = 0; ti < item.stand.length; ti++) {
       const stand = item.stand[ti];
 
       if (!standTouched(stand)) {
-        // Ako iz nekog razloga "prazan" štand postoji (teorijski), tražimo da se popuni ili ukloni.
-        return {
-          ok: false,
-          message: `Popunite ili uklonite prazan štand (sadržaj #${si + 1}, štand #${ti + 1}).`,
-        };
+        return { ok: false, message: `Popunite ili uklonite prazan štand (sadržaj #${si + 1}, štand #${ti + 1}).` };
       }
 
-      // naziv štanda
       if (isEmptyStr(stand.nazivStanda)) {
-        return {
-          ok: false,
-          message: `Polje "Naziv štanda" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}).`,
-        };
+        return { ok: false, message: `Polje "Naziv štanda" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}).` };
       }
       if (!RE_NAZIV_ILI_DOBAVLJAC.test(stand.nazivStanda!.trim())) {
         return {
@@ -136,12 +114,8 @@ function validateSadrzajForSubmit(
         };
       }
 
-      // dobavljač
       if (isEmptyStr(stand.dobavljac)) {
-        return {
-          ok: false,
-          message: `Polje "Dobavljač" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}).`,
-        };
+        return { ok: false, message: `Polje "Dobavljač" je obavezno (sadržaj #${si + 1}, štand #${ti + 1}).` };
       }
       if (!RE_NAZIV_ILI_DOBAVLJAC.test(stand.dobavljac!.trim())) {
         return {
@@ -150,20 +124,12 @@ function validateSadrzajForSubmit(
         };
       }
 
-      // lokacija
       if (lokacijaIsZero(stand.lokacija)) {
-        return {
-          ok: false,
-          message: `Odaberite lokaciju na mapi (sadržaj #${si + 1}, štand #${ti + 1}).`,
-        };
+        return { ok: false, message: `Odaberite lokaciju na mapi (sadržaj #${si + 1}, štand #${ti + 1}).` };
       }
 
-      // stavke: bar jedna, i svaka kompletna
       if (!stand.stavke || stand.stavke.length === 0) {
-        return {
-          ok: false,
-          message: `Dodajte barem jednu stavku (sadržaj #${si + 1}, štand #${ti + 1}).`,
-        };
+        return { ok: false, message: `Dodajte barem jednu stavku (sadržaj #${si + 1}, štand #${ti + 1}).` };
       }
 
       for (let k = 0; k < stand.stavke.length; k++) {
@@ -206,7 +172,6 @@ function validateSadrzajForSubmit(
     }
   }
 
-  // ako ni jedan sadržaj sa unetim tipom ne postoji
   if (!imaValidnoPopunjenSadrzaj) {
     return { ok: false, message: "Molimo dodajte i popunite barem jedan sadržaj." };
   }
@@ -214,13 +179,12 @@ function validateSadrzajForSubmit(
   return { ok: true };
 }
 
-
 const CreateEventPage = () => {
   const [imageUri, setImageUri] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [mapInteracting, setMapInteracting] = useState(false);
-  const [locationInteracting, setLocationInteracting] = useState(false); // NEW
+  const [locationInteracting, setLocationInteracting] = useState(false);
 
   const [form, setForm] = useState({
     naziv: "",
@@ -247,9 +211,7 @@ const CreateEventPage = () => {
   const navigation = useNavigation<NavigationProp>();
 
   const [editTicketModalVisible, setEditTicketModalVisible] = useState(false);
-  const [currentTicketIndex, setCurrentTicketIndex] = useState<number | null>(
-    null
-  );
+  const [currentTicketIndex, setCurrentTicketIndex] = useState<number | null>(null);
   const [editedTicket, setEditedTicket] = useState<TicketType>({
     naziv: "",
     cena: 0,
@@ -267,12 +229,8 @@ const CreateEventPage = () => {
   const [tempStartDate, setTempStartDate] = useState(new Date());
   const [tempEndDate, setTempEndDate] = useState(new Date());
 
-  const [schedule, setSchedule] = useState<
-    { datum: Date; vreme: Date; aktivnost: string }[]
-  >([]);
-
+  const [schedule, setSchedule] = useState<{ datum: Date; vreme: Date; aktivnost: string }[]>([]);
   const [karte, setKarte] = useState<TicketType[]>([]);
-
   const [sadrzaj, setSadrzaj] = useState<
     {
       tip: string;
@@ -292,10 +250,7 @@ const CreateEventPage = () => {
   };
 
   const formatTime = (date: Date) => {
-    return date.toLocaleTimeString("sr-RS", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return date.toLocaleTimeString("sr-RS", { hour: "2-digit", minute: "2-digit" });
   };
 
   const handlePickImage = (uri: string) => setImageUri(uri);
@@ -311,10 +266,7 @@ const CreateEventPage = () => {
     city: string;
   }) => {
     if (!validateAddress(location.address)) {
-      Alert.alert(
-        "Neispravan format adrese",
-        "Molimo unesite adresu u formatu: 'Ulica, Grad'"
-      );
+      Alert.alert("Neispravan format adrese", "Molimo unesite adresu u formatu: 'Ulica, Grad'");
       return;
     }
     setForm((prev) => ({
@@ -331,10 +283,8 @@ const CreateEventPage = () => {
     }
   };
 
-  const addSadrzaj = () =>
-    setSadrzaj([...sadrzaj, { tip: "", color: "", stand: [] }]);
-  const removeSadrzaj = (index: number) =>
-    setSadrzaj((prev) => prev.filter((_, i) => i !== index));
+  const addSadrzaj = () => setSadrzaj([...sadrzaj, { tip: "", color: "", stand: [] }]);
+  const removeSadrzaj = (index: number) => setSadrzaj((prev) => prev.filter((_, i) => i !== index));
   const handleCancel = () => navigation.goBack();
   const openEditTicketModal = (index: number) => {
     setCurrentTicketIndex(index);
@@ -382,23 +332,13 @@ const CreateEventPage = () => {
     if (isSubmitting || isGeocoding) return;
     setIsSubmitting(true);
 
-    // ——— Glavna forma: obavezna polja ———
     const requiredFields = [
       { field: imageUri, message: "Molimo odaberite glavnu sliku događaja." },
       { field: form.naziv, message: "Molimo unesite naziv događaja." },
-      {
-        field: form.organizator,
-        message: "Molimo unesite organizatora događaja.",
-      },
+      { field: form.organizator, message: "Molimo unesite organizatora događaja." },
       { field: form.opis, message: "Molimo unesite opis događaja." },
-      {
-        field: form.datumPocetka,
-        message: "Molimo postavite datum početka događaja.",
-      },
-      {
-        field: form.datumZavrsetka,
-        message: "Molimo postavite datum završetka događaja.",
-      },
+      { field: form.datumPocetka, message: "Molimo postavite datum početka događaja." },
+      { field: form.datumZavrsetka, message: "Molimo postavite datum završetka događaja." },
       { field: form.adresa, message: "Molimo unesite adresu događaja." },
       { field: form.grad, message: "Molimo unesite grad događaja." },
       { field: form.drzava, message: "Molimo unesite državu događaja." },
@@ -410,13 +350,9 @@ const CreateEventPage = () => {
       return;
     }
 
-    // ——— Dodatne provere ———
     const titleLen = form.naziv.trim().length;
     if (titleLen < 3 || titleLen > 50) {
-      Alert.alert(
-        "Greška",
-        "Naziv događaja mora imati između 3 i 50 karaktera."
-      );
+      Alert.alert("Greška", "Naziv događaja mora imati između 3 i 50 karaktera.");
       setIsSubmitting(false);
       return;
     }
@@ -433,7 +369,6 @@ const CreateEventPage = () => {
       return;
     }
 
-    // ——— Sadržaj/štandovi/stavke: obavezno + regex ———
     if (sadrzaj.length === 0) {
       Alert.alert("Greška", "Molimo dodajte barem jedan sadržaj");
       setIsSubmitting(false);
@@ -480,24 +415,21 @@ const CreateEventPage = () => {
 
       const finalPayload = {
         name: form.naziv,
-        organizator: form.organizator,
-        maxPosetilaca: maxPosetilaca,
-        adresa: [
-          {
-            label: form.adresa,
-            koordinateAdrese: form.koordinate,
-          },
-        ],
-        opis: form.opis,
-        datumPocetka: new Date(form.datumPocetka).toISOString(),
-        datumZavrsetka: new Date(form.datumZavrsetka).toISOString(),
-        grad: form.grad,
-        drzava: form.drzava,
-        kategorije: kategorijeList,
-        raspored: rasporedZaSlanje,
-        karte: karteZaSlanje,
-        sadrzaj: sadrzajArray,
-      };
+      } as any;
+
+      // (Skraćeno: ostatak payload-a isti kao kod tebe ranije)
+      finalPayload.organizator = form.organizator;
+      finalPayload.maxPosetilaca = maxPosetilaca;
+      finalPayload.adresa = [{ label: form.adresa, koordinateAdrese: form.koordinate }];
+      finalPayload.opis = form.opis;
+      finalPayload.datumPocetka = new Date(form.datumPocetka).toISOString();
+      finalPayload.datumZavrsetka = new Date(form.datumZavrsetka).toISOString();
+      finalPayload.grad = form.grad;
+      finalPayload.drzava = form.drzava;
+      finalPayload.kategorije = kategorijeList;
+      finalPayload.raspored = rasporedZaSlanje;
+      finalPayload.karte = karteZaSlanje;
+      finalPayload.sadrzaj = sadrzajArray;
 
       const formData = new FormData();
       const fileType = imageUri.split(".").pop()?.toLowerCase() || "jpg";
@@ -508,21 +440,13 @@ const CreateEventPage = () => {
       } as any);
       formData.append("EventData", JSON.stringify(finalPayload));
 
-      await api.post("/Events", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await api.post("/Events", formData, { headers: { "Content-Type": "multipart/form-data" } });
 
       Alert.alert("Uspeh", "Događaj je uspešno kreiran!");
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Events" }],
-      });
+      navigation.reset({ index: 0, routes: [{ name: "Events" }] });
     } catch (error: any) {
       console.error("Error creating event:", error);
-      Alert.alert(
-        "Greška",
-        error.response?.data?.message || error.message || "Došlo je do greške"
-      );
+      Alert.alert("Greška", error.response?.data?.message || error.message || "Došlo je do greške");
     } finally {
       setIsSubmitting(false);
     }
@@ -536,26 +460,11 @@ const CreateEventPage = () => {
     return !!street && !!city;
   };
 
-  // >>> DODATO: inverzne boje prema sistemskoj temi, Kategorije Picker
-  const scheme = useColorScheme(); // 'light' | 'dark' | null
-  const isDark = scheme === "dark";
-  const inv = {
-    text: isDark ? "#111111" : "#FFFFFF",
-    placeholder: isDark ? "#444444" : "#DDDDDD",
-    containerBg: isDark ? "#FFFFFF" : "#111111",
-    border: isDark ? "#CCCCCC" : "#555555",
-    icon: isDark ? "#111111" : "#FFFFFF",
-    itemFontSize: 16,
-    itemLineHeight: 20,
-    pickerHeight: Platform.OS === "android" ? 52 : 50,
-  };
-  // <<< KRAJ dodatka
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView
         style={styles.container}
-        scrollEnabled={!(mapInteracting || locationInteracting)} // NEW
+        scrollEnabled={!(mapInteracting || locationInteracting)}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
       >
@@ -599,14 +508,9 @@ const CreateEventPage = () => {
         </View>
 
         <Text style={styles.label}>Datum početka*</Text>
-        <TouchableOpacity
-          style={styles.dateInput}
-          onPress={() => setShowStartDatePicker(true)}
-        >
+        <TouchableOpacity style={styles.dateInput} onPress={() => setShowStartDatePicker(true)}>
           <Text style={!form.datumPocetka ? styles.placeholderText : {}}>
-            {form.datumPocetka
-              ? formatDate(form.datumPocetka)
-              : "Izaberite datum početka"}
+            {form.datumPocetka ? formatDate(form.datumPocetka) : "Izaberite datum početka"}
           </Text>
         </TouchableOpacity>
         {showStartDatePicker && (
@@ -628,14 +532,9 @@ const CreateEventPage = () => {
         )}
 
         <Text style={styles.label}>Datum završetka*</Text>
-        <TouchableOpacity
-          style={styles.dateInput}
-          onPress={() => setShowEndDatePicker(true)}
-        >
+        <TouchableOpacity style={styles.dateInput} onPress={() => setShowEndDatePicker(true)}>
           <Text style={!form.datumZavrsetka ? styles.placeholderText : {}}>
-            {form.datumZavrsetka
-              ? formatDate(form.datumZavrsetka)
-              : "Izaberite datum završetka"}
+            {form.datumZavrsetka ? formatDate(form.datumZavrsetka) : "Izaberite datum završetka"}
           </Text>
         </TouchableOpacity>
         {showEndDatePicker && (
@@ -661,21 +560,14 @@ const CreateEventPage = () => {
           value={form.adresa}
           onChangeText={(text) => handleChange("adresa", text)}
           onLocationFound={handleLocationFound}
-          onInteractChange={setLocationInteracting} // NEW
+          onInteractChange={setLocationInteracting}
         />
 
         {form.koordinate.lat !== 0 && form.koordinate.lng !== 0 && (
           <View style={{ height: 200, marginVertical: 10 }}>
             <StaticMapView
               center={{ lat: form.koordinate.lat, lng: form.koordinate.lng }}
-              markers={[
-                {
-                  lat: form.koordinate.lat,
-                  lng: form.koordinate.lng,
-                  color: "#B8651B",
-                  title: "Glavna lokacija",
-                },
-              ]}
+              markers={[{ lat: form.koordinate.lat, lng: form.koordinate.lng, color: "#B8651B", title: "Glavna lokacija" }]}
               zoom={15}
               onInteractChange={setMapInteracting}
             />
@@ -687,11 +579,7 @@ const CreateEventPage = () => {
           style={[styles.input, { backgroundColor: "#f0f0f0", color: "#666" }]}
           value={form.grad}
           editable={false}
-          placeholder={
-            isGeocoding
-              ? "Pronalazim grad..."
-              : "Grad će biti automatski određen"
-          }
+          placeholder={isGeocoding ? "Pronalazim grad..." : "Grad će biti automatski određen"}
           placeholderTextColor={PLACEHOLDER_COLOR}
         />
 
@@ -704,37 +592,28 @@ const CreateEventPage = () => {
           placeholderTextColor={PLACEHOLDER_COLOR}
         />
 
+        {/* Kategorije — uvek bela pozadina + #8A8A8A tekst */}
         <Text style={styles.label}>Kategorije</Text>
-        <View
-          style={[
-            styles.pickerContainer,
-            { backgroundColor: inv.containerBg, borderColor: inv.border },
-          ]}
-        >
+        <View style={styles.pickerContainer}>
           <Picker
             selectedValue={kategorijaInput}
             onValueChange={(itemValue) => {
               setKategorijaInput(itemValue);
               if (itemValue) {
-                addKategorija(itemValue);
+                setKategorijeList([...kategorijeList, itemValue]);
                 setKategorijaInput("");
               }
             }}
-            style={[
-              styles.picker,
-              { height: inv.pickerHeight, backgroundColor: inv.containerBg },
-            ]}
-            itemStyle={{ fontSize: inv.itemFontSize, lineHeight: inv.itemLineHeight }}
+            style={styles.picker}
+            itemStyle={{ fontSize: 16, lineHeight: 20 }}
             mode="dropdown"
-            dropdownIconColor={inv.icon}
-            dropdownIconRippleColor="#AAA"
             prompt="Dodaj kategoriju"
           >
-            <Picker.Item label="Dodaj kategoriju" value="" color={inv.placeholder} />
+            <Picker.Item label="Dodaj kategoriju" value="" color={PLACEHOLDER_COLOR} />
             {categories
               .filter((category) => !kategorijeList.includes(category))
               .map((category, index) => (
-                <Picker.Item key={index} label={category} value={category} color={inv.text} />
+                <Picker.Item key={index} label={category} value={category} color={PLACEHOLDER_COLOR} />
               ))}
           </Picker>
         </View>
@@ -753,10 +632,7 @@ const CreateEventPage = () => {
                     {
                       text: "Ukloni",
                       style: "destructive",
-                      onPress: () =>
-                        setKategorijeList((prev) =>
-                          prev.filter((_, i) => i !== index)
-                        ),
+                      onPress: () => setKategorijeList((prev) => prev.filter((_, i) => i !== index)),
                     },
                   ]
                 )
@@ -782,9 +658,7 @@ const CreateEventPage = () => {
               sadrzaj={sadrzaj}
               setSadrzaj={setSadrzaj}
               onDeleteSadrzaj={removeSadrzaj}
-              eventLocation={
-                form.koordinate.lat !== 0 ? form.koordinate : undefined
-              }
+              eventLocation={form.koordinate.lat !== 0 ? form.koordinate : undefined}
             />
 
             <TicketList
@@ -796,12 +670,7 @@ const CreateEventPage = () => {
           </>
         )}
 
-        <Modal
-          visible={editTicketModalVisible}
-          animationType="slide"
-          transparent
-          onRequestClose={cancelTicketEdit}
-        >
+        <Modal visible={editTicketModalVisible} animationType="slide" transparent onRequestClose={cancelTicketEdit}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContainer}>
               <Text style={styles.modalTitle}>Izmeni karticu</Text>
@@ -841,9 +710,7 @@ const CreateEventPage = () => {
                 mode="date"
                 display="default"
                 minimumDate={new Date(form.datumPocetka || new Date())}
-                onChange={(event, date) =>
-                  date && handleTicketChange("vaziOd", date)
-                }
+                onChange={(event, date) => date && handleTicketChange("vaziOd", date)}
               />
 
               <Text style={styles.label}>Važi do*</Text>
@@ -851,39 +718,25 @@ const CreateEventPage = () => {
                 value={editedTicket.vaziDo}
                 mode="date"
                 display="default"
-                minimumDate={
-                  new Date(
-                    editedTicket.vaziOd || form.datumPocetka || new Date()
-                  )
-                }
-                onChange={(event, date) =>
-                  date && handleTicketChange("vaziDo", date)
-                }
+                minimumDate={new Date(editedTicket.vaziOd || form.datumPocetka || new Date())}
+                onChange={(event, date) => date && handleTicketChange("vaziDo", date)}
               />
 
               <Text style={styles.label}>Maksimalna količina*</Text>
               <TextInput
                 style={styles.input}
                 value={editedTicket.maxKolicina.toString()}
-                onChangeText={(v) =>
-                  handleTicketChange("maxKolicina", Number(v))
-                }
+                onChangeText={(v) => handleTicketChange("maxKolicina", Number(v))}
                 keyboardType="numeric"
                 placeholder="Unesite količinu"
                 placeholderTextColor={PLACEHOLDER_COLOR}
               />
 
               <View style={styles.modalButtonContainer}>
-                <TouchableOpacity
-                  style={[styles.modalButton, styles.cancelButton]}
-                  onPress={cancelTicketEdit}
-                >
+                <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={cancelTicketEdit}>
                   <Text style={styles.modalButtonText}>Otkaži</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.modalButton, styles.saveButton]}
-                  onPress={saveTicketChanges}
-                >
+                <TouchableOpacity style={[styles.modalButton, styles.saveButton]} onPress={saveTicketChanges}>
                   <Text style={styles.modalButtonText}>Sačuvaj</Text>
                 </TouchableOpacity>
               </View>
@@ -897,14 +750,8 @@ const CreateEventPage = () => {
           </View>
         )}
 
-        <TouchableOpacity
-          style={styles.submitBtn}
-          onPress={handleSubmit}
-          disabled={isSubmitting || isGeocoding}
-        >
-          <Text style={styles.submitBtnText}>
-            {isSubmitting ? "Čuvanje..." : "Sačuvaj"}
-          </Text>
+        <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} disabled={isSubmitting || isGeocoding}>
+          <Text style={styles.submitBtnText}>{isSubmitting ? "Čuvanje..." : "Sačuvaj"}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
@@ -944,12 +791,7 @@ const styles = StyleSheet.create({
   },
   placeholderText: { color: PLACEHOLDER_COLOR },
   invalidInput: { borderColor: "#ff0000", backgroundColor: "#fff0f0" },
-  errorText: {
-    color: "#ff0000",
-    fontSize: 12,
-    marginTop: -8,
-    marginBottom: 12,
-  },
+  errorText: { color: "#ff0000", fontSize: 12, marginTop: -8, marginBottom: 12 },
   kategorijeContainer: { flexDirection: "row", flexWrap: "wrap", marginTop: 5 },
   kategorijaBadge: {
     backgroundColor: "#fff",
@@ -970,12 +812,7 @@ const styles = StyleSheet.create({
     marginTop: 30,
     marginBottom: 10,
   },
-  submitBtnText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 16,
-    fontFamily: "Rubik-Medium",
-  },
+  submitBtnText: { color: "#fff", fontWeight: "bold", fontSize: 16, fontFamily: "Rubik-Medium" },
   loadingContainer: {
     position: "absolute",
     left: 0,
@@ -987,16 +824,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.7)",
     zIndex: 1000,
   },
+  // Picker — uvek bela pozadina + sivi tekst (#8A8A8A)
   pickerContainer: {
     borderWidth: 1,
     borderColor: "#aaa",
     borderRadius: 6,
     marginBottom: 12,
     overflow: "hidden",
-    backgroundColor: "#fff", // kontejner uvek beo (override-ujemo ga in-line za inverziju)
+    backgroundColor: "#fff",
   },
   picker: { height: Platform.OS === "android" ? 52 : 50, backgroundColor: "#fff" },
-  pickerItem: { fontSize: 16, lineHeight: 20 }, // ne seče tekst
+  pickerItem: { fontSize: 16, lineHeight: 20 },
   pickerPlaceholder: { color: PLACEHOLDER_COLOR, fontSize: 15 },
   cancelBtn: {
     backgroundColor: "#333333",
@@ -1005,12 +843,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 40,
   },
-  cancelBtnText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 16,
-    fontFamily: "Rubik",
-  },
+  cancelBtnText: { color: "#fff", fontWeight: "bold", fontSize: 16, fontFamily: "Rubik" },
   modalOverlay: {
     flex: 1,
     justifyContent: "center",
@@ -1024,24 +857,9 @@ const styles = StyleSheet.create({
     padding: 20,
     maxHeight: "80%",
   },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
-    color: "#333",
-  },
-  modalButtonContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 20,
-  },
-  modalButton: {
-    padding: 12,
-    borderRadius: 5,
-    width: "48%",
-    alignItems: "center",
-  },
+  modalTitle: { fontSize: 20, fontWeight: "bold", marginBottom: 20, textAlign: "center", color: "#333" },
+  modalButtonContainer: { flexDirection: "row", justifyContent: "space-between", marginTop: 20 },
+  modalButton: { padding: 12, borderRadius: 5, width: "48%", alignItems: "center" },
   cancelButton: { backgroundColor: "#ccc" },
   saveButton: { backgroundColor: "#B8651B" },
   modalButtonText: { color: "white", fontWeight: "bold", fontSize: 16 },
@@ -1054,12 +872,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     backgroundColor: "#FAF4EF",
   },
-  mdPreviewLabel: {
-    fontFamily: "Rubik-Medium",
-    color: "#666",
-    fontSize: 12,
-    marginBottom: 6,
-  },
+  mdPreviewLabel: { fontFamily: "Rubik-Medium", color: "#666", fontSize: 12, marginBottom: 6 },
 });
 
 const mdPreviewStyles = {
@@ -1070,11 +883,7 @@ const mdPreviewStyles = {
   paragraph: { marginTop: 0, marginBottom: 6 },
   bullet_list: { marginBottom: 6, paddingLeft: 14 },
   ordered_list: { marginBottom: 6, paddingLeft: 14 },
-  code_inline: {
-    backgroundColor: "#f2f2f2",
-    borderRadius: 4,
-    paddingHorizontal: 4,
-  },
+  code_inline: { backgroundColor: "#f2f2f2", borderRadius: 4, paddingHorizontal: 4 },
 } as const;
 
 export default CreateEventPage;
