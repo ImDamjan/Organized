@@ -13,7 +13,10 @@
       "backgroundColor": "#ffffff"
     },
     "extra": {
-      "apiUrl": "http://192.168.0.157:5081"
+      "apiUrl": "http://softeng.pmf.kg.ac.rs:11058",
+      "eas": {
+        "projectId": "ad07970c-1dc0-4791-8f12-a21e7d44a749"
+      }
     },
     "ios": {
       "supportsTablet": true
